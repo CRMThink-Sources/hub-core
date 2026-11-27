@@ -4,6 +4,7 @@ import { RefreshExpiredCredentials } from '@/shared/application/refresh-expired-
 import { PrismaCredentialRepository } from '@/shared/infra/persistence/repositories/prisma-credential.repository'
 import { BitrixOAuthClient } from '@/shared/infra/clients/bitrix-oauth.client'
 import { redisConnection } from '@/queue/redis-connection'
+import { getPlatformApps } from '@/shared/platform/platform-apps'
 
 /**
  * Uma credencial que falha o refresh 5 vezes seguidas (`MAX_REFRESH_ATTEMPTS` em
@@ -20,6 +21,7 @@ function makeRefreshExpiredCredentials(): RefreshExpiredCredentials {
     bitrixOAuthClient,
     credentialRepository,
     credentialRepository,
+    getPlatformApps().managedAppCodes(),
   )
 }
 

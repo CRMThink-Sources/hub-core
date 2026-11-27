@@ -2,6 +2,8 @@ import { prisma } from '@/config/prisma.js'
 import { BitrixOAuthClient } from '@/shared/infra/clients/bitrix-oauth.client'
 import { BitrixRestClient } from '@/shared/infra/clients/bitrix-rest.client'
 import { PrismaCredentialRepository } from '@/shared/infra/persistence/repositories/prisma-credential.repository'
+import { getPlatformApps } from '@/shared/platform/platform-apps'
+import { resolvePlatformBitrixToken } from '@/shared/platform/platform-bitrix-token'
 import {
   DomainCredentialMissingError,
   ThinkzapNotInstalledError,
@@ -24,6 +26,16 @@ export async function resolveBitrixClientForApp(
 
   if (!app?.domain) {
     throw new ThinkzapNotInstalledError()
+  }
+
+  // App gerido pelo platform: renovar aqui giraria o refresh_token e derrubaria
+  // a credencial do platform.
+  const platformToken = await resolvePlatformBitrixToken(getPlatformApps(), app)
+  if (platformToken) {
+    return {
+      client: new BitrixRestClient(app.domain.name, platformToken.accessToken),
+      domainName: app.domain.name,
+    }
   }
 
   const credentialRepo = new PrismaCredentialRepository()

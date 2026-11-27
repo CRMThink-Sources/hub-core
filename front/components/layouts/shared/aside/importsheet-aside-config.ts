@@ -30,12 +30,10 @@ export const IMPORTSHEET_ASIDE_CONFIG = {
       iconName: 'help',
       // icon: '/images/importsheet/ajuda.png',
     },
-    // tela de pagamentos - Ainda precisa implementar
-    // {
-    //   href: '/importsheet/pagamentos',
-    //   label: 'Pagamentos',
-    //   icon: '/images/importsheet/payments.png',
-    // },
+    {
+      href: '/importsheet/pagamentos',
+      label: 'pagamentos',
+    },
   ] satisfies NavLink[],
   linksNamespace: 'importsheet/aside',
   languages: [

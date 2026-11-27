@@ -45,6 +45,15 @@ export class PrismaInstalledAppRepository
     return installedApp
   }
 
+  /** Desinstalação vinda do platform: a linha fica, só sai de ACTIVE. */
+  async deactivateBySpaId(appCodeId: string, spaId: string): Promise<number> {
+    const { count } = await prisma.app.updateMany({
+      where: { appCodeId, spaId },
+      data: { status: 'INACTIVE' },
+    })
+    return count
+  }
+
   async upsert(params: UpsertInstalledAppParams): Promise<InstalledApp> {
     return prisma.app.upsert({
       where: {

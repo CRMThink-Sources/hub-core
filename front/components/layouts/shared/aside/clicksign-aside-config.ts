@@ -17,6 +17,10 @@ export const CLICKSIGN_ASIDE_CONFIG = {
       iconName: 'signature',
     },
     {
+      href: '/clicksign/pagamentos',
+      label: 'pagamentos',
+    },
+    {
       href: '/clicksign/logs',
       label: 'logs',
       iconName: 'logs',

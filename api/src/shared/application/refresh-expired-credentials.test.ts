@@ -30,12 +30,13 @@ function makeDeps() {
   }
 }
 
-const sut = (deps: ReturnType<typeof makeDeps>) =>
+const sut = (deps: ReturnType<typeof makeDeps>, excluded?: string[]) =>
   new RefreshExpiredCredentials(
     deps.listExpiredRepo as never,
     deps.refreshGateway as never,
     deps.updateRepo as never,
     deps.recordFailureRepo as never,
+    excluded,
   )
 
 describe('RefreshExpiredCredentials', () => {
@@ -96,6 +97,26 @@ describe('RefreshExpiredCredentials', () => {
         attempts: 5,
       }),
       expect.any(String),
+    )
+  })
+
+  it('repassa ao repositório os apps renovados pelo platform', async () => {
+    await sut(deps, ['crmthink.importsheet']).execute()
+
+    expect(deps.listExpiredRepo.listExpired).toHaveBeenCalledWith(
+      expect.any(Date),
+      5,
+      ['crmthink.importsheet'],
+    )
+  })
+
+  it('sem apps excluídos repassa lista vazia', async () => {
+    await sut(deps).execute()
+
+    expect(deps.listExpiredRepo.listExpired).toHaveBeenCalledWith(
+      expect.any(Date),
+      5,
+      [],
     )
   })
 

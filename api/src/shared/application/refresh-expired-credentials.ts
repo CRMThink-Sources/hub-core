@@ -22,6 +22,9 @@ export class RefreshExpiredCredentials {
     private readonly refreshGateway: RefreshTokenGateway,
     private readonly updateRepo: UpdateCredentialRepository,
     private readonly recordFailureRepo: RecordCredentialRefreshFailureRepository,
+    // O refresh_token do Bitrix gira a cada renovação: se o hub-core renovar um
+    // token que o platform também renova, a credencial dos dois morre.
+    private readonly excludedAppCodeIds: string[] = [],
   ) {}
 
   async execute(): Promise<void> {
@@ -29,6 +32,7 @@ export class RefreshExpiredCredentials {
     const expiredCredentials = await this.listExpiredRepo.listExpired(
       buffer,
       MAX_REFRESH_ATTEMPTS,
+      this.excludedAppCodeIds,
     )
     if (expiredCredentials.length === 0) return
 

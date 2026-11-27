@@ -6,11 +6,39 @@ import { Request } from 'express'
 import { BitrixBiConnectorClient } from '../infra/clients/bitrix-biconnector.client'
 import { PrismaAvailableAppRepository } from '../infra/persistence/repositories/prisma-available-app.repository'
 import { BitrixDiskClient } from '../infra/clients/bitrix-disk'
+import type { InstalledApp } from '../domain/entities/installed-app'
+import { getPlatformApps } from '../platform/platform-apps'
+import { resolvePlatformBitrixToken } from '../platform/platform-bitrix-token'
 
 const credentialRepo = new PrismaCredentialRepository()
 const installedAppRepo = new PrismaInstalledAppRepository()
 const availableAppRepo = new PrismaAvailableAppRepository()
 const domainRepo = new PrismaDomainRepository()
+
+/**
+ * App gerido pelo platform usa o token de lá, nunca a credencial do hub-core:
+ * ela deixa de ser renovada aqui e fica velha. `null` = app não gerido.
+ */
+async function makePlatformBitrixClient(
+  app: InstalledApp,
+  domainName: string,
+  client: ClientType,
+): Promise<BitrixClient | null> {
+  const platformApps = getPlatformApps()
+  if (!platformApps.isManaged(app.appCodeId)) return null
+  if (client !== 'bitrix') {
+    throw new Error(
+      `Cliente Bitrix '${client}' não suporta token do platform (app ${app.appCodeId}).`,
+    )
+  }
+  const token = await resolvePlatformBitrixToken(platformApps, app)
+  if (!token) return null
+  return new BitrixClient({
+    domain: domainName,
+    accessToken: token.accessToken,
+    refreshAccessToken: token.refresh,
+  })
+}
 
 export const makeBitrixClient = async (
   req: Request,
@@ -29,6 +57,13 @@ export const makeBitrixClient = async (
   if (!domain || !app) {
     throw new Error('App not found')
   }
+
+  const platformClient = await makePlatformBitrixClient(
+    app,
+    domain.name,
+    client,
+  )
+  if (platformClient) return platformClient
 
   const credential = await credentialRepo.get({ appId: app?.id })
 
@@ -59,6 +94,13 @@ export const makeBitrixClientByAppId = async (
 
   const domain = await domainRepo.getDomainById(app.domainId)
   if (!domain) throw new Error('Domain not found')
+
+  const platformClient = await makePlatformBitrixClient(
+    app,
+    domain.name,
+    client,
+  )
+  if (platformClient) return platformClient
 
   const credential = await credentialRepo.get({ appId })
   if (!credential) throw new Error('Credential not found')
@@ -107,6 +149,13 @@ export async function makeBitrixClientByDomainAndAppCoode(
     domainEntity.id,
   )
   if (!installedApp) throw new Error('Installed app not found')
+
+  const platformClient = await makePlatformBitrixClient(
+    installedApp,
+    domainEntity.name,
+    client,
+  )
+  if (platformClient) return platformClient
 
   const credential = await credentialRepo.get({ appId: installedApp.id })
   if (!credential) throw new Error('Credential not found')
