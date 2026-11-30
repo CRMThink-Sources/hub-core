@@ -38,7 +38,7 @@ type SearchParamsLike = { get(name: string): string | null }
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /** Data local a partir de `YYYY-MM-DD`; `null` para formato ou dia inexistente. */
-function parseLocalDay(value: string | null): Date | null {
+export function parseLocalDay(value: string | null): Date | null {
   const m = value ? DAY_RE.exec(value) : null
   if (!m) return null
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
@@ -131,11 +131,11 @@ export type SendListApiQuery = {
   page?: number
 }
 
-function startOfLocalDay(d: Date): Date {
+export function startOfLocalDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0)
 }
 
-function endOfLocalDay(d: Date): Date {
+export function endOfLocalDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999)
 }
 

@@ -71,6 +71,30 @@ export function parseSendHistoryDays(raw: string | undefined): number {
   return days
 }
 
+export const DEFAULT_CAMPAIGN_BATCH_WINDOW_MINUTES = 30
+
+/**
+ * Janela de inatividade que agrupa os destinatários da campanha de marketing em um
+ * lote: o mesmo provedor sem novo disparo por esse tempo abre um lote novo. Mesma
+ * validação de `THINKZAP_SEND_HISTORY_DAYS` (inteiro >= 1; vazio = padrão).
+ */
+export function parseCampaignBatchWindowMinutes(
+  raw: string | undefined,
+): number {
+  if (raw === undefined || raw.trim() === '') {
+    return DEFAULT_CAMPAIGN_BATCH_WINDOW_MINUTES
+  }
+
+  const minutes = /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : NaN
+  if (!Number.isInteger(minutes) || minutes < 1) {
+    throw new Error(
+      `THINKZAP_CAMPAIGN_BATCH_WINDOW_MINUTES inválido ("${raw}"): informe um número inteiro de minutos maior ou igual a 1 (ou deixe vazio para ${DEFAULT_CAMPAIGN_BATCH_WINDOW_MINUTES}).`,
+    )
+  }
+
+  return minutes
+}
+
 export function parseSubscriptionExpirationEnabled(
   raw: string | undefined,
   fallback: boolean,
@@ -174,6 +198,9 @@ export const env = {
   },
   thinkzapSendHistoryDays: parseSendHistoryDays(
     process.env.THINKZAP_SEND_HISTORY_DAYS,
+  ),
+  thinkzapCampaignBatchWindowMinutes: parseCampaignBatchWindowMinutes(
+    process.env.THINKZAP_CAMPAIGN_BATCH_WINDOW_MINUTES,
   ),
   /**
    * Loga só a forma (chaves e tipos) de `bindings`/`properties`/`ts` do disparo da

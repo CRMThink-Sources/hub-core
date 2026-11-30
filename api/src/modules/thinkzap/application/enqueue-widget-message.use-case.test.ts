@@ -184,6 +184,24 @@ describe('EnqueueWidgetMessageUseCase fila FIFO da linha', () => {
     ).toEqual(['WIDGET', 'SMS_CAMPAIGN'])
   })
 
+  it('grava o lote só no envio de campanha', async () => {
+    const sut = withCadence()
+
+    await sut.useCase.execute(input)
+    await sut.useCase.execute({
+      ...input,
+      smsMessageId: 'm-1',
+      smsSenderCode: 's',
+      campaignBatchId: 'batch-1',
+    })
+
+    expect(
+      sut.outbox.create.mock.calls.map(
+        ([arg]) => (arg as { campaignBatchId: string | null }).campaignBatchId,
+      ),
+    ).toEqual([null, 'batch-1'])
+  })
+
   it('falha do Redis não recusa o envio', async () => {
     const sut = withCadence()
     sut.cadence.enqueue.mockRejectedValueOnce(new Error('redis fora'))

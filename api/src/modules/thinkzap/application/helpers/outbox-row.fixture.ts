@@ -32,6 +32,7 @@ export const outboxRow = (
   operatorBitrixUserId: '7',
   smsSenderCode: null,
   smsMessageId: null,
+  campaignBatchId: null,
   origin: 'WIDGET',
   mediaType: null,
   mediaSource: null,

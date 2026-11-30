@@ -102,6 +102,6 @@ Depois do `thinkzapAccessMiddleware`, com exigência de administrador (`req.thin
 
 ## Open Questions
 
-- **O payload real traz algo de `bindings`, `properties` ou `ts` que identifique a campanha?** É um fato a verificar, não uma decisão: a tarefa 1.1 captura o formato (só as chaves e tipos, sem telefone nem texto) em staging antes de implementar o lote. Se existir um id estável de campanha, a decisão 1 passa a agrupar por ele (e a janela vira só o plano B); se não, segue a janela de inatividade.
+- **O payload real traz algo de `bindings`, `properties` ou `ts` que identifique a campanha?** **Resolvida em 2026-11-30: não.** Captura em staging (1 destinatário de uma campanha de teste): `bindings` ausente; `properties` só com `phone_number` e `message_text` (string); `ts`, `module_id` e `type` (string). Nenhum campo de campanha, então a decisão 1 segue a janela de inatividade. Limite da evidência: uma única amostra, e o conteúdo dos valores de `ts` e `module_id` não foi inspecionado (só o tipo); se a primeira campanha real mostrar outro formato, reabrir.
 - **Janela padrão de 30 minutos:** premissa, ajustável por env; vale revisar com uma campanha real.
 - **Administrador apenas:** premissa por a campanha não ter remetente; abrir para outros perfis é uma change futura.

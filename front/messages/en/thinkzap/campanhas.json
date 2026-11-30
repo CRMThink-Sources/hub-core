@@ -1,0 +1,106 @@
+{
+  "title": "Campaigns",
+  "description": "Marketing campaigns sent from Bitrix, with the progress of each one and the reasons for failures.",
+  "refresh": "Refresh",
+  "notices": {
+    "retention": "Campaign history is kept for {{retentionDays}} days.",
+    "grouping": "Bitrix does not tell us which campaign a message belongs to: ThinkZap groups the messages sent from the same line and template into one campaign. A pause longer than {{minutes}} minutes starts another one.",
+    "zapi": "Z-API lines only report \"Sent\" (no delivery confirmation)."
+  },
+  "filters": {
+    "ariaLabel": "Campaign filters",
+    "period": "Period",
+    "periodLast": "Last {{days}} days",
+    "periodCustom": "Custom",
+    "from": "From",
+    "to": "To",
+    "invalidRange": "The start date must be on or before the end date.",
+    "line": "Line",
+    "allLines": "All lines",
+    "clear": "Clear filters"
+  },
+  "table": {
+    "caption": "Marketing campaigns, newest first",
+    "startedAt": "Started",
+    "lastAt": "Last message",
+    "line": "Line",
+    "template": "Template",
+    "textTemplate": "Free text",
+    "recipients": "Recipients",
+    "progress": "Progress",
+    "open": "Details",
+    "openAria": "Open the campaign started on {{startedAt}}"
+  },
+  "segment": {
+    "read": "Read",
+    "delivered": "Delivered, not read",
+    "sent": "Sent, no delivery confirmation",
+    "waiting": "Waiting to be sent",
+    "unknown": "Unconfirmed",
+    "failed": "Failed"
+  },
+  "counts": {
+    "total": "Recipients",
+    "waiting": "Waiting",
+    "sent": "Sent",
+    "delivered": "Delivered",
+    "read": "Read",
+    "failed": "Failed",
+    "unknown": "Unconfirmed"
+  },
+  "progressAria": "Campaign progress: {{summary}}",
+  "states": {
+    "loading": "Loading campaigns…",
+    "emptyTitle": "No campaigns in this period",
+    "emptyDescription": "When a Bitrix marketing campaign is sent through ThinkZap, it shows up here.",
+    "errorTitle": "Could not load the campaigns",
+    "errorDescription": "Try again in a moment.",
+    "retry": "Try again",
+    "sessionExpired": "Session expired. Please sign in again."
+  },
+  "pagination": {
+    "ariaLabel": "Campaign pagination",
+    "summary": "Page {{page}} of {{totalPages}} ({{total}} in total)",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "detail": {
+    "back": "Back to campaigns",
+    "title": "Campaign of {{startedAt}}",
+    "period": "From {{startedAt}} to {{lastAt}}",
+    "line": "Line",
+    "template": "Template",
+    "textTemplate": "Free text (no template)",
+    "notFound": "Campaign not found",
+    "notFoundDescription": "It may be past the history retention period. Go back to the list to see the available campaigns.",
+    "progressTitle": "Progress",
+    "reasonsTitle": "Failure reasons",
+    "reasonsEmpty": "No recipient failed in this campaign.",
+    "reasonsCode": "Code",
+    "reasonsReason": "Reason",
+    "reasonsCount": "Recipients",
+    "reasonsNoCode": "—",
+    "recipientsTitle": "Recipients"
+  },
+  "recipients": {
+    "caption": "Campaign recipients",
+    "destination": "Phone",
+    "createdAt": "Received at",
+    "status": "Status",
+    "reason": "Reason",
+    "noReason": "—",
+    "emptyTitle": "No recipients with this filter",
+    "emptyDescription": "Change the status or the phone to see other recipients.",
+    "unconfirmedWarning": "Check the conversation with the contact before sending again.",
+    "filters": {
+      "ariaLabel": "Recipient filters",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "destination": "Phone",
+      "destinationPlaceholder": "Part of the phone",
+      "destinationHint": "Type part of the number; masks and country codes are ignored.",
+      "destinationNoDigits": "Type at least one digit: letters do not filter.",
+      "clear": "Clear filters"
+    }
+  }
+}

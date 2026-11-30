@@ -69,6 +69,7 @@ const baseRow = (
   operatorBitrixUserId: null,
   smsSenderCode: null,
   smsMessageId: null,
+  campaignBatchId: null,
   origin: 'WIDGET',
   mediaType: null,
   mediaSource: null,

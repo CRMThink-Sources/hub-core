@@ -27,6 +27,13 @@ export const THINKZAP_ASIDE_CONFIG = {
       href: '/thinkzap/envios',
       label: 'envios',
     },
+    // Andamento das campanhas de marketing do Bitrix. Só administrador: a campanha não
+    // tem remetente e o detalhe mostra o telefone dos contatos. O gate está em
+    // `filterThinkzapAsideLinks` e, para a rota, em `(thinkzap)/layout.tsx`.
+    {
+      href: '/thinkzap/campanhas',
+      label: 'campanhas',
+    },
     // `/thinkzap/financeiro` saiu com a cobrança antiga; a tela nova entra aqui.
     // Permissões e notificações de conexão, em sub-abas da mesma página.
     {

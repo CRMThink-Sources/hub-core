@@ -23,6 +23,11 @@ import { makeGetLineStatusForWidgetController } from './main/make-get-line-statu
 import { makeGetOutboxStatusController } from './main/make-get-outbox-status-controller'
 import { makeListSendsController } from './main/make-list-sends-controller'
 import { makeGetSendDetailController } from './main/make-get-send-detail-controller'
+import {
+  makeGetCampaignController,
+  makeListCampaignRecipientsController,
+  makeListCampaignsController,
+} from './main/make-campaign-controllers'
 import { makeListWidgetTemplatesController } from './main/make-list-widget-templates-controller'
 import { makeListTemplateLinesController } from './main/make-list-template-lines-controller'
 import {
@@ -278,6 +283,24 @@ export const createThinkerszapRoutes = (): Router => {
     '/messages/sends/:id',
     requireThinkzapCanAccess,
     adaptControllerFactory(makeGetSendDetailController),
+  )
+
+  // Aba Campanhas: só o administrador do ThinkZap. A campanha não tem remetente, e a
+  // lista de destinatários expõe telefone de contato; os controllers repetem a checagem.
+  router.get(
+    '/campaigns',
+    requireThinkzapAdmin,
+    adaptControllerFactory(makeListCampaignsController),
+  )
+  router.get(
+    '/campaigns/:id',
+    requireThinkzapAdmin,
+    adaptControllerFactory(makeGetCampaignController),
+  )
+  router.get(
+    '/campaigns/:id/recipients',
+    requireThinkzapAdmin,
+    adaptControllerFactory(makeListCampaignRecipientsController),
   )
 
   /**

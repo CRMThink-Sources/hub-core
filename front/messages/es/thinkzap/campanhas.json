@@ -1,0 +1,106 @@
+{
+  "title": "Campañas",
+  "description": "Campañas de marketing enviadas desde Bitrix, con el avance de cada una y el motivo de los fallos.",
+  "refresh": "Actualizar",
+  "notices": {
+    "retention": "El historial de campañas se guarda durante {{retentionDays}} días.",
+    "grouping": "Bitrix no informa la campaña en el envío: ThinkZap agrupa los mensajes de la misma línea y del mismo template en una campaña. Una pausa de más de {{minutes}} minutos inicia otra.",
+    "zapi": "Las líneas Z-API solo informan \"Enviado\" (sin confirmación de entrega)."
+  },
+  "filters": {
+    "ariaLabel": "Filtros de las campañas",
+    "period": "Período",
+    "periodLast": "Últimos {{days}} días",
+    "periodCustom": "Personalizado",
+    "from": "Desde",
+    "to": "Hasta",
+    "invalidRange": "La fecha inicial debe ser igual o anterior a la fecha final.",
+    "line": "Línea",
+    "allLines": "Todas las líneas",
+    "clear": "Limpiar filtros"
+  },
+  "table": {
+    "caption": "Campañas de marketing, de la más reciente a la más antigua",
+    "startedAt": "Inicio",
+    "lastAt": "Último envío",
+    "line": "Línea",
+    "template": "Template",
+    "textTemplate": "Texto libre",
+    "recipients": "Destinatarios",
+    "progress": "Avance",
+    "open": "Detalles",
+    "openAria": "Abrir la campaña iniciada el {{startedAt}}"
+  },
+  "segment": {
+    "read": "Leídos",
+    "delivered": "Entregados, no leídos",
+    "sent": "Enviados, sin confirmación de entrega",
+    "waiting": "Esperando envío",
+    "unknown": "Sin confirmación",
+    "failed": "Fallaron"
+  },
+  "counts": {
+    "total": "Destinatarios",
+    "waiting": "Esperando",
+    "sent": "Enviados",
+    "delivered": "Entregados",
+    "read": "Leídos",
+    "failed": "Fallidos",
+    "unknown": "Sin confirmación"
+  },
+  "progressAria": "Avance de la campaña: {{summary}}",
+  "states": {
+    "loading": "Cargando campañas…",
+    "emptyTitle": "Ninguna campaña en el período",
+    "emptyDescription": "Cuando una campaña de marketing de Bitrix se envíe por ThinkZap, aparecerá aquí.",
+    "errorTitle": "No fue posible cargar las campañas",
+    "errorDescription": "Inténtalo de nuevo en unos instantes.",
+    "retry": "Intentar de nuevo",
+    "sessionExpired": "Sesión expirada. Vuelve a iniciar sesión."
+  },
+  "pagination": {
+    "ariaLabel": "Paginación de las campañas",
+    "summary": "Página {{page}} de {{totalPages}} ({{total}} en total)",
+    "previous": "Anterior",
+    "next": "Siguiente"
+  },
+  "detail": {
+    "back": "Volver a las campañas",
+    "title": "Campaña del {{startedAt}}",
+    "period": "Del {{startedAt}} al {{lastAt}}",
+    "line": "Línea",
+    "template": "Template",
+    "textTemplate": "Texto libre (sin template)",
+    "notFound": "Campaña no encontrada",
+    "notFoundDescription": "Puede haber superado el plazo de conservación del historial. Vuelve a la lista para ver las campañas disponibles.",
+    "progressTitle": "Avance",
+    "reasonsTitle": "Motivos de los fallos",
+    "reasonsEmpty": "Ningún destinatario falló en esta campaña.",
+    "reasonsCode": "Código",
+    "reasonsReason": "Motivo",
+    "reasonsCount": "Destinatarios",
+    "reasonsNoCode": "—",
+    "recipientsTitle": "Destinatarios"
+  },
+  "recipients": {
+    "caption": "Destinatarios de la campaña",
+    "destination": "Teléfono",
+    "createdAt": "Recibido el",
+    "status": "Estado",
+    "reason": "Motivo",
+    "noReason": "—",
+    "emptyTitle": "Ningún destinatario con este filtro",
+    "emptyDescription": "Cambia el estado o el teléfono para ver otros destinatarios.",
+    "unconfirmedWarning": "Revisa la conversación con el contacto antes de volver a enviar.",
+    "filters": {
+      "ariaLabel": "Filtros de los destinatarios",
+      "status": "Estado",
+      "allStatuses": "Todos los estados",
+      "destination": "Teléfono",
+      "destinationPlaceholder": "Parte del teléfono",
+      "destinationHint": "Escribe parte del número; se ignoran máscara y código de país.",
+      "destinationNoDigits": "Escribe al menos un número: las letras no filtran.",
+      "clear": "Limpiar filtros"
+    }
+  }
+}

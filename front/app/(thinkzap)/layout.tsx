@@ -3,6 +3,7 @@
 import { Aside } from '@/components/layouts/shared/aside/aside'
 import { THINKZAP_ASIDE_CONFIG } from '@/components/layouts/shared/aside/thinkzap-aside-config'
 import {
+  THINKZAP_CAMPANHAS_HREF,
   THINKZAP_CAN_ACCESS_HREFS,
   filterThinkzapAsideLinks,
 } from '@/components/layouts/shared/aside/thinkzap-aside-links'
@@ -76,6 +77,10 @@ function ThinkzapContent({ children }: { children: React.ReactNode }) {
      * e volta a ser lida quando a cobrança nova tiver tela.
      */
     if (pathname.startsWith('/thinkzap/administracao') && !canManageAccess) {
+      return true
+    }
+    // Campanhas expõe telefone de contato: só o administrador abre a rota.
+    if (pathname.startsWith(THINKZAP_CAMPANHAS_HREF) && !canManageAccess) {
       return true
     }
     return false
