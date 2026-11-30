@@ -21,6 +21,7 @@ import {
 import { buildSigners, SignerSpec } from './build-signers'
 import { buildRequirements, RequirementSigner } from './build-requirements'
 import { usesPremiumVerify, withoutPremiumVerify } from './premium-features'
+import { FreeDocumentQuota } from './free-document-quota'
 import { buildActivityCard, CardSigner } from './build-activity-card'
 
 export interface RobotProps {
@@ -32,6 +33,7 @@ export interface RobotProps {
 }
 
 export interface SendEnvelopeInput {
+  appId: string
   settings: ClickSignSettings
   /** Sem Premium, os requisitos da aba Extra não vão para a Clicksign. */
   premium: boolean
@@ -44,6 +46,8 @@ export interface SendEnvelopeInput {
 }
 
 export class SendEnvelopeUseCase {
+  constructor(private readonly quota: FreeDocumentQuota) {}
+
   private allowedVerify(input: SendEnvelopeInput): VerifySettings {
     const verify = input.settings.verifySettings as VerifySettings | null
     if (input.premium || !usesPremiumVerify(verify)) return verify ?? {}
@@ -120,104 +124,144 @@ export class SendEnvelopeUseCase {
       return
     }
 
-    let envelopeKey: string
-    let envelopeSelfUrl: string | undefined
-    try {
-      const envelope = await clicksign.createEnvelope(empresaToken, {
-        name: title,
-        remindInterval: company.lembrete,
-        deadlineAt: deadline(deal, group),
-      })
-      envelopeKey = envelope.id
-      envelopeSelfUrl = envelope.links?.self
-    } catch (error) {
-      logClicksignError(apiLogger, 'clicksign.envelope.create_failed', {
+    const reservation = await this.quota.reserve({
+      appId: input.appId,
+      entity,
+      entityId,
+      limited: !input.premium,
+    })
+    if (!reservation.ok) {
+      const { used, limit, resetsAt } = reservation.usage
+      logClicksignError(apiLogger, 'clicksign.envelope.free_quota_exceeded', {
         entity,
         entityId,
-        err: safeErrorMessage(error),
+        used,
+        limit,
       })
-      await this.comment(bitrix, entity, entityId, error)
-      return
-    }
-
-    apiLogger.info(
-      {
-        app: 'clicksign',
-        envelopeKey,
-        entity,
-        entityId,
-        signers: signers.length,
-      },
-      'Envelope criado na Clicksign',
-    )
-
-    let file: { contentBase64: string; filename: string }
-    try {
-      file = await downloadFileBase64(deal, group, domain, token, title)
-    } catch (error) {
-      // axios = baixou e falhou; senão = não tinha arquivo anexado.
-      const failedDownload = axios.isAxiosError(error)
-      logClicksignError(
-        apiLogger,
-        failedDownload
-          ? 'clicksign.envelope.file_download_failed'
-          : 'clicksign.envelope.file_missing',
-        { entity, entityId, err: safeErrorMessage(error) },
-      )
       await this.comment(
         bitrix,
         entity,
         entityId,
-        failedDownload
-          ? 'Não foi possível baixar o arquivo anexado'
-          : 'Documento não anexado ao negócio',
+        freeQuotaExceededMessage(limit, resetsAt),
       )
       return
     }
 
-    // Falha daqui em diante deixa o envelope órfão na Clicksign: comenta e para.
+    let envelopeKey: string
+    let envelopeSelfUrl: string | undefined
+    let file: { contentBase64: string; filename: string }
     let created: Array<{ signerKey: string; spec: SignerSpec }>
     let documentId: string
     let documentSelfUrl: string | undefined
+    let activated = false
     try {
-      created = await this.createSigners(
-        clicksign,
-        empresaToken,
-        envelopeKey,
-        signers,
-      )
-
-      const document = await clicksign.addDocument(empresaToken, envelopeKey, {
-        filename: file.filename,
-        contentBase64: file.contentBase64,
-      })
-      documentId = document.id
-      documentSelfUrl = document.links?.self
-
-      const requirements = buildRequirements({
-        documentId,
-        signers: created.map<RequirementSigner>(s => ({
-          signerId: s.signerKey,
-          signAs: s.spec.signAs,
-          communicateBy: s.spec.communicateBy,
-        })),
-        verifySettings: this.allowedVerify(input),
-      })
-      for (const requirement of requirements) {
-        await clicksign.addRequirement(empresaToken, envelopeKey, requirement)
+      try {
+        const envelope = await clicksign.createEnvelope(empresaToken, {
+          name: title,
+          remindInterval: company.lembrete,
+          deadlineAt: deadline(deal, group),
+        })
+        envelopeKey = envelope.id
+        envelopeSelfUrl = envelope.links?.self
+      } catch (error) {
+        logClicksignError(apiLogger, 'clicksign.envelope.create_failed', {
+          entity,
+          entityId,
+          err: safeErrorMessage(error),
+        })
+        await this.comment(bitrix, entity, entityId, error)
+        return
       }
 
-      await clicksign.activateEnvelope(empresaToken, envelopeKey)
-    } catch (error) {
-      logClicksignError(apiLogger, 'clicksign.envelope.activation_failed', {
-        entity,
-        entityId,
-        envelopeKey,
-        err: safeErrorMessage(error),
-      })
-      await this.comment(bitrix, entity, entityId, error)
-      return
+      apiLogger.info(
+        {
+          app: 'clicksign',
+          envelopeKey,
+          entity,
+          entityId,
+          signers: signers.length,
+        },
+        'Envelope criado na Clicksign',
+      )
+
+      try {
+        file = await downloadFileBase64(deal, group, domain, token, title)
+      } catch (error) {
+        // axios = baixou e falhou; senão = não tinha arquivo anexado.
+        const failedDownload = axios.isAxiosError(error)
+        logClicksignError(
+          apiLogger,
+          failedDownload
+            ? 'clicksign.envelope.file_download_failed'
+            : 'clicksign.envelope.file_missing',
+          { entity, entityId, err: safeErrorMessage(error) },
+        )
+        await this.comment(
+          bitrix,
+          entity,
+          entityId,
+          failedDownload
+            ? 'Não foi possível baixar o arquivo anexado'
+            : 'Documento não anexado ao negócio',
+        )
+        return
+      }
+
+      // Falha daqui em diante deixa o envelope órfão na Clicksign: comenta e para.
+      try {
+        created = await this.createSigners(
+          clicksign,
+          empresaToken,
+          envelopeKey,
+          signers,
+        )
+
+        const document = await clicksign.addDocument(
+          empresaToken,
+          envelopeKey,
+          {
+            filename: file.filename,
+            contentBase64: file.contentBase64,
+          },
+        )
+        documentId = document.id
+        documentSelfUrl = document.links?.self
+
+        const requirements = buildRequirements({
+          documentId,
+          signers: created.map<RequirementSigner>(s => ({
+            signerId: s.signerKey,
+            signAs: s.spec.signAs,
+            communicateBy: s.spec.communicateBy,
+          })),
+          verifySettings: this.allowedVerify(input),
+        })
+        for (const requirement of requirements) {
+          await clicksign.addRequirement(empresaToken, envelopeKey, requirement)
+        }
+
+        await clicksign.activateEnvelope(empresaToken, envelopeKey)
+      } catch (error) {
+        logClicksignError(apiLogger, 'clicksign.envelope.activation_failed', {
+          entity,
+          entityId,
+          envelopeKey,
+          err: safeErrorMessage(error),
+        })
+        await this.comment(bitrix, entity, entityId, error)
+        return
+      }
+
+      activated = true
+    } finally {
+      // Envio que não chegou à ativação devolve a cota.
+      if (!activated) await this.releaseQuietly(reservation.id)
     }
+
+    await this.confirmQuietly(reservation.id, {
+      envelopeKey,
+      documentKey: documentId,
+    })
 
     apiLogger.info(
       { app: 'clicksign', envelopeKey, documentId, signers: created.length },
@@ -317,6 +361,33 @@ export class SendEnvelopeUseCase {
     }
   }
 
+  // Documento já foi enviado: falhar aqui não pode impedir o card nem o aviso.
+  private async confirmQuietly(
+    reservationId: string | null,
+    keys: { envelopeKey: string; documentKey: string },
+  ): Promise<void> {
+    try {
+      await this.quota.confirm(reservationId, keys)
+    } catch (error) {
+      apiLogger.warn(
+        { app: 'clicksign', reservationId, err: safeErrorMessage(error) },
+        'Não foi possível gravar as chaves do documento enviado',
+      )
+    }
+  }
+
+  private async releaseQuietly(reservationId: string | null): Promise<void> {
+    try {
+      await this.quota.release(reservationId)
+    } catch (error) {
+      // Reserva presa só consome uma vaga do mês; o envio já foi tratado.
+      apiLogger.warn(
+        { app: 'clicksign', reservationId, err: safeErrorMessage(error) },
+        'Não foi possível devolver a cota do envio que falhou',
+      )
+    }
+  }
+
   private async comment(
     bitrix: BitrixRestClient,
     entity: string,
@@ -337,6 +408,16 @@ export class SendEnvelopeUseCase {
       },
     })
   }
+}
+
+export function freeQuotaExceededMessage(
+  limit: number,
+  resetsAt: Date,
+): string {
+  const renova = resetsAt.toLocaleDateString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+  })
+  return `Limite de ${limit} documentos por mês do plano gratuito atingido. Assine o plano para enviar mais documentos; o limite renova em ${renova}.`
 }
 
 function asArray<T>(value: unknown): T[] {

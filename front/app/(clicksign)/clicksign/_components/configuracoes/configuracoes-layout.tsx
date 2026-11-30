@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { OptionSelect } from '../option-select'
 import { useContactFields } from '../data/use-contact-fields'
 import { useSettings } from '../data/use-settings'
+import { FreeUsageBanner } from './free-usage-banner'
 import { toggleVerify } from './verify-toggle'
 import type { Empresa, Option, VerifySettings, ContactSettings } from '../types'
 
@@ -96,7 +97,7 @@ export default function ConfiguracoesLayout() {
     part: { name: '[Clicksign] Assinar como', code: 'UF_CRM_SIGNER_PART' },
   })
   const { fields: contactFields } = useContactFields()
-  const { settings, premium, save: persist } = useSettings()
+  const { settings, premium, usage, save: persist } = useSettings()
   // Enquanto carrega (`null`) não bloqueia: evita piscar o aviso para assinante.
   const locked = premium === false
   const usesPremium = EXTRA_CONFIGS.some(({ key }) => verify[key])
@@ -181,6 +182,7 @@ export default function ConfiguracoesLayout() {
       </TabsList>
 
       <TabsContent value="principal" className="flex flex-col gap-6">
+        {usage && <FreeUsageBanner usage={usage} />}
         <Tabs defaultValue="empresa" className="gap-6">
           <TabsList
             variant="line"

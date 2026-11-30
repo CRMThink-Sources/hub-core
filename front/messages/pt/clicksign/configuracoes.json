@@ -40,5 +40,11 @@
   "registroCivilHint": "O signatário é autenticado pelo Registro Civil do Brasil, com validação biométrica. Exige conta Clicksign no plano Enterprise. Substitui o token e não combina com nenhuma outra autenticação (selfie, biometria facial, documento oficial, assinatura manuscrita ou certificado digital). A rubrica pode ficar ativa.",
   "premiumBadge": "Premium",
   "premiumTitle": "Recursos do plano Premium",
-  "premiumCta": "Ver planos"
+  "premiumCta": "Ver planos",
+  "freeUsageTitle": "Plano gratuito: {{used}} de {{limit}} documentos enviados este mês",
+  "freeUsageHint": "Assine para enviar sem limite. A contagem zera em {{date}}.",
+  "freeUsageExhausted": "Limite do mês atingido: novos envios ficam bloqueados até {{date}}. Assine para liberar agora.",
+  "freeUsageMeterLabel": "Documentos enviados este mês",
+  "freeUsageMeterResets": "A contagem zera em {{date}}.",
+  "freeUsageMeterExhausted": "Limite atingido. Novos envios só em {{date}} ou com assinatura."
 }

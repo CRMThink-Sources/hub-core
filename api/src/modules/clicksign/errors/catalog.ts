@@ -119,6 +119,15 @@ export const CLICKSIGN_ERRORS = {
     retriable: false,
     httpStatus: 404,
   },
+  'clicksign.envelope.free_quota_exceeded': {
+    category: 'validation',
+    userCause:
+      'O portal não tem assinatura e já enviou o limite de documentos do mês do plano gratuito.',
+    remediation:
+      'Assinar o plano para enviar mais documentos, ou aguardar a virada do mês.',
+    retriable: false,
+    httpStatus: 402,
+  },
   'clicksign.envelope.no_signers': {
     category: 'validation',
     userCause:

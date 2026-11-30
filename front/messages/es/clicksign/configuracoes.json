@@ -40,5 +40,11 @@
   "registroCivilHint": "El firmante se autentica por el Registro Civil de Brasil, con validación biométrica. Requiere una cuenta Clicksign en el plan Enterprise. Reemplaza el token y no se combina con ninguna otra autenticación (selfie, biometría facial, documento oficial, firma manuscrita o certificado digital). La rúbrica puede quedar activa.",
   "premiumBadge": "Premium",
   "premiumTitle": "Recursos del plan Premium",
-  "premiumCta": "Ver planes"
+  "premiumCta": "Ver planes",
+  "freeUsageTitle": "Plan gratuito: {{used}} de {{limit}} documentos enviados este mes",
+  "freeUsageHint": "Suscríbete para enviar sin límite. El conteo se reinicia el {{date}}.",
+  "freeUsageExhausted": "Límite del mes alcanzado: los nuevos envíos quedan bloqueados hasta el {{date}}. Suscríbete para liberarlos ahora.",
+  "freeUsageMeterLabel": "Documentos enviados este mes",
+  "freeUsageMeterResets": "El conteo se reinicia el {{date}}.",
+  "freeUsageMeterExhausted": "Límite alcanzado. Nuevos envíos solo el {{date}} o con suscripción."
 }

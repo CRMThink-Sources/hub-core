@@ -15,6 +15,7 @@ import { clicksignError, logClicksignError } from '../../errors/catalog'
 import { setLogContext } from '@/shared/infra/log-context'
 import { apiLogger } from '@/shared/infra/logger'
 import type { PremiumAccess } from '../../application/premium-features'
+import type { FreeDocumentQuota } from '../../application/free-document-quota'
 
 export class SendEnvelopeController extends Controller {
   constructor(
@@ -22,6 +23,7 @@ export class SendEnvelopeController extends Controller {
     private readonly getApp: GetInstalledAppRepository,
     private readonly settings: ClickSignSettingsRepository,
     private readonly premiumAccess: PremiumAccess,
+    private readonly quota: FreeDocumentQuota,
   ) {
     super()
   }
@@ -52,7 +54,8 @@ export class SendEnvelopeController extends Controller {
     try {
       const resolved = await this.resolveSettings(body.auth.domain)
       if (resolved?.settings) {
-        await new SendEnvelopeUseCase().execute({
+        await new SendEnvelopeUseCase(this.quota).execute({
+          appId: resolved.app.id,
           settings: resolved.settings,
           premium: await this.premiumAccess(resolved.app),
           props: body.properties,

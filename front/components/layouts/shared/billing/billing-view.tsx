@@ -49,7 +49,11 @@ const STATUS_STYLE: Record<BillingSubscriptionStatus, string> = {
   trial_expired: 'bg-muted text-muted-foreground ring-border',
 }
 
-type Props = { app: BillingApp }
+type Props = {
+  app: BillingApp
+  /** Conteúdo do app no card do plano atual, só no plano gratuito (ex.: cota usada). */
+  freePlanExtra?: React.ReactNode
+}
 
 function Notice({
   tone = 'warning',
@@ -90,7 +94,7 @@ function SkeletonCard({ className = '' }: { className?: string }) {
  * crmthink-platform. Não decide o que o app libera: só mostra e contrata.
  * Cores pelo tema do app (`primary`), que o layout de cada app define.
  */
-export function BillingView({ app }: Props) {
+export function BillingView({ app, freePlanExtra }: Props) {
   const { t, i18n } = useTranslation('shared/billing')
   const [scriptLoaded, setScriptLoaded] = useState(false)
   const bx24 = useBX24(scriptLoaded)
@@ -266,6 +270,7 @@ export function BillingView({ app }: Props) {
                     </p>
                   </>
                 )}
+                {!paid && freePlanExtra}
               </div>
             </div>
 

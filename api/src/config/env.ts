@@ -130,6 +130,18 @@ export function parseManualSubscriptionGraceDays(
   return 0
 }
 
+export function parseClicksignFreeDocumentLimit(
+  raw: string | undefined,
+): number {
+  if (raw === undefined || raw.trim() === '') return 5
+  const limit = Number(raw)
+  if (Number.isInteger(limit) && limit >= 0) return limit
+  console.warn(
+    `[env] CLICKSIGN_FREE_DOCUMENT_LIMIT inválido (${JSON.stringify(raw)}) — usando 5`,
+  )
+  return 5
+}
+
 export function parseReconcileHour(raw: string | undefined): number {
   if (raw === undefined || raw.trim() === '') return 3
   const hour = Number(raw)
@@ -449,6 +461,9 @@ export const env = {
       code: process.env.CLICKSIGN_ROBOT_CODE ?? 'ENVIAR_DOCUMENTO',
       name: process.env.CLICKSIGN_ROBOT_NAME ?? 'Enviar documento',
     },
+    freeMonthlyDocumentLimit: parseClicksignFreeDocumentLimit(
+      process.env.CLICKSIGN_FREE_DOCUMENT_LIMIT,
+    ),
   },
 
   // ERPs
