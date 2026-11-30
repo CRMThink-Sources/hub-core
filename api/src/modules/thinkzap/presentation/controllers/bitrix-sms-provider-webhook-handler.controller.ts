@@ -1,4 +1,5 @@
 import { Request, Response } from 'express'
+import { env } from '@/config/env'
 import { GetAplicationContext } from '@/modules/application/application/get-aplication-context'
 import type { SubscriptionItem } from '@/modules/application/domain/entities/subscription-item'
 import { GetDomainRepository } from '@/shared/domain/repositories/domain/get-domain.repository'
@@ -10,6 +11,7 @@ import { apiLogger } from '@/shared/infra/logger'
 import { EnqueueTemplateSendService } from '@/modules/thinkzap/application/enqueue-template-send.service'
 import { EnqueueWidgetMessageUseCase } from '@/modules/thinkzap/application/enqueue-widget-message.use-case'
 import { ListWidgetTemplatesUseCase } from '@/modules/thinkzap/application/list-widget-templates'
+import type { ResolveCampaignBatchInput } from '@/modules/thinkzap/application/resolve-campaign-batch'
 import { reportSmsMessageStatus } from '@/modules/thinkzap/application/report-sms-message-status'
 import { parseSmsTemplateValues } from '@/modules/thinkzap/application/helpers/parse-sms-template-values'
 import { parseSmsSenderCode } from '@/modules/thinkzap/application/helpers/sms-sender-code'
@@ -22,6 +24,7 @@ import { LineNotFoundError } from '@/modules/thinkzap/domain/errors/line-not-fou
 import { PrismaWidgetOutboxRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
 import { logThinkzapError } from '@/modules/thinkzap/errors/catalog'
 import { countTemplatePlaceholders } from '@/modules/thinkzap/application/helpers/count-template-placeholders'
+import { describePayloadShape } from '@/modules/thinkzap/application/helpers/describe-payload-shape'
 
 /**
  * `POST /api/thinkzap/webhooks/bitrix/sms-provider` — o disparo da **campanha de SMS**
@@ -52,6 +55,13 @@ export class BitrixSmsProviderWebhookHandlerController extends Controller {
     private readonly listTemplates: ListWidgetTemplatesUseCase,
     private readonly outbox: PrismaWidgetOutboxRepository,
     private readonly bitrix: BitrixMethodCaller,
+    /**
+     * Lote da campanha do destinatário (`ResolveCampaignBatch`). Nunca lança: perder o
+     * agrupamento não pode custar a mensagem.
+     */
+    private readonly resolveCampaignBatch: (
+      input: ResolveCampaignBatchInput,
+    ) => Promise<string>,
   ) {
     super()
   }
@@ -61,6 +71,28 @@ export class BitrixSmsProviderWebhookHandlerController extends Controller {
 
     const senderCode = (data.code ?? '').trim()
     const messageId = String(data.message_id ?? '').trim()
+
+    /**
+     * Diagnóstico (flag desligada por padrão): só chaves e tipos, nunca valores. O Bitrix não
+     * documenta o que vai em `bindings`/`properties`; descobrir se há id de campanha decide
+     * como a visão de campanhas agrupa os destinatários.
+     */
+    if (env.thinkzapSmsPayloadShapeLog) {
+      apiLogger.info(
+        {
+          app: 'thinkzap',
+          source: 'bitrix',
+          payloadShape: {
+            bindings: describePayloadShape(data.bindings),
+            properties: describePayloadShape(data.properties),
+            ts: describePayloadShape(data.ts),
+            module_id: describePayloadShape(data.module_id),
+            type: describePayloadShape(data.type),
+          },
+        },
+        'sms campaign payload shape',
+      )
+    }
 
     const domain = await this.getDomain.getDomain(data.auth.domain)
     if (!domain) {
@@ -252,6 +284,7 @@ export class BitrixSmsProviderWebhookHandlerController extends Controller {
         entityId: '',
         smsSenderCode: senderCode,
         smsMessageId: messageId,
+        campaignBatchId: await this.batchOf(scope.domainId, senderCode),
       })
     } catch (error) {
       return this.refuse(senderCode, messageId, 'enqueue-refused', {
@@ -373,6 +406,7 @@ export class BitrixSmsProviderWebhookHandlerController extends Controller {
         entityId: '',
         smsSenderCode: senderCode,
         smsMessageId: messageId,
+        campaignBatchId: await this.batchOf(scope.domainId, senderCode),
       })
     } catch (error) {
       return this.refuse(senderCode, messageId, 'enqueue-refused', {
@@ -393,6 +427,15 @@ export class BitrixSmsProviderWebhookHandlerController extends Controller {
     )
 
     return this.accept(senderCode, messageId)
+  }
+
+  /**
+   * O lote só é resolvido **depois** de todas as recusas de negócio, junto do
+   * enfileiramento: uma recusa não grava row, e resolver antes renovaria a janela do
+   * lote sem destinatário nenhum.
+   */
+  private batchOf(domainId: string, senderCode: string): Promise<string> {
+    return this.resolveCampaignBatch({ domainId, senderCode })
   }
 
   /** Aceito: `queued` no Bitrix, e o worker toma conta do resto. */

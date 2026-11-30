@@ -34,6 +34,8 @@ export type SendWidgetMessageInput = {
    */
   smsSenderCode?: string
   smsMessageId?: string
+  /** Lote da campanha, resolvido pelo handler; só no envio de campanha. */
+  campaignBatchId?: string
 }
 
 export type SendWidgetMessageResult = {

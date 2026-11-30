@@ -83,6 +83,8 @@ export type WidgetOutboxRecord = {
    */
   smsSenderCode: string | null
   smsMessageId: string | null
+  /** Lote da campanha (só campanha, e só depois da coluna existir). */
+  campaignBatchId: string | null
   origin: WidgetOutboxOrigin
   /** Preenchidos só em `kind: 'MEDIA'`. */
   mediaType: OutboxMediaType | null
@@ -97,6 +99,9 @@ export type WidgetOutboxRecord = {
   originContext: OutboxJson | null
   /** O aviso de envio que acompanha a parte; `null` = envio não acompanhado. */
   sendNoticeId: string | null
+  /** Confirmações do provider: mensagem entregue e lida. */
+  deliveredAt: Date | null
+  readAt: Date | null
   /** Recusa do provider posterior ao aceite: `status` segue `SENT`. */
   rejectedAt: Date | null
   failureCode: string | null
@@ -171,6 +176,8 @@ export type CreateWidgetOutboxInput = {
    */
   smsSenderCode?: string | null
   smsMessageId?: string | null
+  /** Lote da campanha, resolvido pelo handler; ausente fora de campanha. */
+  campaignBatchId?: string | null
   /** Ausente = `WIDGET`, o default do banco. */
   origin?: WidgetOutboxOrigin
   mediaType?: OutboxMediaType
@@ -288,6 +295,7 @@ type OutboxRow = {
   operatorBitrixUserId: string | null
   smsSenderCode: string | null
   smsMessageId: string | null
+  campaignBatchId: string | null
   origin: ThinkzapOutboxOrigin
   mediaType: string | null
   mediaSource: unknown
@@ -300,6 +308,8 @@ type OutboxRow = {
   bitrixChatId: string | null
   originContext: unknown
   sendNoticeId: string | null
+  deliveredAt: Date | null
+  readAt: Date | null
   rejectedAt: Date | null
   failureCode: string | null
   failureReason: string | null
@@ -313,7 +323,8 @@ type OutboxRow = {
   sentAt: Date | null
 }
 
-function mapRow(row: OutboxRow): WidgetOutboxRecord {
+/** Exportado para a aba Envios ler as partes com a mesma conversão. */
+export function mapRow(row: OutboxRow): WidgetOutboxRecord {
   return {
     id: row.id,
     clientMessageId: row.clientMessageId,
@@ -340,6 +351,7 @@ function mapRow(row: OutboxRow): WidgetOutboxRecord {
     operatorBitrixUserId: row.operatorBitrixUserId,
     smsSenderCode: row.smsSenderCode,
     smsMessageId: row.smsMessageId,
+    campaignBatchId: row.campaignBatchId,
     origin: row.origin as WidgetOutboxOrigin,
     mediaType: toMediaType(row.mediaType),
     mediaSource: toJson(row.mediaSource),
@@ -352,6 +364,8 @@ function mapRow(row: OutboxRow): WidgetOutboxRecord {
     bitrixChatId: row.bitrixChatId,
     originContext: toJson(row.originContext),
     sendNoticeId: row.sendNoticeId,
+    deliveredAt: row.deliveredAt,
+    readAt: row.readAt,
     rejectedAt: row.rejectedAt,
     failureCode: row.failureCode,
     failureReason: row.failureReason,
@@ -409,6 +423,16 @@ const TRACKED_SEND_FILTER = {
 }
 
 /**
+ * Destinatário de campanha **com lote** (`isCampaignSend` + `campaignBatchId`): a aba
+ * Campanhas o consulta pelo mesmo prazo do histórico de envios. A row de campanha sem
+ * lote (anterior à coluna) não entra aqui e segue no expurgo de 7 dias das falhas.
+ */
+const CAMPAIGN_HISTORY_FILTER = {
+  smsMessageId: { not: null },
+  campaignBatchId: { not: null },
+}
+
+/**
  * A fila durável do envio pelo widget.
  *
  * O método que carrega o desenho inteiro é `claimForSending`: ele é um **update
@@ -426,9 +450,9 @@ export class PrismaWidgetOutboxRepository {
    * última falha, e não some por ter sido criada há mais tempo. O índice
    * `[status, createdAt]` serve ao filtro.
    *
-   * **Poupa as rastreadas** (`TRACKED_SEND_ORIGINS`, sem SMS): o histórico de envios
-   * guarda essas por 90 dias (`deleteExpiredSendHistoryBatch`). Se este expurgo de 7
-   * dias as apagasse, os 90 dias seriam só no papel.
+   * **Poupa as rastreadas** (`TRACKED_SEND_ORIGINS`, sem SMS) **e a campanha com lote**:
+   * o histórico de envios guarda essas por 90 dias (`deleteExpiredSendHistoryBatch`). Se
+   * este expurgo de 7 dias as apagasse, os 90 dias seriam só no papel.
    */
   async deleteExpiredFailuresBatch(
     cutoff: Date,
@@ -439,7 +463,7 @@ export class PrismaWidgetOutboxRepository {
         status: { in: ['FAILED', 'UNKNOWN'] },
         createdAt: { lt: cutoff },
         updatedAt: { lt: cutoff },
-        NOT: TRACKED_SEND_FILTER,
+        NOT: [TRACKED_SEND_FILTER, CAMPAIGN_HISTORY_FILTER],
       },
       select: { id: true },
       orderBy: { createdAt: 'asc' },
@@ -458,8 +482,8 @@ export class PrismaWidgetOutboxRepository {
   }
 
   /**
-   * Expurgo do histórico de envios rastreados: apaga até `limit` rows de origem
-   * rastreada (sem SMS) em `SENT`, `FAILED` ou `UNKNOWN` com `createdAt` **e**
+   * Expurgo do histórico de envios: apaga até `limit` rows de origem rastreada (sem SMS)
+   * ou de campanha com lote, em `SENT`, `FAILED` ou `UNKNOWN`, com `createdAt` **e**
    * `updatedAt` antes do corte. Pendente e em envio nunca saem: são trabalho em aberto.
    */
   async deleteExpiredSendHistoryBatch(
@@ -469,7 +493,7 @@ export class PrismaWidgetOutboxRepository {
     const rows = await prisma.thinkzapWidgetOutbox.findMany({
       where: {
         status: { in: [...SEND_HISTORY_STATUSES] },
-        ...TRACKED_SEND_FILTER,
+        OR: [TRACKED_SEND_FILTER, CAMPAIGN_HISTORY_FILTER],
         createdAt: { lt: cutoff },
         updatedAt: { lt: cutoff },
       },
@@ -489,6 +513,25 @@ export class PrismaWidgetOutboxRepository {
       },
     })
     return count
+  }
+
+  /**
+   * O lote da campanha mais recente do mesmo provedor da instalação. É o plano B do
+   * `ResolveCampaignBatch` quando o Redis falha: se o último disparo tem lote e é
+   * recente, o novo destinatário o reutiliza em vez de fragmentar a campanha.
+   */
+  async findLatestCampaignBatch(
+    domainId: string,
+    smsSenderCode: string,
+  ): Promise<{ campaignBatchId: string; createdAt: Date } | null> {
+    const row = await prisma.thinkzapWidgetOutbox.findFirst({
+      where: { domainId, smsSenderCode, campaignBatchId: { not: null } },
+      orderBy: { createdAt: 'desc' },
+      select: { campaignBatchId: true, createdAt: true },
+    })
+    if (!row?.campaignBatchId) return null
+
+    return { campaignBatchId: row.campaignBatchId, createdAt: row.createdAt }
   }
 
   async create(input: CreateWidgetOutboxInput): Promise<WidgetOutboxRecord> {
@@ -744,6 +787,29 @@ export class PrismaWidgetOutboxRepository {
         failureCode: input.code,
         failureReason: input.reason.slice(0, 2000),
       },
+    })
+
+    return count > 0
+  }
+
+  /**
+   * Entrega confirmada pelo provider. Update condicional porque o webhook de status
+   * é repetido: só o primeiro horário fica, e `true` diz que este chamador gravou.
+   */
+  async markDelivered(id: string, at: Date): Promise<boolean> {
+    const { count } = await prisma.thinkzapWidgetOutbox.updateMany({
+      where: { id, deliveredAt: null },
+      data: { deliveredAt: at },
+    })
+
+    return count > 0
+  }
+
+  /** Leitura confirmada pelo provider; mesma regra de `markDelivered`. */
+  async markRead(id: string, at: Date): Promise<boolean> {
+    const { count } = await prisma.thinkzapWidgetOutbox.updateMany({
+      where: { id, readAt: null },
+      data: { readAt: at },
     })
 
     return count > 0

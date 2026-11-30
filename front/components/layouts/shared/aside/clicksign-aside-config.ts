@@ -1,3 +1,5 @@
+import type { NavLink } from '../../types/types'
+
 export const CLICKSIGN_ASIDE_CONFIG = {
   logo: '/images/clicksign/logo.png',
   brandIcon:
@@ -7,20 +9,24 @@ export const CLICKSIGN_ASIDE_CONFIG = {
     {
       href: '/clicksign/configuracoes',
       label: 'configuracoes',
+      iconName: 'settings',
     },
     {
       href: '/clicksign/assinatura',
       label: 'assinatura',
+      iconName: 'signature',
     },
     {
       href: '/clicksign/logs',
       label: 'logs',
+      iconName: 'logs',
     },
     {
       href: '/clicksign/ajuda',
       label: 'ajuda',
+      iconName: 'help',
     },
-  ],
+  ] satisfies NavLink[],
   linksNamespace: 'clicksign/aside',
   languages: [
     { code: 'pt', flag: '/images/i18n-icon/4x3/br.svg' },
@@ -30,8 +36,6 @@ export const CLICKSIGN_ASIDE_CONFIG = {
   bgColor: '#ffffff', // fundo branco
   activeColor: '#f6e6d6', // botao ativo -> tom claro da marca
   activeTextColor: '#C68346', // texto selecionado -> cor base
-  inactiveTextColor: '#000000', // texto nao selecionado -> preto
-  hoverColor: '#fdf3ea', // hover -> tom bem claro da marca
   borderColor: '#e5e7eb', // borda das caixas
   accentColor: '#C68346', // sobreposicoes -> cor base
   betaMode: true,

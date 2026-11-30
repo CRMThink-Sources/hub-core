@@ -58,6 +58,8 @@ export type EnqueueTemplateIntentInput = {
    */
   smsSenderCode?: string
   smsMessageId?: string
+  /** Lote da campanha, resolvido pelo handler; só no envio de campanha. */
+  campaignBatchId?: string
   /**
    * `ROBOT_TEMPLATE` no robô de Bizproc: é o que faz o histórico do canal aberto dizer
    * "enviada por automação". Ausente = `WIDGET`, como sempre foi.
@@ -207,6 +209,7 @@ export class EnqueueTemplateSendService {
        */
       smsSenderCode: input.smsSenderCode ?? null,
       smsMessageId: input.smsMessageId ?? null,
+      campaignBatchId: input.campaignBatchId ?? null,
       ...(input.origin ? { origin: input.origin } : {}),
       // Na criação: o worker pode processar a row antes de qualquer update.
       ...(input.sendNoticeId ? { sendNoticeId: input.sendNoticeId } : {}),

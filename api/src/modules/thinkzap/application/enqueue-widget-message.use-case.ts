@@ -72,6 +72,7 @@ export class EnqueueWidgetMessageUseCase {
       operatorBitrixUserId,
       smsSenderCode,
       smsMessageId,
+      campaignBatchId,
     } = input
 
     const text = message?.trim()
@@ -141,6 +142,7 @@ export class EnqueueWidgetMessageUseCase {
        */
       smsSenderCode: smsSenderCode ?? null,
       smsMessageId: smsMessageId ?? null,
+      campaignBatchId: campaignBatchId ?? null,
       origin: smsMessageId ? 'SMS_CAMPAIGN' : 'WIDGET',
     })
 

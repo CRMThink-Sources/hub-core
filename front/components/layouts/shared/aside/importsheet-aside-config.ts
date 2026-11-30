@@ -1,3 +1,5 @@
+import type { NavLink } from '../../types/types'
+
 export const IMPORTSHEET_ASIDE_CONFIG = {
   logo: '/images/importsheet/logo.png',
   brandIcon:
@@ -7,21 +9,25 @@ export const IMPORTSHEET_ASIDE_CONFIG = {
     {
       href: '/importsheet/importacoes',
       label: 'importacoes',
+      iconName: 'upload',
       // icon: '/images/importsheet/connection.png',
     },
     {
       href: '/importsheet/configuracoes',
       label: 'configuracoes',
+      iconName: 'settings',
       // icon: '/images/importsheet/config.png',
     },
     {
       href: '/importsheet/logs',
       label: 'logs',
+      iconName: 'logs',
       // icon: '/images/importsheet/logs.png',
     },
     {
       href: '/importsheet/ajuda',
       label: 'ajuda',
+      iconName: 'help',
       // icon: '/images/importsheet/ajuda.png',
     },
     // tela de pagamentos - Ainda precisa implementar
@@ -30,7 +36,7 @@ export const IMPORTSHEET_ASIDE_CONFIG = {
     //   label: 'Pagamentos',
     //   icon: '/images/importsheet/payments.png',
     // },
-  ],
+  ] satisfies NavLink[],
   linksNamespace: 'importsheet/aside',
   languages: [
     { code: 'pt', flag: '/images/i18n-icon/4x3/br.svg' },
@@ -40,8 +46,6 @@ export const IMPORTSHEET_ASIDE_CONFIG = {
   bgColor: '#ffffff', // cor de fundo, branco
   activeColor: '#d1fae5', // cor de botao ativo -> verde claro do app
   activeTextColor: '#2E6F40', // texto do item selecionado -> verde da marca
-  inactiveTextColor: '#000000', // texto do item nao selecionado -> preto
-  hoverColor: '#ecfdf5', // cor que fica ao mouse passar pela opcao -> verde bem claro
   borderColor: '#e5e7eb', // cor da borda das caixas
   accentColor: '#2E6F40', // cor das sobreposicoes -> verde da marca
   betaMode: true,

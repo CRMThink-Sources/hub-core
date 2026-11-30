@@ -25,9 +25,23 @@ export function isTrackedSend(row: {
   return (TRACKED_SEND_ORIGINS as readonly string[]).includes(row.origin)
 }
 
+/**
+ * Destinatário da campanha de marketing do Bitrix: a row que o provedor de SMS gravou
+ * (`smsMessageId` preenchido; o template usa a origem `WIDGET`, então só ele distingue).
+ *
+ * Fica ao lado de `isTrackedSend`, e não dentro dele, de propósito: `isTrackedSend`
+ * decide **o aviso** (comentário do CRM e sino), e a campanha não tem registro do CRM
+ * nem operador. Entrega, leitura e recusa dela são gravadas, mas nunca viram aviso.
+ */
+export function isCampaignSend(row: { smsMessageId: string | null }): boolean {
+  return row.smsMessageId !== null
+}
+
 export type RecipientState =
   | 'WAITING'
   | 'SENT'
+  | 'DELIVERED'
+  | 'READ'
   | 'FAILED'
   | 'PARTIAL'
   | 'UNKNOWN'
@@ -40,6 +54,9 @@ export type SendPart = {
   lastError: string | null
   failureCode: string | null
   failureReason: string | null
+  /** Confirmação de entrega do provedor. Prevalece sobre uma recusa registrada. */
+  deliveredAt: Date | null
+  readAt: Date | null
 }
 
 export type RecipientSummary = {
@@ -54,18 +71,29 @@ export type RecipientSummary = {
   hasUnconfirmed: boolean
 }
 
+// Entregue ou lido prova que a mensagem chegou: uma recusa registrada depois (ou
+// fora de ordem) não a transforma em falha.
+export const isDelivered = (part: SendPart) =>
+  part.deliveredAt !== null || part.readAt !== null
+
 const isFailed = (part: SendPart) =>
-  part.status === 'FAILED' || part.rejectedAt !== null
+  part.status === 'FAILED' || (part.rejectedAt !== null && !isDelivered(part))
 
 const isQueued = (part: SendPart) =>
   part.status === 'PENDING' || part.status === 'SENDING'
 
+// ATENÇÃO: o filtro por status da aba Envios reproduz esta regra num `CASE` SQL
+// (`recipientStateCase` em `prisma-send-list.repository.ts`). Mudou a precedência
+// ou o que conta como falha, entregue ou na fila aqui? Mude lá junto, senão o
+// filtro passa a incluir envio que a linha mostra com outro status.
 function summarize(destination: string, parts: SendPart[]): RecipientSummary {
   const failed = parts.find(isFailed)
   const unknown = parts.find(part => part.status === 'UNKNOWN')
   const hasUnconfirmed = unknown !== undefined
 
   if (failed) {
+    // Parte entregue/lida com recusa registrada deixa de ser falha (`isFailed`) e
+    // volta a contar como enviada; a fila ainda precisa estar em SENT.
     const delivered = parts.some(
       part => part.status === 'SENT' && !isFailed(part),
     )
@@ -86,12 +114,14 @@ function summarize(destination: string, parts: SendPart[]): RecipientSummary {
     }
   }
 
-  return {
-    destination,
-    state: parts.some(isQueued) ? 'WAITING' : 'SENT',
-    failedPart: null,
-    hasUnconfirmed,
-  }
+  let state: RecipientState = 'SENT'
+  if (parts.some(isQueued)) state = 'WAITING'
+  // O menor avanço entre as partes: basta uma ainda só enviada para não
+  // anunciar Entregue ou Lido.
+  else if (parts.every(part => part.readAt !== null)) state = 'READ'
+  else if (parts.every(isDelivered)) state = 'DELIVERED'
+
+  return { destination, state, failedPart: null, hasUnconfirmed }
 }
 
 /** Um item por destino, na ordem da primeira aparição. */

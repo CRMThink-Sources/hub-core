@@ -154,8 +154,12 @@ Job repeatable (o tick do ImportSheet) também vive sob o prefixo: ele é re-reg
 boot do worker, então volta sozinho no prefixo novo.
 
 O prefixo isola **só o BullMQ**. Chaves de aplicação no mesmo Redis — cache do `botId`
-(`thinkzap:bot:*`), lock de documento do Clicksign — não têm prefixo de ambiente, então
-mantenha índices de DB distintos no `REDIS_URL` (`/0` produção, `/1` staging/homologação).
+(`thinkzap:bot:*`), lock de documento do Clicksign, lote da campanha de marketing
+(`thinkzap:campaign-batch:*`) — não têm prefixo de ambiente, então mantenha índices de DB
+distintos no `REDIS_URL` (`/0` produção, `/1` staging/homologação). No lote da campanha o
+risco é concreto: a chave é `domainId` + `CODE` do sender, e os dois ambientes usam o mesmo
+portal Bitrix; com o mesmo DB, um disparo em staging renova o lote de produção e as
+campanhas se misturam na aba Campanhas.
 
 Não é convenção opcional: produção e homologação usam o **mesmo portal Bitrix**, logo a
 mesma SPA de planos (1138), e o que difere entre os ambientes é o price id — cada um lê
@@ -200,11 +204,20 @@ dias (padrão 7). Ausente ou qualquer valor diferente de `true` deixa desligado.
   entre staging e produção, senão o evento (com dados do contato) cai na fila do outro.
 - O mesmo job guarda por `THINKZAP_SEND_HISTORY_DAYS` dias (padrão 90) o histórico dos
   envios rastreados (widget e robôs, sem SMS; entregues ou com falha) e os avisos de envio,
-  que a aba de envios consulta; esses envios **não** saem no prazo de 7 dias das falhas.
+  que a aba de envios consulta, e também os destinatários de campanha de marketing **que
+  têm lote** (`campaign_batch_id`), que a aba Campanhas consulta; esses envios **não** saem
+  no prazo de 7 dias das falhas. Campanha anterior ao lote (coluna nula) segue nos 7 dias.
   Com `FAILURE_PURGE_ENABLED` desligado nada é apagado. Em banco compartilhado, use o mesmo
   `THINKZAP_SEND_HISTORY_DAYS` nos dois ambientes: o menor prazo vence.
 - Valor inválido em `FAILURE_RETENTION_DAYS` ou `THINKZAP_SEND_HISTORY_DAYS` (`0`, texto, decimal) impede a API e os
   workers de subir, com a mensagem da variável a corrigir.
+- `THINKZAP_CAMPAIGN_BATCH_WINDOW_MINUTES` (padrão 30; vazio = 30) é a pausa, em minutos,
+  que separa duas campanhas do mesmo provedor (linha e template) na aba Campanhas: o Bitrix
+  não informa a campanha no disparo, então o ThinkZap agrupa por essa janela. Inteiro >= 1;
+  valor inválido impede a API de subir, como as variáveis acima.
+- `THINKZAP_SMS_PAYLOAD_SHAPE_LOG` é diagnóstico: com `true` loga só as chaves e os tipos
+  (nunca valores) de `bindings`, `properties` e `ts` do disparo da campanha. Deixe `false`
+  em produção; ligue só durante uma investigação em staging.
 
 ### Robô de template do Bizproc — ordem de deploy e registro
 

@@ -446,12 +446,30 @@ describe('PrismaWidgetOutboxRepository — falhas de envio', () => {
 
       expect(findManyMock.mock.calls[0]![0]).toMatchObject({
         where: {
-          NOT: {
-            origin: { in: [...TRACKED_SEND_ORIGINS] },
-            smsMessageId: null,
-          },
+          NOT: expect.arrayContaining([
+            {
+              origin: { in: [...TRACKED_SEND_ORIGINS] },
+              smsMessageId: null,
+            },
+          ]) as unknown,
         },
       })
+    })
+
+    /** Campanha com lote fica 90 dias para a aba Campanhas; sem lote segue em 7. */
+    it('poupa a campanha com lote, e só ela: sem lote continua no expurgo', async () => {
+      findManyMock.mockResolvedValue([])
+
+      await sut().deleteExpiredFailuresBatch(cutoff, 500)
+
+      const [args] = findManyMock.mock.calls[0]! as [
+        { where: { NOT: Record<string, unknown>[] } },
+      ]
+      expect(args.where.NOT).toContainEqual({
+        smsMessageId: { not: null },
+        campaignBatchId: { not: null },
+      })
+      expect(args.where.NOT).toHaveLength(2)
     })
 
     it('nunca seleciona entregue, pendente nem em envio', async () => {
@@ -496,7 +514,7 @@ describe('PrismaWidgetOutboxRepository — falhas de envio', () => {
       findManyMock.mockReset()
     })
 
-    it('seleciona só rastreadas em SENT/FAILED/UNKNOWN, sem SMS, antes do corte', async () => {
+    it('seleciona rastreadas (sem SMS) e campanha com lote em SENT/FAILED/UNKNOWN antes do corte', async () => {
       findManyMock.mockResolvedValue([{ id: 'a' }, { id: 'b' }])
       deleteManyMock.mockResolvedValue({ count: 2 })
 
@@ -506,8 +524,10 @@ describe('PrismaWidgetOutboxRepository — falhas de envio', () => {
       expect(findManyMock.mock.calls[0]![0]).toMatchObject({
         where: {
           status: { in: ['SENT', 'FAILED', 'UNKNOWN'] },
-          origin: { in: [...TRACKED_SEND_ORIGINS] },
-          smsMessageId: null,
+          OR: [
+            { origin: { in: [...TRACKED_SEND_ORIGINS] }, smsMessageId: null },
+            { smsMessageId: { not: null }, campaignBatchId: { not: null } },
+          ],
           createdAt: { lt: cutoff },
           updatedAt: { lt: cutoff },
         },
@@ -692,6 +712,38 @@ describe('PrismaWidgetOutboxRepository — recusa e aviso de envio', () => {
       data: { failureReason: string }
     }
     expect(data.failureReason).toHaveLength(2000)
+  })
+
+  it('grava a entrega só em row ainda sem ela', async () => {
+    const won = await sut().markDelivered('outbox-1', at)
+
+    expect(won).toBe(true)
+    expect(updateManyMock).toHaveBeenCalledWith({
+      where: { id: 'outbox-1', deliveredAt: null },
+      data: { deliveredAt: at },
+    })
+  })
+
+  it('devolve false quando a entrega já estava gravada', async () => {
+    updateManyMock.mockResolvedValue({ count: 0 })
+
+    await expect(sut().markDelivered('outbox-1', at)).resolves.toBe(false)
+  })
+
+  it('grava a leitura só em row ainda sem ela', async () => {
+    const won = await sut().markRead('outbox-1', at)
+
+    expect(won).toBe(true)
+    expect(updateManyMock).toHaveBeenCalledWith({
+      where: { id: 'outbox-1', readAt: null },
+      data: { readAt: at },
+    })
+  })
+
+  it('devolve false quando a leitura já estava gravada', async () => {
+    updateManyMock.mockResolvedValue({ count: 0 })
+
+    await expect(sut().markRead('outbox-1', at)).resolves.toBe(false)
   })
 
   it('liga o grupo inteiro ao aviso, sem trocar o de quem já tem', async () => {

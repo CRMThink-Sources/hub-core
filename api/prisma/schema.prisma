@@ -645,6 +645,12 @@ model ThinkzapWidgetOutbox {
   /// (`core_thinkerszap_widget_outbox_sms_message_id_key`, o nome padrão do Prisma).
   smsMessageId String? @unique @map("sms_message_id")
 
+  /// Lote da campanha de marketing a que este destinatário pertence. O Bitrix não informa a
+  /// campanha no disparo, então o ThinkZap agrupa por instalação + `sms_sender_code` dentro
+  /// de uma janela de inatividade (`THINKZAP_CAMPAIGN_BATCH_WINDOW_MINUTES`) e grava o id aqui.
+  /// Nulo fora de campanha e nas rows anteriores à coluna (ficam fora da aba Campanhas).
+  campaignBatchId String? @map("campaign_batch_id")
+
   /// De onde veio o envio. Decide o que acontece depois da entrega (timeline,
   /// histórico do canal aberto, status no Bitrix) e como a recusa é avisada.
   ///
@@ -681,6 +687,11 @@ model ThinkzapWidgetOutbox {
   /// retenção apaga aviso e outbox em momentos diferentes.
   sendNoticeId String? @map("send_notice_id")
 
+  /// Confirmações do provider de que a mensagem chegou e foi lida. Colunas
+  /// separadas, e não um status único, porque o provider pode entregar os eventos
+  /// fora de ordem (lido antes de entregue) e cada um precisa guardar o seu horário.
+  deliveredAt   DateTime? @map("delivered_at")
+  readAt        DateTime? @map("read_at")
   /// Recusa informada pelo provider **depois** de aceitar o envio. Fica fora de
   /// `status` de propósito: a mensagem continua `SENT` para a fila, que não pode
   /// reenviar o que o provider já recebeu.
@@ -717,6 +728,12 @@ model ThinkzapWidgetOutbox {
   @@index([instanceId, providerMessageId])
   /// As partes que o aviso de envio resume.
   @@index([sendNoticeId])
+  /// Serve a listagem da aba Envios: filtra pela instalação e ordena/filtra por data.
+  @@index([domainId, createdAt])
+  /// Mesma listagem da aba Envios com o filtro opcional de quem enviou.
+  @@index([domainId, operatorBitrixUserId, createdAt])
+  /// Serve o detalhe e a lista de destinatários da aba Campanhas.
+  @@index([domainId, campaignBatchId])
   @@map("core_thinkerszap_widget_outbox")
 }
 

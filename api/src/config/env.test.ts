@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  parseCampaignBatchWindowMinutes,
   parseCrmthinkTasksGroupId,
   parseFailureRetentionDays,
   parseSendHistoryDays,
@@ -166,6 +167,25 @@ describe('parseSendHistoryDays', () => {
   it.each(['0', '-3', '1.5', 'abc'])('recusa "%s" nomeando a variável', raw => {
     expect(() => parseSendHistoryDays(raw)).toThrow(
       /THINKZAP_SEND_HISTORY_DAYS/,
+    )
+  })
+})
+
+describe('parseCampaignBatchWindowMinutes', () => {
+  it('vazio usa o padrão de 30 minutos', () => {
+    expect(parseCampaignBatchWindowMinutes(undefined)).toBe(30)
+    expect(parseCampaignBatchWindowMinutes('')).toBe(30)
+    expect(parseCampaignBatchWindowMinutes('  ')).toBe(30)
+  })
+
+  it('aceita inteiro maior ou igual a 1', () => {
+    expect(parseCampaignBatchWindowMinutes('1')).toBe(1)
+    expect(parseCampaignBatchWindowMinutes('90')).toBe(90)
+  })
+
+  it.each(['0', '-3', '1.5', 'abc'])('recusa "%s" nomeando a variável', raw => {
+    expect(() => parseCampaignBatchWindowMinutes(raw)).toThrow(
+      /THINKZAP_CAMPAIGN_BATCH_WINDOW_MINUTES/,
     )
   })
 })

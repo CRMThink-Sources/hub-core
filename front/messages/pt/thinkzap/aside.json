@@ -2,9 +2,17 @@
   "home": "Início",
   "conexoes": "Conexões",
   "insights": "Insights",
+  "envios": "Envios",
+  "campanhas": "Campanhas",
   "bots": "ThinkBot",
   "administracao": "Administração",
   "logs": "Logs",
   "novidades": "Novidades",
-  "ajuda": "Ajuda"
+  "ajuda": "Ajuda",
+  "groups": {
+    "canais": "Canais",
+    "mensagens": "Mensagens",
+    "gestao": "Gestão",
+    "recursos": "Recursos"
+  }
 }

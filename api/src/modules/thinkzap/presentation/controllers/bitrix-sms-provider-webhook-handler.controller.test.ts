@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Request, Response } from 'express'
 
-const { smsSender } = vi.hoisted(() => ({
-  smsSender: {
+const { smsSender, mockEnv } = vi.hoisted(() => {
+  const smsSender = {
     codePrefix: 'thinkzap_sms',
     handlerUrl: 'https://api.test/api/thinkzap/webhooks/bitrix/sms-provider',
-  },
-}))
+  }
+  return {
+    smsSender,
+    mockEnv: {
+      bitrix: { smsSender },
+      thinkzapSmsPayloadShapeLog: false,
+    },
+  }
+})
 
 vi.mock('@/config/env', () => ({
-  env: { bitrix: { smsSender } },
+  env: mockEnv,
 }))
 
 vi.mock('@/shared/infra/logger', () => ({
@@ -21,6 +28,7 @@ import type { WidgetTemplate } from '@/modules/thinkzap/application/list-widget-
 import { DEFAULT_CONNECTOR_SETTINGS } from '@/modules/thinkzap/domain/value-objects/connector-settings'
 import { BitrixSmsProviderWebhookHandlerController } from './bitrix-sms-provider-webhook-handler.controller'
 import { thinkzapError } from '@/modules/thinkzap/errors/catalog'
+import { apiLogger } from '@/shared/infra/logger'
 
 const ZAPI_LINE: SubscriptionItem = {
   id: '4821',
@@ -119,6 +127,7 @@ const makeDeps = (overrides: DepOverrides = {}) => {
   }
 
   const bitrix = { callMethod: vi.fn().mockResolvedValue({}) }
+  const resolveCampaignBatch = vi.fn().mockResolvedValue('batch-1')
 
   const controller = new BitrixSmsProviderWebhookHandlerController(
     getDomain as never,
@@ -129,6 +138,7 @@ const makeDeps = (overrides: DepOverrides = {}) => {
     listTemplates as never,
     outbox as never,
     bitrix,
+    resolveCampaignBatch,
   )
 
   return {
@@ -140,6 +150,7 @@ const makeDeps = (overrides: DepOverrides = {}) => {
     listTemplates,
     outbox,
     bitrix,
+    resolveCampaignBatch,
   }
 }
 
@@ -168,6 +179,50 @@ const statusReported = (bitrix: { callMethod: ReturnType<typeof vi.fn> }) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockEnv.thinkzapSmsPayloadShapeLog = false
+})
+
+describe('diagnóstico da forma do payload', () => {
+  const shapeLogs = () =>
+    vi
+      .mocked(apiLogger.info)
+      .mock.calls.filter(
+        ([, message]) => message === 'sms campaign payload shape',
+      )
+
+  it('não loga nada novo com a flag desligada', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(
+      request({ bindings: [{ id: 7 }], properties: { phone_number: '1' } }),
+      response,
+    )
+
+    expect(shapeLogs()).toHaveLength(0)
+  })
+
+  it('com a flag ligada loga só chaves e tipos, nunca telefone nem texto', async () => {
+    mockEnv.thinkzapSmsPayloadShapeLog = true
+    const deps = makeDeps()
+
+    await deps.controller.perform(
+      request({
+        bindings: [{ id: 7, campaign: 'Black Friday' }],
+        properties: { phone_number: '5511999998888', message_text: 'Oi João' },
+        ts: '1760000000',
+      }),
+      response,
+    )
+
+    const logs = shapeLogs()
+    expect(logs).toHaveLength(1)
+    const logged = JSON.stringify(logs[0])
+    expect(logged).toContain('phone_number')
+    expect(logged).toContain('"ts":"string"')
+    expect(logged).not.toContain('5511999998888')
+    expect(logged).not.toContain('João')
+    expect(logged).not.toContain('Black Friday')
+  })
 })
 
 describe('resolução da instalação e da linha', () => {
@@ -367,6 +422,21 @@ describe('linha HubMessage', () => {
     )
   })
 
+  it('grava o lote da campanha no template, resolvido pelo domínio e pelo CODE', async () => {
+    const deps = hubDeps()
+
+    await deps.controller.perform(templateRequest('João\n10/09'), response)
+
+    expect(deps.resolveCampaignBatch).toHaveBeenCalledWith({
+      domainId: 'domain_1',
+      senderCode: TEMPLATE_CODE,
+    })
+    expect(deps.enqueueTemplateSend.enqueue).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ campaignBatchId: 'batch-1' }),
+    )
+  })
+
   it('linha no limite diário: reporta failed ao Bitrix24 sem enfileirar', async () => {
     const deps = hubDeps({
       enqueueTemplate: vi
@@ -495,6 +565,57 @@ describe('linha HubMessage', () => {
       reason: 'line-cannot-send-template',
     })
     expect(deps.listTemplates.execute).not.toHaveBeenCalled()
+  })
+})
+
+describe('lote da campanha', () => {
+  it('grava o lote no envio de texto, resolvido pelo domínio e pelo CODE', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(request({}), response)
+
+    expect(deps.resolveCampaignBatch).toHaveBeenCalledWith({
+      domainId: 'domain_1',
+      senderCode: 'thinkzap_sms_4821',
+    })
+    expect(deps.enqueueWidgetMessage.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ campaignBatchId: 'batch-1' }),
+    )
+  })
+
+  it('os destinatários de uma rajada recebem o mesmo lote', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(request({ message_id: 'msg-1' }), response)
+    await deps.controller.perform(request({ message_id: 'msg-2' }), response)
+
+    const batches = deps.enqueueWidgetMessage.execute.mock.calls.map(
+      ([input]) => (input as { campaignBatchId: string }).campaignBatchId,
+    )
+    expect(batches).toEqual(['batch-1', 'batch-1'])
+  })
+
+  it.each([
+    ['linha sem habilitação', { subscriptionStatus: 'cancelled' as const }],
+    ['reenvio do mesmo message_id', { existingRow: { id: 'outbox-1' } }],
+  ])(
+    'não resolve lote quando há recusa ou duplicidade (%s)',
+    async (_, overrides) => {
+      const deps = makeDeps(overrides)
+
+      await deps.controller.perform(request({}), response)
+
+      expect(deps.resolveCampaignBatch).not.toHaveBeenCalled()
+    },
+  )
+
+  it('corpo vazio é recusado sem resolver lote nem renovar a janela', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(request({ message_body: '   ' }), response)
+
+    expect(deps.resolveCampaignBatch).not.toHaveBeenCalled()
+    expect(deps.enqueueWidgetMessage.execute).not.toHaveBeenCalled()
   })
 })
 

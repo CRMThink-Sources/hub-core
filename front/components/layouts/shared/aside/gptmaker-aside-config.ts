@@ -1,3 +1,5 @@
+import type { NavLink } from '../../types/types'
+
 export const GPTMAKER_ASIDE_CONFIG = {
   logo: '/images/gptmaker/logo.png',
   brandIcon:
@@ -7,12 +9,14 @@ export const GPTMAKER_ASIDE_CONFIG = {
     {
       href: '/gptmaker/agentes',
       label: 'agentes',
+      iconName: 'bot',
     },
     {
       href: '/gptmaker/bots',
       label: 'bots',
+      iconName: 'bot',
     },
-  ],
+  ] satisfies NavLink[],
   linksNamespace: 'gptmaker/aside',
   languages: [
     { code: 'pt', flag: '/images/i18n-icon/4x3/br.svg' },
