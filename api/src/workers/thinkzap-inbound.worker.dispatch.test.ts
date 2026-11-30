@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   update: vi.fn().mockResolvedValue(undefined),
   del: vi.fn().mockResolvedValue(undefined),
   status: vi.fn().mockResolvedValue(undefined),
+  zapiStatus: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('bullmq', () => ({
@@ -42,6 +43,9 @@ vi.mock('./hubmessage-received-message.processor', () => ({
 }))
 vi.mock('./hubmessage-status.processor', () => ({
   processHubMessageDeliveryStatus: m.status,
+}))
+vi.mock('./z-api-status.processor', () => ({
+  processZApiDeliveryStatus: m.zapiStatus,
 }))
 vi.mock('./bitrix-bot-event.processor', () => ({
   processBitrixBotEvent: vi.fn(),
@@ -112,6 +116,29 @@ describe('despacho do status da HubMessage no thinkzap-inbound', () => {
       expect.objectContaining({ traceKey: 't', recordOnlyAttempt: 2 }),
     )
   })
+
+  it('despacha o status da Z-API com a tentativa do job', async () => {
+    await m.captured.fn!(
+      {
+        id: '2',
+        attemptsMade: 0,
+        opts: { attempts: 3 },
+        data: {
+          source: 'z-api-status',
+          type: 'MessageStatusCallback',
+          traceKey: 't',
+          body: { instanceId: 'Z-1', status: 'RECEIVED', ids: ['m-1'] },
+          attempt: 1,
+        },
+      },
+      'tok',
+    )
+
+    expect(m.zapiStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'RECEIVED' }),
+      expect.objectContaining({ traceKey: 't', attempt: 1 }),
+    )
+  })
 })
 
 describe('despacho de jobs bitrix do thinkzap-inbound', () => {
@@ -168,6 +195,17 @@ describe('nível do log de ciclo de vida do job', () => {
         ...extra,
       }),
     ).toBe(level)
+  })
+
+  it('status da Z-API fica sempre em debug', () => {
+    expect(
+      jobLifecycleLogLevel({
+        source: 'z-api-status',
+        type: 'MessageStatusCallback',
+        traceKey: 't',
+        body: {},
+      }),
+    ).toBe('debug')
   })
 
   it('outras origens seguem em info', () => {

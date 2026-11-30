@@ -21,6 +21,7 @@ import {
 
 const SOURCES = [
   'z-api',
+  'z-api-status',
   'bitrix',
   'hubmessage',
   'hubmessage-status',

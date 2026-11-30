@@ -38,6 +38,17 @@ export type ThinkzapInboundJob =
        */
       recordOnlyAttempt?: number
     }
+  // Entrega e leitura (`MessageStatusCallback`) de mensagem nossa pela Z-API. `source`
+  // próprio pelo mesmo motivo dos demais: o branch `'z-api'` casta o corpo para
+  // `ReceivedMessageEvent` e este tem outra forma (`ids`, `status`).
+  | {
+      source: 'z-api-status'
+      type: string
+      body: Record<string, unknown>
+      traceKey: string
+      /** Número da retentativa quando a row do outbox ainda não existia; 0 = primeira. */
+      attempt?: number
+    }
   // Eventos `ONIMBOTV2*`. `source` próprio pelo mesmo motivo do `hubmessage-status`: o
   // branch `'bitrix'` casta para `IBX24MessageEvent` (`data.LINE`, `data.MESSAGES`) e o
   // evento do bot vem em `bot`/`chat`/`user`, camelCase.
@@ -96,4 +107,21 @@ export async function enqueueThinkzapInboundJob(
   )
 
   return createdJob
+}
+
+/**
+ * `jobId` do status de uma mensagem. O estado entra na chave: Entregue e Lido da mesma
+ * mensagem esperam ao mesmo tempo, e sem ele o BullMQ descartaria o segundo como
+ * repetido. O `:` sai porque o BullMQ rejeita esse caractere em `jobId` custom, e o id
+ * vem de fora.
+ */
+export function zApiStatusJobId(
+  status: string,
+  providerMessageId: string,
+  attempt = 0,
+): string {
+  const id = providerMessageId.replaceAll(':', '-')
+  return attempt === 0
+    ? `zapi-status-${status}-${id}`
+    : `zapi-status-${status}-${id}-retry-${attempt}`
 }

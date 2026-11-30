@@ -153,7 +153,9 @@ export type StatusCallbackEvent = {
   instanceId: string
   status: string
   ids: string[]
-  moment: number
+  /** A Z-API manda `momment` (typo dela, em ms); `moment` fica por precaução. */
+  momment?: number
+  moment?: number
   phoneDevice: number
   phone: string
   type: string
