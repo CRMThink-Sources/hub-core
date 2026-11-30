@@ -30,8 +30,8 @@
 
 ## 7. Casos de uso
 
-- [ ] 7.1 Criar `ListCampaigns` e `GetCampaign` em `application/`: nome e provedor da linha pelo contexto da instalação, template derivado do `code` com `parseSmsSenderCode`, totais (Enviados, Entregues incluindo Lidos, Lidos, Falhos, Aguardando), ranking de motivos traduzido com `describeSendFailure` no idioma da instalação (frase genérica sem motivo). Verificar: testes cobrem linha sem nome, sender de linha (sem template) e de template, ranking ordenado, motivo em pt, en e es e totais coerentes (100/90/60/30/10 do cenário da spec).
-- [ ] 7.2 Criar `ListCampaignRecipients`: paginação, filtro de estado e telefone, estado por row e motivo traduzido; lote de outra instalação ou inexistente vira "não encontrado". Verificar: testes cobrem filtro por Falhou, paginação, lote alheio e que o telefone completo só sai neste caso de uso (nunca em log).
+- [x] 7.1 Criar `ListCampaigns` e `GetCampaign` em `application/`: nome e provedor da linha pelo contexto da instalação, template derivado do `code` com `parseSmsSenderCode`, totais (Enviados, Entregues incluindo Lidos, Lidos, Falhos, Aguardando), ranking de motivos traduzido com `describeSendFailure` no idioma da instalação (frase genérica sem motivo). Verificar: testes cobrem linha sem nome, sender de linha (sem template) e de template, ranking ordenado, motivo em pt, en e es e totais coerentes (100/90/60/30/10 do cenário da spec).
+- [x] 7.2 Criar `ListCampaignRecipients`: paginação, filtro de estado e telefone, estado por row e motivo traduzido; lote de outra instalação ou inexistente vira "não encontrado". Verificar: testes cobrem filtro por Falhou, paginação, lote alheio e que o telefone completo só sai neste caso de uso (nunca em log).
 
 ## 8. API
 
