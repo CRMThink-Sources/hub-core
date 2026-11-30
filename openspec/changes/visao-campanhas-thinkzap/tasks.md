@@ -40,9 +40,9 @@
 
 ## 9. Front
 
-- [ ] 9.1 Adicionar o item `campanhas` em `thinkzap-aside-config.ts` e o rótulo nos três `aside.json`, visível só a administrador em `app/(thinkzap)/layout.tsx`. Verificar: teste do filtro de links mostra o item para administrador e o esconde para quem não é, e `yarn check-types` passa.
-- [ ] 9.2 Criar `_lib/thinkzap-campaigns-client.ts` (lista, detalhe e destinatários sobre `resolveThinkzapClient`), os tipos do contrato e os helpers puros (query string dos filtros, barra de andamento com proporções que somam 100% e rótulo e cor por estado) com `.test.ts`. Verificar: `yarn test` no front cobre ida e volta dos filtros, valor inválido caindo no padrão, campanha com total zero sem divisão por zero e todos os estados mapeados.
-- [ ] 9.3 Criar as páginas `campanhas/page.tsx` (lista com filtro de período e linha, paginação, avisos de agrupamento pelo ThinkZap, de Z-API e de retenção) e `campanhas/[id]/page.tsx` (cartões de totais, ranking de motivos e tabela de destinatários com filtro de status e telefone, paginada), com estados de carregando, vazio e erro. Criar `messages/{pt,en,es}/thinkzap/campanhas.json`. Verificar: `yarn check-types`, `yarn lint` e `yarn test` no front passam e as três línguas têm as mesmas chaves.
+- [x] 9.1 Adicionar o item `campanhas` em `thinkzap-aside-config.ts` e o rótulo nos três `aside.json`, visível só a administrador em `app/(thinkzap)/layout.tsx`. Verificar: teste do filtro de links mostra o item para administrador e o esconde para quem não é, e `yarn check-types` passa.
+- [x] 9.2 Criar `_lib/thinkzap-campaigns-client.ts` (lista, detalhe e destinatários sobre `resolveThinkzapClient`), os tipos do contrato e os helpers puros (query string dos filtros, barra de andamento com proporções que somam 100% e rótulo e cor por estado) com `.test.ts`. Verificar: `yarn test` no front cobre ida e volta dos filtros, valor inválido caindo no padrão, campanha com total zero sem divisão por zero e todos os estados mapeados.
+- [x] 9.3 Criar as páginas `campanhas/page.tsx` (lista com filtro de período e linha, paginação, avisos de agrupamento pelo ThinkZap, de Z-API e de retenção) e `campanhas/[id]/page.tsx` (cartões de totais, ranking de motivos e tabela de destinatários com filtro de status e telefone, paginada), com estados de carregando, vazio e erro. Criar `messages/{pt,en,es}/thinkzap/campanhas.json`. Verificar: `yarn check-types`, `yarn lint` e `yarn test` no front passam e as três línguas têm as mesmas chaves.
 
 ## 10. Integração
 

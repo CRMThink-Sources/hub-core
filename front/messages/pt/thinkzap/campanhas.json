@@ -1,0 +1,106 @@
+{
+  "title": "Campanhas",
+  "description": "Campanhas de marketing disparadas pelo Bitrix, com o andamento de cada uma e o motivo das falhas.",
+  "refresh": "Atualizar",
+  "notices": {
+    "retention": "O histórico das campanhas é guardado por {{retentionDays}} dias.",
+    "grouping": "O Bitrix não informa a campanha no disparo: o ThinkZap agrupa os envios da mesma linha e do mesmo template em uma campanha. Uma pausa de mais de {{minutes}} minutos começa outra.",
+    "zapi": "Linhas Z-API informam só \"Enviado\" (sem confirmação de entrega)."
+  },
+  "filters": {
+    "ariaLabel": "Filtros das campanhas",
+    "period": "Período",
+    "periodLast": "Últimos {{days}} dias",
+    "periodCustom": "Personalizado",
+    "from": "De",
+    "to": "Até",
+    "invalidRange": "A data inicial precisa ser igual ou anterior à data final.",
+    "line": "Linha",
+    "allLines": "Todas as linhas",
+    "clear": "Limpar filtros"
+  },
+  "table": {
+    "caption": "Campanhas de marketing, da mais recente para a mais antiga",
+    "startedAt": "Início",
+    "lastAt": "Último envio",
+    "line": "Linha",
+    "template": "Template",
+    "textTemplate": "Texto livre",
+    "recipients": "Destinatários",
+    "progress": "Andamento",
+    "open": "Detalhes",
+    "openAria": "Abrir a campanha iniciada em {{startedAt}}"
+  },
+  "segment": {
+    "read": "Lidos",
+    "delivered": "Entregues, não lidos",
+    "sent": "Enviados, sem confirmação de entrega",
+    "waiting": "Aguardando envio",
+    "unknown": "Sem confirmação",
+    "failed": "Falharam"
+  },
+  "counts": {
+    "total": "Destinatários",
+    "waiting": "Aguardando",
+    "sent": "Enviados",
+    "delivered": "Entregues",
+    "read": "Lidos",
+    "failed": "Falhos",
+    "unknown": "Sem confirmação"
+  },
+  "progressAria": "Andamento da campanha: {{summary}}",
+  "states": {
+    "loading": "Carregando campanhas…",
+    "emptyTitle": "Nenhuma campanha no período",
+    "emptyDescription": "Quando uma campanha de marketing do Bitrix for disparada pelo ThinkZap, ela aparece aqui.",
+    "errorTitle": "Não foi possível carregar as campanhas",
+    "errorDescription": "Tente novamente em instantes.",
+    "retry": "Tentar de novo",
+    "sessionExpired": "Sessão expirada. Entre novamente."
+  },
+  "pagination": {
+    "ariaLabel": "Paginação das campanhas",
+    "summary": "Página {{page}} de {{totalPages}} ({{total}} no total)",
+    "previous": "Anterior",
+    "next": "Próxima"
+  },
+  "detail": {
+    "back": "Voltar para as campanhas",
+    "title": "Campanha de {{startedAt}}",
+    "period": "De {{startedAt}} até {{lastAt}}",
+    "line": "Linha",
+    "template": "Template",
+    "textTemplate": "Texto livre (sem template)",
+    "notFound": "Campanha não encontrada",
+    "notFoundDescription": "Ela pode ter passado do prazo de guarda do histórico. Volte à lista para ver as campanhas disponíveis.",
+    "progressTitle": "Andamento",
+    "reasonsTitle": "Motivos das falhas",
+    "reasonsEmpty": "Nenhum destinatário falhou nesta campanha.",
+    "reasonsCode": "Código",
+    "reasonsReason": "Motivo",
+    "reasonsCount": "Destinatários",
+    "reasonsNoCode": "—",
+    "recipientsTitle": "Destinatários"
+  },
+  "recipients": {
+    "caption": "Destinatários da campanha",
+    "destination": "Telefone",
+    "createdAt": "Recebido em",
+    "status": "Status",
+    "reason": "Motivo",
+    "noReason": "—",
+    "emptyTitle": "Nenhum destinatário com esse filtro",
+    "emptyDescription": "Mude o status ou o telefone para ver outros destinatários.",
+    "unconfirmedWarning": "Confira a conversa com o contato antes de reenviar.",
+    "filters": {
+      "ariaLabel": "Filtros dos destinatários",
+      "status": "Status",
+      "allStatuses": "Todos os status",
+      "destination": "Telefone",
+      "destinationPlaceholder": "Parte do telefone",
+      "destinationHint": "Digite parte do número; máscara e código do país são ignorados.",
+      "destinationNoDigits": "Digite ao menos um número: letras não filtram.",
+      "clear": "Limpar filtros"
+    }
+  }
+}

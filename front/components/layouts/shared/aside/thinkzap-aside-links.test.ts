@@ -33,6 +33,57 @@ describe('filterThinkzapAsideLinks', () => {
     expect(result).not.toContain('/thinkzap/insights')
   })
 
+  describe('Campanhas', () => {
+    it('a config tem o item campanhas', () => {
+      expect(THINKZAP_ASIDE_CONFIG.links).toContainEqual({
+        href: '/thinkzap/campanhas',
+        label: 'campanhas',
+      })
+    })
+
+    it('administrador com acesso vê Campanhas', () => {
+      expect(
+        hrefs({
+          canManageAccess: true,
+          thinkzapAccess: { canAccess: true },
+          thinkbotMenuEnabled: true,
+        }),
+      ).toContain('/thinkzap/campanhas')
+    })
+
+    it('usuário sem papel de administrador não vê Campanhas, mesmo com acesso', () => {
+      expect(
+        hrefs({
+          canManageAccess: false,
+          thinkzapAccess: { canAccess: true },
+          thinkbotMenuEnabled: true,
+        }),
+      ).not.toContain('/thinkzap/campanhas')
+    })
+
+    it('administrador sem acesso ao ThinkZap em si não vê Campanhas', () => {
+      expect(
+        hrefs({
+          canManageAccess: true,
+          thinkzapAccess: { canAccess: false },
+          thinkbotMenuEnabled: true,
+        }),
+      ).not.toContain('/thinkzap/campanhas')
+    })
+
+    it('enquanto a permissão carrega, o administrador já vê o item e os demais não', () => {
+      const loading = (canManageAccess: boolean) =>
+        hrefs({
+          canManageAccess,
+          thinkzapAccess: undefined,
+          thinkbotMenuEnabled: true,
+        })
+
+      expect(loading(true)).toContain('/thinkzap/campanhas')
+      expect(loading(false)).not.toContain('/thinkzap/campanhas')
+    })
+  })
+
   it('administrador também vê Envios', () => {
     expect(
       hrefs({
