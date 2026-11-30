@@ -44,6 +44,7 @@ const row = (
   operatorBitrixUserId: null,
   smsSenderCode: 'thinkzap_sms_4821',
   smsMessageId: 'msg-1',
+  campaignBatchId: null,
   origin: 'WIDGET',
   mediaType: null,
   mediaSource: null,

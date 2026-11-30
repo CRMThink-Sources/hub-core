@@ -83,6 +83,8 @@ export type WidgetOutboxRecord = {
    */
   smsSenderCode: string | null
   smsMessageId: string | null
+  /** Lote da campanha (só campanha, e só depois da coluna existir). */
+  campaignBatchId: string | null
   origin: WidgetOutboxOrigin
   /** Preenchidos só em `kind: 'MEDIA'`. */
   mediaType: OutboxMediaType | null
@@ -174,6 +176,8 @@ export type CreateWidgetOutboxInput = {
    */
   smsSenderCode?: string | null
   smsMessageId?: string | null
+  /** Lote da campanha, resolvido pelo handler; ausente fora de campanha. */
+  campaignBatchId?: string | null
   /** Ausente = `WIDGET`, o default do banco. */
   origin?: WidgetOutboxOrigin
   mediaType?: OutboxMediaType
@@ -291,6 +295,7 @@ type OutboxRow = {
   operatorBitrixUserId: string | null
   smsSenderCode: string | null
   smsMessageId: string | null
+  campaignBatchId: string | null
   origin: ThinkzapOutboxOrigin
   mediaType: string | null
   mediaSource: unknown
@@ -346,6 +351,7 @@ export function mapRow(row: OutboxRow): WidgetOutboxRecord {
     operatorBitrixUserId: row.operatorBitrixUserId,
     smsSenderCode: row.smsSenderCode,
     smsMessageId: row.smsMessageId,
+    campaignBatchId: row.campaignBatchId,
     origin: row.origin as WidgetOutboxOrigin,
     mediaType: toMediaType(row.mediaType),
     mediaSource: toJson(row.mediaSource),
@@ -507,6 +513,25 @@ export class PrismaWidgetOutboxRepository {
       },
     })
     return count
+  }
+
+  /**
+   * O lote da campanha mais recente do mesmo provedor da instalação. É o plano B do
+   * `ResolveCampaignBatch` quando o Redis falha: se o último disparo tem lote e é
+   * recente, o novo destinatário o reutiliza em vez de fragmentar a campanha.
+   */
+  async findLatestCampaignBatch(
+    domainId: string,
+    smsSenderCode: string,
+  ): Promise<{ campaignBatchId: string; createdAt: Date } | null> {
+    const row = await prisma.thinkzapWidgetOutbox.findFirst({
+      where: { domainId, smsSenderCode, campaignBatchId: { not: null } },
+      orderBy: { createdAt: 'desc' },
+      select: { campaignBatchId: true, createdAt: true },
+    })
+    if (!row?.campaignBatchId) return null
+
+    return { campaignBatchId: row.campaignBatchId, createdAt: row.createdAt }
   }
 
   async create(input: CreateWidgetOutboxInput): Promise<WidgetOutboxRecord> {

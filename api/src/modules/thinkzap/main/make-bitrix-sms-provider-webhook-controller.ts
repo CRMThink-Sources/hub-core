@@ -1,3 +1,6 @@
+import { resolveCampaignBatch } from '../application/resolve-campaign-batch'
+import { RedisCampaignBatchStore } from '../infra/queue/redis-campaign-batch-store'
+import { redisConnection } from '@/queue/redis-connection'
 import { makeSendCadence } from '@/modules/thinkzap/main/make-send-cadence'
 import { makeDailySendQuota } from '@/modules/thinkzap/main/make-daily-send-quota'
 import { Request } from 'express'
@@ -75,5 +78,12 @@ export const makeBitrixSmsProviderWebhookHandlerController = async (
     ),
     outbox,
     await makeBitrixClientByAppId(app.id),
+    input =>
+      resolveCampaignBatch(input, {
+        store: new RedisCampaignBatchStore(redisConnection),
+        latest: (domainId, senderCode) =>
+          outbox.findLatestCampaignBatch(domainId, senderCode),
+        windowMinutes: env.thinkzapCampaignBatchWindowMinutes,
+      }),
   )
 }

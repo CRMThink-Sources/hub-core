@@ -127,6 +127,7 @@ const makeDeps = (overrides: DepOverrides = {}) => {
   }
 
   const bitrix = { callMethod: vi.fn().mockResolvedValue({}) }
+  const resolveCampaignBatch = vi.fn().mockResolvedValue('batch-1')
 
   const controller = new BitrixSmsProviderWebhookHandlerController(
     getDomain as never,
@@ -137,6 +138,7 @@ const makeDeps = (overrides: DepOverrides = {}) => {
     listTemplates as never,
     outbox as never,
     bitrix,
+    resolveCampaignBatch,
   )
 
   return {
@@ -148,6 +150,7 @@ const makeDeps = (overrides: DepOverrides = {}) => {
     listTemplates,
     outbox,
     bitrix,
+    resolveCampaignBatch,
   }
 }
 
@@ -419,6 +422,21 @@ describe('linha HubMessage', () => {
     )
   })
 
+  it('grava o lote da campanha no template, resolvido pelo domínio e pelo CODE', async () => {
+    const deps = hubDeps()
+
+    await deps.controller.perform(templateRequest('João\n10/09'), response)
+
+    expect(deps.resolveCampaignBatch).toHaveBeenCalledWith({
+      domainId: 'domain_1',
+      senderCode: TEMPLATE_CODE,
+    })
+    expect(deps.enqueueTemplateSend.enqueue).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ campaignBatchId: 'batch-1' }),
+    )
+  })
+
   it('linha no limite diário: reporta failed ao Bitrix24 sem enfileirar', async () => {
     const deps = hubDeps({
       enqueueTemplate: vi
@@ -547,6 +565,57 @@ describe('linha HubMessage', () => {
       reason: 'line-cannot-send-template',
     })
     expect(deps.listTemplates.execute).not.toHaveBeenCalled()
+  })
+})
+
+describe('lote da campanha', () => {
+  it('grava o lote no envio de texto, resolvido pelo domínio e pelo CODE', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(request({}), response)
+
+    expect(deps.resolveCampaignBatch).toHaveBeenCalledWith({
+      domainId: 'domain_1',
+      senderCode: 'thinkzap_sms_4821',
+    })
+    expect(deps.enqueueWidgetMessage.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ campaignBatchId: 'batch-1' }),
+    )
+  })
+
+  it('os destinatários de uma rajada recebem o mesmo lote', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(request({ message_id: 'msg-1' }), response)
+    await deps.controller.perform(request({ message_id: 'msg-2' }), response)
+
+    const batches = deps.enqueueWidgetMessage.execute.mock.calls.map(
+      ([input]) => (input as { campaignBatchId: string }).campaignBatchId,
+    )
+    expect(batches).toEqual(['batch-1', 'batch-1'])
+  })
+
+  it.each([
+    ['linha sem habilitação', { subscriptionStatus: 'cancelled' as const }],
+    ['reenvio do mesmo message_id', { existingRow: { id: 'outbox-1' } }],
+  ])(
+    'não resolve lote quando há recusa ou duplicidade (%s)',
+    async (_, overrides) => {
+      const deps = makeDeps(overrides)
+
+      await deps.controller.perform(request({}), response)
+
+      expect(deps.resolveCampaignBatch).not.toHaveBeenCalled()
+    },
+  )
+
+  it('corpo vazio é recusado sem resolver lote nem renovar a janela', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(request({ message_body: '   ' }), response)
+
+    expect(deps.resolveCampaignBatch).not.toHaveBeenCalled()
+    expect(deps.enqueueWidgetMessage.execute).not.toHaveBeenCalled()
   })
 })
 
