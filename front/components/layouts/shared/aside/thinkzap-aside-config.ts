@@ -60,13 +60,13 @@ export const THINKZAP_ASIDE_CONFIG = {
       iconName: 'bot',
       group: 'canais',
     },
-    {
-      href: '/thinkzap/logs',
-      label: 'logs',
-      iconName: 'logs',
-      group: 'gestao',
-      // icon: '/images/thinkzap/manual.png',
-    },
+    // {
+    //   href: '/thinkzap/logs',
+    //   label: 'logs',
+    //   iconName: 'logs',
+    //   group: 'gestao',
+    //   // icon: '/images/thinkzap/manual.png',
+    // },
     // Melhorias disponíveis e em breve. Visível para todo usuário do ThinkZap:
     // `(thinkzap)/layout.tsx` não filtra este item.
     {
