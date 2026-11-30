@@ -8,5 +8,11 @@
   "administracao": "Administración",
   "logs": "Logs",
   "novidades": "Novedades",
-  "ajuda": "Ayuda"
+  "ajuda": "Ayuda",
+  "groups": {
+    "canais": "Canales",
+    "mensagens": "Mensajes",
+    "gestao": "Gestión",
+    "recursos": "Recursos"
+  }
 }
