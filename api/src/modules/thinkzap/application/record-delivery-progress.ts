@@ -2,7 +2,10 @@ import {
   isDeliveryFailureState,
   type HubMessageStateItem,
 } from '@/modules/thinkzap/domain/interfaces/hubmessage-events.interface'
-import { isTrackedSend } from '@/modules/thinkzap/domain/send-notice'
+import {
+  isCampaignSend,
+  isTrackedSend,
+} from '@/modules/thinkzap/domain/send-notice'
 import type { PrismaWidgetOutboxRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
 import { createWorkerSourceLogger } from '@/shared/infra/logger'
 import { REJECTION_RETRY_DELAYS_MS } from './record-delivery-rejection'
@@ -13,6 +16,8 @@ export type ProgressKind = 'delivered' | 'read'
 
 export type ProgressResult =
   | 'recorded'
+  /** Destinatário de campanha: gravado, sem publicar aviso. */
+  | 'recorded-campaign'
   | 'duplicate'
   | 'untracked'
   | 'row-missing'
@@ -115,7 +120,13 @@ export async function recordDeliveryProgress(
     input.providerMessageId,
   )
   if (!row) return 'row-missing'
-  if (!isTrackedSend(row)) return 'untracked'
+  /**
+   * Campanha: grava o horário (a aba Campanhas lê daqui) e **não publica**, porque
+   * publicar cria o aviso no CRM e a campanha não tem registro nem operador. O
+   * reporte `delivered` à tela de campanha do Bitrix é outro caminho e não muda.
+   */
+  const campaign = isCampaignSend(row)
+  if (!campaign && !isTrackedSend(row)) return 'untracked'
 
   if (row.rejectedAt) {
     /**
@@ -140,6 +151,7 @@ export async function recordDeliveryProgress(
     kind === 'read'
       ? await deps.outbox.markRead(row.id, at)
       : await deps.outbox.markDelivered(row.id, at)
+  if (campaign) return recorded ? 'recorded-campaign' : 'duplicate'
   await deps.publish(row.id)
   return recorded ? 'recorded' : 'duplicate'
 }

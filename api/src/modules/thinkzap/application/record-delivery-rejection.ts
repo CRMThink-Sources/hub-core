@@ -1,5 +1,8 @@
 import type { HubMessageStateItem } from '@/modules/thinkzap/domain/interfaces/hubmessage-events.interface'
-import { isTrackedSend } from '@/modules/thinkzap/domain/send-notice'
+import {
+  isCampaignSend,
+  isTrackedSend,
+} from '@/modules/thinkzap/domain/send-notice'
 import type { PrismaWidgetOutboxRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
 import {
   buildFailureText,
@@ -20,6 +23,8 @@ const MAX_REASON_LENGTH = 2000
 
 export type RejectionResult =
   | 'recorded'
+  /** Destinatário de campanha: gravado, sem publicar aviso. */
+  | 'recorded-campaign'
   | 'duplicate'
   | 'untracked'
   | 'row-missing'
@@ -52,13 +57,19 @@ export async function recordDeliveryRejection(
     input.providerMessageId,
   )
   if (!row) return 'row-missing'
-  if (!isTrackedSend(row)) return 'untracked'
+  /**
+   * Campanha: grava a recusa (a aba Campanhas lê daqui) e **não publica**: o aviso vai
+   * para o comentário do CRM e o sino, e a campanha não tem registro nem operador.
+   */
+  const campaign = isCampaignSend(row)
+  if (!campaign && !isTrackedSend(row)) return 'untracked'
 
   const recorded = await deps.outbox.markRejected(row.id, {
     code: readMetaErrorCode(input.stateItem) ?? null,
     reason: buildFailureText(input.stateItem).slice(0, MAX_REASON_LENGTH),
     at: deps.now(),
   })
+  if (campaign) return recorded ? 'recorded-campaign' : 'duplicate'
   await deps.publish(row.id)
   return recorded ? 'recorded' : 'duplicate'
 }

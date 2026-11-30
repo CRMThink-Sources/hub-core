@@ -645,6 +645,12 @@ model ThinkzapWidgetOutbox {
   /// (`core_thinkerszap_widget_outbox_sms_message_id_key`, o nome padrão do Prisma).
   smsMessageId String? @unique @map("sms_message_id")
 
+  /// Lote da campanha de marketing a que este destinatário pertence. O Bitrix não informa a
+  /// campanha no disparo, então o ThinkZap agrupa por instalação + `sms_sender_code` dentro
+  /// de uma janela de inatividade (`THINKZAP_CAMPAIGN_BATCH_WINDOW_MINUTES`) e grava o id aqui.
+  /// Nulo fora de campanha e nas rows anteriores à coluna (ficam fora da aba Campanhas).
+  campaignBatchId String? @map("campaign_batch_id")
+
   /// De onde veio o envio. Decide o que acontece depois da entrega (timeline,
   /// histórico do canal aberto, status no Bitrix) e como a recusa é avisada.
   ///
@@ -726,6 +732,8 @@ model ThinkzapWidgetOutbox {
   @@index([domainId, createdAt])
   /// Mesma listagem da aba Envios com o filtro opcional de quem enviou.
   @@index([domainId, operatorBitrixUserId, createdAt])
+  /// Serve o detalhe e a lista de destinatários da aba Campanhas.
+  @@index([domainId, campaignBatchId])
   @@map("core_thinkerszap_widget_outbox")
 }
 

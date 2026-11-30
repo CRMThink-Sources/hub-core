@@ -417,6 +417,16 @@ const TRACKED_SEND_FILTER = {
 }
 
 /**
+ * Destinatário de campanha **com lote** (`isCampaignSend` + `campaignBatchId`): a aba
+ * Campanhas o consulta pelo mesmo prazo do histórico de envios. A row de campanha sem
+ * lote (anterior à coluna) não entra aqui e segue no expurgo de 7 dias das falhas.
+ */
+const CAMPAIGN_HISTORY_FILTER = {
+  smsMessageId: { not: null },
+  campaignBatchId: { not: null },
+}
+
+/**
  * A fila durável do envio pelo widget.
  *
  * O método que carrega o desenho inteiro é `claimForSending`: ele é um **update
@@ -434,9 +444,9 @@ export class PrismaWidgetOutboxRepository {
    * última falha, e não some por ter sido criada há mais tempo. O índice
    * `[status, createdAt]` serve ao filtro.
    *
-   * **Poupa as rastreadas** (`TRACKED_SEND_ORIGINS`, sem SMS): o histórico de envios
-   * guarda essas por 90 dias (`deleteExpiredSendHistoryBatch`). Se este expurgo de 7
-   * dias as apagasse, os 90 dias seriam só no papel.
+   * **Poupa as rastreadas** (`TRACKED_SEND_ORIGINS`, sem SMS) **e a campanha com lote**:
+   * o histórico de envios guarda essas por 90 dias (`deleteExpiredSendHistoryBatch`). Se
+   * este expurgo de 7 dias as apagasse, os 90 dias seriam só no papel.
    */
   async deleteExpiredFailuresBatch(
     cutoff: Date,
@@ -447,7 +457,7 @@ export class PrismaWidgetOutboxRepository {
         status: { in: ['FAILED', 'UNKNOWN'] },
         createdAt: { lt: cutoff },
         updatedAt: { lt: cutoff },
-        NOT: TRACKED_SEND_FILTER,
+        NOT: [TRACKED_SEND_FILTER, CAMPAIGN_HISTORY_FILTER],
       },
       select: { id: true },
       orderBy: { createdAt: 'asc' },
@@ -466,8 +476,8 @@ export class PrismaWidgetOutboxRepository {
   }
 
   /**
-   * Expurgo do histórico de envios rastreados: apaga até `limit` rows de origem
-   * rastreada (sem SMS) em `SENT`, `FAILED` ou `UNKNOWN` com `createdAt` **e**
+   * Expurgo do histórico de envios: apaga até `limit` rows de origem rastreada (sem SMS)
+   * ou de campanha com lote, em `SENT`, `FAILED` ou `UNKNOWN`, com `createdAt` **e**
    * `updatedAt` antes do corte. Pendente e em envio nunca saem: são trabalho em aberto.
    */
   async deleteExpiredSendHistoryBatch(
@@ -477,7 +487,7 @@ export class PrismaWidgetOutboxRepository {
     const rows = await prisma.thinkzapWidgetOutbox.findMany({
       where: {
         status: { in: [...SEND_HISTORY_STATUSES] },
-        ...TRACKED_SEND_FILTER,
+        OR: [TRACKED_SEND_FILTER, CAMPAIGN_HISTORY_FILTER],
         createdAt: { lt: cutoff },
         updatedAt: { lt: cutoff },
       },

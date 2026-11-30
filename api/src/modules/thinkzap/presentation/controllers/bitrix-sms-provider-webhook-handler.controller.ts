@@ -1,4 +1,5 @@
 import { Request, Response } from 'express'
+import { env } from '@/config/env'
 import { GetAplicationContext } from '@/modules/application/application/get-aplication-context'
 import type { SubscriptionItem } from '@/modules/application/domain/entities/subscription-item'
 import { GetDomainRepository } from '@/shared/domain/repositories/domain/get-domain.repository'
@@ -22,6 +23,7 @@ import { LineNotFoundError } from '@/modules/thinkzap/domain/errors/line-not-fou
 import { PrismaWidgetOutboxRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
 import { logThinkzapError } from '@/modules/thinkzap/errors/catalog'
 import { countTemplatePlaceholders } from '@/modules/thinkzap/application/helpers/count-template-placeholders'
+import { describePayloadShape } from '@/modules/thinkzap/application/helpers/describe-payload-shape'
 
 /**
  * `POST /api/thinkzap/webhooks/bitrix/sms-provider` — o disparo da **campanha de SMS**
@@ -61,6 +63,28 @@ export class BitrixSmsProviderWebhookHandlerController extends Controller {
 
     const senderCode = (data.code ?? '').trim()
     const messageId = String(data.message_id ?? '').trim()
+
+    /**
+     * Diagnóstico (flag desligada por padrão): só chaves e tipos, nunca valores. O Bitrix não
+     * documenta o que vai em `bindings`/`properties`; descobrir se há id de campanha decide
+     * como a visão de campanhas agrupa os destinatários.
+     */
+    if (env.thinkzapSmsPayloadShapeLog) {
+      apiLogger.info(
+        {
+          app: 'thinkzap',
+          source: 'bitrix',
+          payloadShape: {
+            bindings: describePayloadShape(data.bindings),
+            properties: describePayloadShape(data.properties),
+            ts: describePayloadShape(data.ts),
+            module_id: describePayloadShape(data.module_id),
+            type: describePayloadShape(data.type),
+          },
+        },
+        'sms campaign payload shape',
+      )
+    }
 
     const domain = await this.getDomain.getDomain(data.auth.domain)
     if (!domain) {

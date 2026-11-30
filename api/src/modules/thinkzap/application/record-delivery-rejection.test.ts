@@ -114,18 +114,50 @@ describe('recordDeliveryRejection', () => {
     expect(deps.publish).toHaveBeenCalledWith('outbox-1')
   })
 
-  it.each([
-    ['canal aberto', { origin: 'OPERATOR', smsMessageId: null }],
-    ['campanha de SMS', { origin: 'WIDGET', smsMessageId: 'msg-1' }],
-  ])('envio não acompanhado (%s) não grava nem publica', async (_, fields) => {
-    const deps = makeDeps({ ...trackedRow, ...fields } as WidgetOutboxRecord)
+  it.each([['canal aberto', { origin: 'OPERATOR', smsMessageId: null }]])(
+    'envio não acompanhado (%s) não grava nem publica',
+    async (_, fields) => {
+      const deps = makeDeps({ ...trackedRow, ...fields } as WidgetOutboxRecord)
 
-    await expect(recordDeliveryRejection(input, deps)).resolves.toBe(
-      'untracked',
-    )
+      await expect(recordDeliveryRejection(input, deps)).resolves.toBe(
+        'untracked',
+      )
 
-    expect(deps.outbox.markRejected).not.toHaveBeenCalled()
-    expect(deps.publish).not.toHaveBeenCalled()
+      expect(deps.outbox.markRejected).not.toHaveBeenCalled()
+      expect(deps.publish).not.toHaveBeenCalled()
+    },
+  )
+
+  describe('campanha de SMS', () => {
+    const campaignRow = {
+      ...trackedRow,
+      origin: 'WIDGET',
+      smsMessageId: 'msg-1',
+    } as WidgetOutboxRecord
+
+    it('grava código e motivo da recusa e não publica aviso', async () => {
+      const deps = makeDeps(campaignRow)
+
+      await expect(recordDeliveryRejection(input, deps)).resolves.toBe(
+        'recorded-campaign',
+      )
+
+      expect(deps.outbox.markRejected).toHaveBeenCalledWith(
+        'outbox-1',
+        expect.objectContaining({ code: '131047', at: AT }),
+      )
+      expect(deps.publish).not.toHaveBeenCalled()
+    })
+
+    it('segunda recusa devolve duplicate e continua sem publicar', async () => {
+      const deps = makeDeps(campaignRow, false)
+
+      await expect(recordDeliveryRejection(input, deps)).resolves.toBe(
+        'duplicate',
+      )
+
+      expect(deps.publish).not.toHaveBeenCalled()
+    })
   })
 
   it('row ausente devolve row-missing', async () => {

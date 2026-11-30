@@ -443,6 +443,25 @@ describe('ProcessHubMessageDeliveryStatusUseCase registro da recusa', () => {
     expect(recording.reportSmsStatus).toHaveBeenCalledOnce()
   })
 
+  it('campanha recusada: falha ao gravar a recusa não impede o reporte undelivered ao Bitrix', async () => {
+    const { useCase, recording } = makeRecordingDeps('recorded', {
+      recordRejection: vi
+        .fn<
+          NonNullable<ProcessHubMessageDeliveryStatusDeps['recordRejection']>
+        >()
+        .mockRejectedValue(new Error('banco fora')),
+    })
+
+    await expect(
+      useCase.execute(makeEnvelope(), { appendJobLog }),
+    ).resolves.toBeUndefined()
+
+    expect(recording.reportSmsStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ smsMessageId: 'sms-1' }),
+      'undelivered',
+    )
+  })
+
   /** Campanha e robô não gravam mensagem do canal aberto: o registro vem antes. */
   it('registra mesmo sem mensagem do canal aberto', async () => {
     const { useCase, recording } = makeRecordingDeps('recorded', {
