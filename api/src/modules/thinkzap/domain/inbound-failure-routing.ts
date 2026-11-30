@@ -3,6 +3,7 @@
  */
 export type InboundSource =
   | 'z-api'
+  | 'z-api-status'
   | 'bitrix'
   | 'hubmessage'
   | 'hubmessage-status'
@@ -45,7 +46,8 @@ export function extractInboundRouting(
   if (!data) return {}
 
   switch (source) {
-    case 'z-api': {
+    case 'z-api':
+    case 'z-api-status': {
       const zApiInstanceId = asNonEmptyString(data.instanceId)
       return zApiInstanceId ? { zApiInstanceId } : {}
     }
@@ -126,16 +128,22 @@ export function describeInboundPayload(
   const fields: Record<string, string | undefined> =
     source === 'z-api'
       ? { instanceId: pick(data.instanceId), messageId: pick(data.messageId) }
-      : source === 'hubmessage' || source === 'hubmessage-status'
-        ? { channelId: pick(data.channel_id), messageId: pick(data._id) }
-        : source === 'bitrix'
-          ? {
-              domain: pick(asRecord(data.auth)?.domain),
-              line: pick(asRecord(data.data)?.LINE),
-            }
-          : source === 'bitrix-bot'
-            ? { domain: pick(data.domain) }
-            : {}
+      : source === 'z-api-status'
+        ? {
+            instanceId: pick(data.instanceId),
+            messageId: Array.isArray(data.ids) ? pick(data.ids[0]) : undefined,
+            status: pick(data.status),
+          }
+        : source === 'hubmessage' || source === 'hubmessage-status'
+          ? { channelId: pick(data.channel_id), messageId: pick(data._id) }
+          : source === 'bitrix'
+            ? {
+                domain: pick(asRecord(data.auth)?.domain),
+                line: pick(asRecord(data.data)?.LINE),
+              }
+            : source === 'bitrix-bot'
+              ? { domain: pick(data.domain) }
+              : {}
 
   return Object.fromEntries(
     Object.entries(fields).filter(

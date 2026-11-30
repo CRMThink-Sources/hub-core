@@ -13,11 +13,15 @@ import type {
   HubMessageWebhookMessage,
 } from '@/modules/thinkzap/domain/interfaces/hubmessage-events.interface'
 import { processHubMessageDeliveryStatus } from './hubmessage-status.processor'
+import { processZApiDeliveryStatus } from './z-api-status.processor'
 import { processBitrixReceivedMessage } from './bitrix-received-message.processor'
 import { processBitrixMessageUpdate } from './bitrix-message-update.processor'
 import { processBitrixMessageDelete } from './bitrix-message-delete.processor'
 import { processBitrixBotEvent } from './bitrix-bot-event.processor'
-import { ReceivedMessageEvent } from '@/shared/infra/handlers/z-api/z-api'
+import {
+  ReceivedMessageEvent,
+  StatusCallbackEvent,
+} from '@/shared/infra/handlers/z-api/z-api'
 import {
   IBX24MessageEvent,
   IBX24MessageUpdateEvent,
@@ -71,6 +75,20 @@ async function processJob(
     await processZApiReceivedMessage(data.body as ReceivedMessageEvent, {
       appendJobLog,
     })
+  } else if (data.source === 'z-api-status') {
+    // Entrega/leitura de mensagem nossa pela Z-API: corpo com `ids` e `status`.
+    workerLogger.debug(
+      { app: 'thinkzap', source: data.source, type: data.type },
+      'Processing inbound job',
+    )
+    await processZApiDeliveryStatus(
+      data.body as unknown as StatusCallbackEvent,
+      {
+        appendJobLog,
+        traceKey: data.traceKey,
+        attempt: data.attempt,
+      },
+    )
   } else if (data.source === 'hubmessage') {
     workerLogger.debug(
       { app: 'thinkzap', source: data.source, type: data.type },
@@ -217,10 +235,14 @@ thinkzapInboundWorker.on('failed', (job, err) => {
  * A retentativa só de registro do status da HubMessage volta para todo envio fora do
  * outbox (resposta do operador, bot), o caso comum de Entregue e Lido: em info, cada
  * mensagem enviada somaria linhas de active/completed sem nada a dizer.
+ *
+ * O status da Z-API (`z-api-status`) fica sempre em debug, retentativa ou não: é um por
+ * mensagem enviada e por estado, e o que foi gravado o próprio processor loga em info.
  */
 export function jobLifecycleLogLevel(
   data: ThinkzapInboundJob | undefined,
 ): 'info' | 'debug' {
+  if (data?.source === 'z-api-status') return 'debug'
   return data?.source === 'hubmessage-status' &&
     data.recordOnlyAttempt !== undefined
     ? 'debug'
