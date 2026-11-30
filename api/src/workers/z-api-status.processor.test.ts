@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({
   record: vi.fn(),
   enqueue: vi.fn().mockResolvedValue(undefined),
+  findInstance: vi.fn(),
 }))
 
 vi.mock(
@@ -33,6 +34,14 @@ vi.mock(
   '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository',
   () => ({ PrismaWidgetOutboxRepository: class {} }),
 )
+vi.mock(
+  '@/modules/thinkzap/infra/persistence/repositories/prisma-instance.repository',
+  () => ({
+    PrismaInstanceRepository: class {
+      getInstanceByInstanceId = m.findInstance
+    },
+  }),
+)
 vi.mock('@/modules/thinkzap/main/make-send-notice-deps', () => ({
   makePublishSendState: () => vi.fn(),
 }))
@@ -61,6 +70,29 @@ const deps = (attempt?: number) => ({
 describe('processZApiDeliveryStatus', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // Id da Z-API (`Z-1`) e UUID interno são valores diferentes, como em produção.
+    m.findInstance.mockResolvedValue({ id: 'uuid-interno', instanceId: 'Z-1' })
+  })
+
+  it('busca a row pelo UUID interno da instância, não pelo id da Z-API', async () => {
+    m.record.mockResolvedValue('recorded')
+
+    await processZApiDeliveryStatus(event(), deps())
+
+    expect(m.findInstance).toHaveBeenCalledWith('Z-1')
+    expect(m.record).toHaveBeenCalledWith(
+      expect.objectContaining({ instanceId: 'uuid-interno' }),
+      expect.anything(),
+    )
+  })
+
+  it('instância desconhecida é descartada sem gravar nem reenfileirar', async () => {
+    m.findInstance.mockResolvedValue(null)
+
+    await processZApiDeliveryStatus(event(), deps())
+
+    expect(m.record).not.toHaveBeenCalled()
+    expect(m.enqueue).not.toHaveBeenCalled()
   })
 
   it('lê o horário de `momment`, como a Z-API envia', async () => {
@@ -70,7 +102,7 @@ describe('processZApiDeliveryStatus', () => {
 
     expect(m.record).toHaveBeenCalledWith(
       expect.objectContaining({
-        instanceId: 'Z-1',
+        instanceId: 'uuid-interno',
         providerMessageId: 'msg-1',
         status: 'RECEIVED',
         moment: 1796062606000,
