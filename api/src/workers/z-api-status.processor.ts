@@ -5,6 +5,7 @@ import {
 } from '@/modules/thinkzap/application/record-zapi-delivery-progress'
 import type { AppendJobLog } from '@/modules/thinkzap/domain/ports/job-log.port'
 import { noopJobLog } from '@/modules/thinkzap/domain/ports/job-log.port'
+import { PrismaInstanceRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-instance.repository'
 import { PrismaWidgetOutboxRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
 import { makePublishSendState } from '@/modules/thinkzap/main/make-send-notice-deps'
 import {
@@ -23,6 +24,11 @@ const log = createWorkerSourceLogger('z-api')
  * Se a row ainda não existe, volta para a fila com espera: o status chega ~1s depois
  * do aceite e pode vencer a gravação do id do provider pelo worker de envio. Esgotadas
  * as tentativas, o evento é de mensagem que nunca passou pelo outbox e é descartado.
+ *
+ * O `instanceId` do callback é o id da instância **na Z-API**; a coluna do outbox guarda
+ * o UUID interno (`Instance.id`). Buscar a row com o id da Z-API nunca acha nada e
+ * descarta todo status em silêncio: por isso a instância é resolvida antes. Instância
+ * desconhecida é descartada sem retentativa — esperar não a faria aparecer.
  */
 export async function processZApiDeliveryStatus(
   event: StatusCallbackEvent,
@@ -37,10 +43,27 @@ export async function processZApiDeliveryStatus(
   const publish = makePublishSendState()
   const results: ZApiProgressResult[] = []
 
+  const instance = await new PrismaInstanceRepository().getInstanceByInstanceId(
+    event.instanceId,
+  )
+  if (!instance) {
+    log.debug(
+      {
+        app: 'thinkzap',
+        source: 'z-api',
+        instanceId: event.instanceId,
+        status: event.status,
+        traceKey: deps.traceKey,
+      },
+      'Status da Z-API de instância desconhecida: descartado',
+    )
+    return results
+  }
+
   for (const providerMessageId of event.ids ?? []) {
     const result = await recordZApiDeliveryProgress(
       {
-        instanceId: event.instanceId,
+        instanceId: instance.id,
         providerMessageId,
         status: event.status,
         moment: event.momment ?? event.moment,
