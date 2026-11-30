@@ -1,3 +1,5 @@
+import type { NavLink } from '../../types/types'
+
 export const THINKHUB_ASIDE_CONFIG = {
   logo: '/images/thinkhub/logo.png',
   brandIcon:
@@ -7,19 +9,22 @@ export const THINKHUB_ASIDE_CONFIG = {
     {
       href: '/thinkanalise/configuracoes',
       label: 'configuracoes',
+      iconName: 'settings',
       // icon: '/images/thinkhub/config.png',
     },
     {
       href: '/thinkanalise/logs',
       label: 'logs',
+      iconName: 'logs',
       // icon: '/images/thinkhub/logs.png',
     },
     {
       href: '/thinkanalise/ajuda',
       label: 'ajuda',
+      iconName: 'help',
       // icon: '/images/thinkhub/manual.png',
     },
-  ],
+  ] satisfies NavLink[],
   linksNamespace: 'thinkhub/aside',
   languages: [
     { code: 'pt', flag: '/images/i18n-icon/4x3/br.svg' },
@@ -29,8 +34,6 @@ export const THINKHUB_ASIDE_CONFIG = {
   bgColor: '#F9F9FB', // cor de fundo, branco
   activeColor: '#dbeafe', // cor de botao ativo -> azul claro
   activeTextColor: '#3b82f6', // texto do item selecionado -> azul da marca
-  inactiveTextColor: '#000000', // texto do item nao selecionado -> preto
-  hoverColor: '#eff6ff', // cor que fica ao mouse passar pela opcao
   borderColor: '#e5e7eb', // cor da borda das caixas
   accentColor: '#3b82f6', // cor das sobreposicoes
   betaMode: true,

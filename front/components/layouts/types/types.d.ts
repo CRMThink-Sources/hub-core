@@ -1,7 +1,20 @@
+import type { AsideIconName } from '../shared/aside/aside-icons'
+
 export interface NavLink {
   href: string
   label: string
+  /** Imagem (caminho) usada por apps antigos. Prefira `iconName`. */
   icon?: string
+  /**
+   * Ícone de linha do menu, pelo nome (serializável: a config pode vir de um Server
+   * Component, que não passa função para o Client Component do menu).
+   */
+  iconName?: AsideIconName
+  /**
+   * Chave de tradução (no `linksNamespace`) do rótulo da seção em que o item aparece.
+   * Itens sem `group` ficam no topo, sem rótulo; itens com a mesma chave se juntam.
+   */
+  group?: string
 }
 
 export interface Language {

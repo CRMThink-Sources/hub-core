@@ -2,11 +2,34 @@
 
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageCircleMore } from 'lucide-react'
 import { envConfig } from '@/shared/infra/env-config'
 import { AsideProps } from '../../types/types'
+import { isActiveRoute } from './aside-active'
+import { groupAsideLinks } from './aside-groups'
+import { asideIconOf } from './aside-icons'
 
+/** Classes comuns do item de menu e do link de suporte, para os dois ficarem iguais. */
+const ITEM_BASE =
+  'flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium no-underline transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--aside-accent)] focus-visible:ring-offset-1'
+const ITEM_IDLE =
+  'text-[var(--aside-text)] hover:bg-[var(--aside-hover)] hover:text-zinc-900'
+const SECTION_LABEL =
+  'px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400'
+
+/**
+ * Menu lateral dos apps. Seções com rótulo, itens com ícone de linha e um rodapé com
+ * idioma, crédito e versão — o mesmo desenho do backoffice do GPT Think.
+ *
+ * As cores continuam vindo das props de cada app (o ativo usa `activeColor` e
+ * `activeTextColor`), então ClickSign, ImportSheet e os demais mantêm a cor da marca.
+ * Elas entram como variáveis CSS para o hover e o foco poderem ser classes, e não
+ * manipulação de estilo no `onMouseEnter`: isso também dá foco visível pelo teclado.
+ *
+ * A largura é fixa em 256px porque cada layout reserva o espaço com `ml-64`.
+ */
 export const Aside = ({
   logo,
   homeHref,
@@ -16,234 +39,166 @@ export const Aside = ({
   languages,
   onLanguageChange,
   activeRoute,
-  bgColor = '#F9F9FB',
+  bgColor = '#ffffff',
   activeColor = '#d9fce6',
-  activeTextColor = '#000000',
-  inactiveTextColor = '#000000',
-  hoverColor = '#e8fdf0',
-  borderColor = '#e5e7eb',
+  activeTextColor = '#166534',
+  inactiveTextColor = '#52525b',
+  hoverColor = '#f4f4f5',
+  borderColor = '#e4e4e7',
   accentColor = '#5A997E',
   betaMode,
   linksNamespace,
 }: AsideProps) => {
   const pathname = usePathname()
-  const { t } = useTranslation('shared/aside')
+  const { t, i18n } = useTranslation('shared/aside')
   const { t: tLinks } = useTranslation(linksNamespace ?? 'shared/aside')
 
   const isActive = (href: string) =>
-    activeRoute ? activeRoute === href : pathname === href
+    isActiveRoute({ href, pathname, homeHref, activeRoute })
 
-  const handleLanguageChange = (code: string) => {
-    if (onLanguageChange) onLanguageChange(code)
-  }
+  const groups = groupAsideLinks(links)
+
+  const vars = {
+    backgroundColor: bgColor,
+    borderColor,
+    '--aside-accent': accentColor,
+    '--aside-hover': hoverColor,
+    '--aside-text': inactiveTextColor,
+  } as CSSProperties
+
+  const logoImage = (
+    <img src={logo} alt="Logo" className="h-9 w-auto max-w-full" />
+  )
 
   return (
     <aside
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        height: '100vh',
-        width: '256px',
-        padding: '16px 16px 0',
-        borderRight: `1px solid ${borderColor}`,
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: bgColor,
-      }}
+      style={vars}
+      className="fixed top-0 left-0 z-30 flex h-screen w-64 flex-col border-r"
     >
-      <div
-        style={{
-          position: 'relative',
-          display: 'flex',
-          justifyContent: 'center',
-          marginBottom: '32px',
-        }}
-      >
-        <div className="w-full h-full p-8">
-          {homeHref ? (
-            <Link href={homeHref}>
-              <img src={logo} alt="Logo" className="" />
-            </Link>
-          ) : (
-            <img src={logo} alt="Logo" className="" />
-          )}
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            top: '110px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <img
-            src={brandIcon}
-            alt="Brand favicon"
-            style={{ width: '16px', height: '16px' }}
-          />
-          <span
-            style={{
-              fontSize: '10px',
-              fontWeight: 500,
-              color: '#6b7280',
-              lineHeight: 1,
-            }}
+      <div className="px-5 pt-6 pb-4">
+        {homeHref ? (
+          <Link
+            href={homeHref}
+            className="inline-block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--aside-accent)]"
           >
-            {t('desenvolvido', { brandName })}
-          </span>
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            top: '135px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          {languages.map(lang => (
-            <button
-              key={lang.code}
-              onClick={() => handleLanguageChange(lang.code)}
-              style={{
-                cursor: 'pointer',
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                opacity: 1,
-                transition: 'opacity 0.2s',
-              }}
-              onMouseEnter={e => (e.currentTarget.style.opacity = '0.7')}
-              onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-            >
-              <img
-                src={lang.flag}
-                alt={`${lang.code} Flag`}
-                style={{ width: '20px', height: '20px', borderRadius: '2px' }}
-              />
-            </button>
-          ))}
-        </div>
+            {logoImage}
+          </Link>
+        ) : (
+          logoImage
+        )}
       </div>
 
       <nav
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '6px',
-          marginTop: '32px',
-        }}
+        aria-label={brandName}
+        className="flex-1 space-y-6 overflow-y-auto px-3 py-4"
       >
-        {links.map(link => (
-          <Link
-            key={link.href}
-            href={link.href}
-            style={{
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '10px 12px',
-              borderRadius: '8px',
-              textDecoration: 'none',
-              transition: 'background-color 0.2s',
-              backgroundColor: isActive(link.href)
-                ? activeColor
-                : 'transparent',
-              color: isActive(link.href) ? activeTextColor : inactiveTextColor,
-              fontWeight: isActive(link.href) ? 'bold' : 'normal',
-            }}
-            onMouseEnter={e => {
-              if (!isActive(link.href))
-                e.currentTarget.style.backgroundColor = hoverColor
-            }}
-            onMouseLeave={e => {
-              if (!isActive(link.href))
-                e.currentTarget.style.backgroundColor = 'transparent'
-            }}
-          >
-            {link.icon && (
-              <img
-                src={link.icon}
-                alt={link.label}
-                style={{ width: '20px', height: '20px' }}
-              />
+        {groups.map(group => (
+          <div key={group.key ?? 'top'}>
+            {group.key && (
+              <p className={SECTION_LABEL}>{tLinks(`groups.${group.key}`)}</p>
             )}
-            <span>{linksNamespace ? tLinks(link.label) : link.label}</span>
-          </Link>
+            <ul className="space-y-0.5">
+              {group.links.map(link => {
+                const active = isActive(link.href)
+                const Icon = asideIconOf(link.iconName)
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={`${ITEM_BASE} ${active ? '' : ITEM_IDLE}`}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: activeColor,
+                              color: activeTextColor,
+                            }
+                          : undefined
+                      }
+                    >
+                      {Icon ? (
+                        <Icon
+                          aria-hidden
+                          className="size-5 shrink-0"
+                          strokeWidth={1.75}
+                          style={
+                            active ? { color: activeTextColor } : undefined
+                          }
+                        />
+                      ) : link.icon ? (
+                        <img
+                          src={link.icon}
+                          alt=""
+                          className="size-5 shrink-0"
+                        />
+                      ) : null}
+                      <span>
+                        {linksNamespace ? tLinks(link.label) : link.label}
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         ))}
+
+        {envConfig.supportUrl && (
+          <div>
+            <p className={SECTION_LABEL}>{t('suporte')}</p>
+            <a
+              href={envConfig.supportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${ITEM_BASE} ${ITEM_IDLE}`}
+            >
+              <MessageCircleMore
+                aria-hidden
+                className="size-5 shrink-0"
+                strokeWidth={1.75}
+              />
+              <span>{t('falarSuporte')}</span>
+            </a>
+          </div>
+        )}
       </nav>
 
-      {envConfig.supportUrl && (
-        <div style={{ marginTop: '24px' }}>
-          <span
-            style={{
-              display: 'block',
-              padding: '0 12px 8px',
-              fontSize: '11px',
-              fontWeight: 600,
-              color: '#9ca3af',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            {t('suporte')}
-          </span>
-          <a
-            href={envConfig.supportUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '10px 12px',
-              borderRadius: '8px',
-              textDecoration: 'none',
-              transition: 'background-color 0.2s',
-              color: inactiveTextColor,
-            }}
-            onMouseEnter={e =>
-              (e.currentTarget.style.backgroundColor = hoverColor)
-            }
-            onMouseLeave={e =>
-              (e.currentTarget.style.backgroundColor = 'transparent')
-            }
-          >
-            <MessageCircleMore size={20} color="#6b7280" />
-            <span>{t('falarSuporte')}</span>
-          </a>
+      <div className="space-y-3 border-t px-4 py-3" style={{ borderColor }}>
+        <p className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-500">
+          <img src={brandIcon} alt="" className="size-4" />
+          <span>{t('desenvolvido', { brandName })}</span>
+        </p>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {languages.map(lang => {
+              const current = (i18n.language ?? '').startsWith(lang.code)
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => onLanguageChange?.(lang.code)}
+                  aria-label={lang.code.toUpperCase()}
+                  aria-pressed={current}
+                  className={`cursor-pointer rounded p-0.5 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-[var(--aside-accent)] ${
+                    current ? 'opacity-100' : 'opacity-50 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={lang.flag}
+                    alt=""
+                    className="size-5 rounded-sm object-cover"
+                  />
+                </button>
+              )
+            })}
+          </div>
+          {betaMode && (
+            <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-blue-500">
+              {t('versaoBeta')}
+            </span>
+          )}
         </div>
-      )}
-
-      {betaMode && (
-        <div
-          style={{
-            marginTop: 'auto',
-            padding: '20px 0',
-            display: 'flex',
-            justifyContent: 'center',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '10px',
-              fontWeight: 600,
-              color: '#3b82f6',
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '999px',
-              padding: '3px 10px',
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-            }}
-          >
-            {t('versaoBeta')}
-          </span>
-        </div>
-      )}
+      </div>
     </aside>
   )
 }

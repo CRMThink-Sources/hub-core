@@ -7,10 +7,9 @@ const hrefs = (input: Parameters<typeof filterThinkzapAsideLinks>[1]) =>
 
 describe('filterThinkzapAsideLinks', () => {
   it('a config tem o item envios', () => {
-    expect(THINKZAP_ASIDE_CONFIG.links).toContainEqual({
-      href: '/thinkzap/envios',
-      label: 'envios',
-    })
+    expect(THINKZAP_ASIDE_CONFIG.links).toContainEqual(
+      expect.objectContaining({ href: '/thinkzap/envios', label: 'envios' }),
+    )
   })
 
   it('usuário sem papel de administrador com canAccess vê Envios e não vê Administração', () => {
@@ -35,10 +34,12 @@ describe('filterThinkzapAsideLinks', () => {
 
   describe('Campanhas', () => {
     it('a config tem o item campanhas', () => {
-      expect(THINKZAP_ASIDE_CONFIG.links).toContainEqual({
-        href: '/thinkzap/campanhas',
-        label: 'campanhas',
-      })
+      expect(THINKZAP_ASIDE_CONFIG.links).toContainEqual(
+        expect.objectContaining({
+          href: '/thinkzap/campanhas',
+          label: 'campanhas',
+        }),
+      )
     })
 
     it('administrador com acesso vê Campanhas', () => {
