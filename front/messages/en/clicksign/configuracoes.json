@@ -1,6 +1,8 @@
 {
   "tabPrincipal": "Main",
   "tabExtra": "Extra",
+  "subTabCompanies": "Company settings",
+  "subTabContact": "Contact settings",
   "companiesTitle": "Company Settings",
   "companiesDescription": "Manage the Clicksign integration settings",
   "newCompany": "New Company",
@@ -31,5 +33,8 @@
   "facialBiometricsHint": "Additional cost of R$ 1.50 per facial biometrics successfully performed (charged by Clicksign).",
   "handwritten": "Use handwritten signature as an authentication point at the moment of signing",
   "officialDocument": "Request a photo (front and back) of the official document",
-  "rubrica": "Request initials (requires enabling the envelope feature)"
+  "rubrica": "Request initials (requires enabling the envelope feature)",
+  "premiumBadge": "Premium",
+  "premiumTitle": "Premium plan features",
+  "premiumCta": "See plans"
 }

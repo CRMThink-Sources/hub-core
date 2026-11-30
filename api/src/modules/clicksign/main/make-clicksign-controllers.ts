@@ -1,5 +1,10 @@
 import { Request } from 'express'
 import { Controller } from '@/shared/presentation/controller'
+import { getPlatformSubscriptionReader } from '@/shared/platform/make-platform-billing'
+import {
+  premiumAllowed,
+  type PremiumAccess,
+} from '../application/premium-features'
 import { makeBitrixClient } from '@/shared/main/make-bitrix-client'
 import { BitrixUserService } from '@/shared/application/bitrix-user.service'
 import { PrismaInstalledAppRepository } from '@/shared/infra/persistence/repositories/prisma-installed-app.repository'
@@ -29,10 +34,16 @@ export const makeListUsersController = async (
 ): Promise<Controller> =>
   new ListUsersController(new BitrixUserService(await makeBitrixClient(req)))
 
+const premiumAccess: PremiumAccess = async app =>
+  premiumAllowed(
+    await getPlatformSubscriptionReader().isInstalledAppSubscriber(app),
+  )
+
 export const makeGetSettingsController = (_req: Request): Controller =>
   new GetSettingsController(
     new PrismaInstalledAppRepository(),
     new PrismaClickSignSettingsRepository(),
+    premiumAccess,
   )
 
 export const makeUpdateSettingsController = async (
@@ -42,6 +53,7 @@ export const makeUpdateSettingsController = async (
     new PrismaInstalledAppRepository(),
     new PrismaClickSignSettingsRepository(),
     await makeBitrixClient(req),
+    premiumAccess,
   )
 
 // Rotas públicas (sem authMiddleware): auth vem no payload, resolve app por domain.
@@ -50,6 +62,7 @@ export const makeSendEnvelopeController = (_req: Request): Controller =>
     new PrismaDomainRepository(),
     new PrismaInstalledAppRepository(),
     new PrismaClickSignSettingsRepository(),
+    premiumAccess,
   )
 
 export const makeCancelDocumentController = (_req: Request): Controller =>

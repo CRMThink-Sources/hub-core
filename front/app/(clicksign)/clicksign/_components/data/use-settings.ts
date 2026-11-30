@@ -12,11 +12,13 @@ export type ClicksignSettings = {
   groups: unknown
 }
 
-type GetResponse = { settings: ClicksignSettings }
+// `premium`: a instalação pode usar os recursos da aba Extra.
+type GetResponse = { settings: ClicksignSettings; premium?: boolean }
 
 export function useSettings() {
   const { t } = useTranslation('clicksign/common')
   const [settings, setSettings] = useState<ClicksignSettings | null>(null)
+  const [premium, setPremium] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -29,7 +31,9 @@ export function useSettings() {
       ) as unknown as Promise<GetResponse>
     )
       .then(res => {
-        if (active) setSettings(res.settings ?? null)
+        if (!active) return
+        setSettings(res.settings ?? null)
+        setPremium(res.premium ?? true)
       })
       .catch((e: unknown) => {
         if (active) setError(e instanceof Error ? e.message : t('loadError'))
@@ -51,5 +55,5 @@ export function useSettings() {
     return res.settings
   }, [])
 
-  return { settings, loading, error, save }
+  return { settings, premium, loading, error, save }
 }

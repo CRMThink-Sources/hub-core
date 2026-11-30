@@ -197,6 +197,15 @@ export const CLICKSIGN_ERRORS = {
     retriable: false,
     httpStatus: 404,
   },
+  'clicksign.settings.premium_required': {
+    category: 'validation',
+    userCause:
+      'Os recursos da aba Extra (selfie, biometria facial, assinatura manuscrita, documento oficial e rubrica) são do plano Premium, e este portal não tem assinatura ativa.',
+    remediation:
+      'Assinar o plano Premium em Pagamentos, ou desmarcar os recursos da aba Extra antes de salvar.',
+    retriable: false,
+    httpStatus: 403,
+  },
   'clicksign.settings.robot_update_failed': {
     category: 'integration',
     userCause:

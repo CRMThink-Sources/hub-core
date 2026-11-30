@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import {
   BuildingIcon,
+  ContactIcon,
+  CrownIcon,
   PlusIcon,
   Trash2Icon,
   CheckIcon,
@@ -80,8 +83,12 @@ export default function ConfiguracoesLayout() {
     part: { name: '[Clicksign] Assinar como', code: 'UF_CRM_SIGNER_PART' },
   })
   const { fields: contactFields } = useContactFields()
-  const { settings, save: persist } = useSettings()
+  const { settings, premium, save: persist } = useSettings()
+  // Enquanto carrega (`null`) não bloqueia: evita piscar o aviso para assinante.
+  const locked = premium === false
+  const usesPremium = EXTRA_CONFIGS.some(({ key }) => verify[key])
   const [savingMain, setSavingMain] = useState(false)
+  const [savingContact, setSavingContact] = useState(false)
   const [savingExtra, setSavingExtra] = useState(false)
 
   useEffect(() => {
@@ -118,10 +125,22 @@ export default function ConfiguracoesLayout() {
     }
   }
 
+  async function saveContact() {
+    setSavingContact(true)
+    try {
+      await persist({ contactSettings: contact })
+      toast.success(t('toastSaved'))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('toastError'))
+    } finally {
+      setSavingContact(false)
+    }
+  }
+
   async function saveExtra() {
     setSavingExtra(true)
     try {
-      await persist({ verifySettings: verify, contactSettings: contact })
+      await persist({ verifySettings: verify })
       toast.success(t('toastSaved'))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('toastError'))
@@ -139,146 +158,248 @@ export default function ConfiguracoesLayout() {
         <TabsTrigger value="principal" className="h-full text-base">
           {t('tabPrincipal')}
         </TabsTrigger>
-        <TabsTrigger value="extra" className="h-full text-base">
+        <TabsTrigger value="extra" className="h-full gap-1.5 text-base">
           {t('tabExtra')}
+          <CrownIcon className="size-4 text-amber-500" />
         </TabsTrigger>
       </TabsList>
 
       <TabsContent value="principal" className="flex flex-col gap-6">
-        {/* Empresas */}
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="flex items-center justify-between gap-4 border-b border-border p-6">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground">
-                {t('companiesTitle')}
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t('companiesDescription')}
-              </p>
-            </div>
-            <Button onClick={addEmpresa}>
-              <PlusIcon />
-              {t('newCompany')}
-            </Button>
-          </div>
+        <Tabs defaultValue="empresa" className="gap-6">
+          <TabsList
+            variant="line"
+            className="w-full justify-start border-b border-border"
+          >
+            <TabsTrigger value="empresa" className="flex-none px-3">
+              <BuildingIcon />
+              {t('subTabCompanies')}
+            </TabsTrigger>
+            <TabsTrigger value="contato" className="flex-none px-3">
+              <ContactIcon />
+              {t('subTabContact')}
+            </TabsTrigger>
+          </TabsList>
 
-          <div className="divide-y divide-border">
-            {empresas.map((empresa, index) => (
-              <div key={index} className="space-y-5 p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex flex-1 items-center gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <BuildingIcon className="size-5" />
-                    </div>
-                    <Input
-                      value={empresa.name}
-                      onChange={e =>
-                        updateEmpresa(index, { name: e.target.value })
-                      }
-                      placeholder={t('companyNamePlaceholder')}
-                      className="max-w-sm text-base font-medium"
-                    />
-                  </div>
-                  {empresas.length > 1 && (
-                    <Button
-                      variant="destructive"
-                      size="icon"
-                      onClick={() => removeEmpresa(index)}
-                      aria-label={t('removeCompany')}
-                    >
-                      <Trash2Icon />
-                    </Button>
-                  )}
+          <TabsContent value="empresa" className="flex flex-col gap-6">
+            {/* Empresas */}
+            <section className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex items-center justify-between gap-4 border-b border-border p-6">
+                <div>
+                  <h1 className="text-xl font-bold tracking-tight text-foreground">
+                    {t('companiesTitle')}
+                  </h1>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t('companiesDescription')}
+                  </p>
                 </div>
+                <Button onClick={addEmpresa}>
+                  <PlusIcon />
+                  {t('newCompany')}
+                </Button>
+              </div>
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <div className="flex flex-col gap-2">
-                    <Label>{t('tokenLabel')}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {t('tokenHint')}
-                    </p>
-                    <Input
-                      value={empresa.token}
-                      onChange={e =>
-                        updateEmpresa(index, { token: e.target.value })
-                      }
-                      placeholder={t('tokenPlaceholder')}
-                    />
-                  </div>
+              <div className="divide-y divide-border">
+                {empresas.map((empresa, index) => (
+                  <div key={index} className="space-y-5 p-6">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex flex-1 items-center gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <BuildingIcon className="size-5" />
+                        </div>
+                        <Input
+                          value={empresa.name}
+                          onChange={e =>
+                            updateEmpresa(index, { name: e.target.value })
+                          }
+                          placeholder={t('companyNamePlaceholder')}
+                          className="max-w-sm text-base font-medium"
+                        />
+                      </div>
+                      {empresas.length > 1 && (
+                        <Button
+                          variant="destructive"
+                          size="icon"
+                          onClick={() => removeEmpresa(index)}
+                          aria-label={t('removeCompany')}
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      )}
+                    </div>
 
-                  <div className="flex flex-col gap-2">
-                    <Label>{t('environmentLabel')}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {t('environmentHint')}
-                    </p>
-                    <OptionSelect
-                      options={AMBIENTES}
-                      value={empresa.ambiente}
-                      onChange={v =>
-                        updateEmpresa(index, {
-                          ambiente: (v ?? 'prod') as Empresa['ambiente'],
-                        })
-                      }
-                    />
-                  </div>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div className="flex flex-col gap-2">
+                        <Label>{t('tokenLabel')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                          {t('tokenHint')}
+                        </p>
+                        <Input
+                          value={empresa.token}
+                          onChange={e =>
+                            updateEmpresa(index, { token: e.target.value })
+                          }
+                          placeholder={t('tokenPlaceholder')}
+                        />
+                      </div>
 
-                  <div className="flex flex-col gap-2">
-                    <Label>{t('folderLabel')}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {t('folderHint')}
-                    </p>
-                    <OptionSelect
-                      options={PASTAS}
-                      value={empresa.pasta}
-                      onChange={v =>
-                        updateEmpresa(index, { pasta: v ?? '#title' })
-                      }
-                    />
-                  </div>
+                      <div className="flex flex-col gap-2">
+                        <Label>{t('environmentLabel')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                          {t('environmentHint')}
+                        </p>
+                        <OptionSelect
+                          options={AMBIENTES}
+                          value={empresa.ambiente}
+                          onChange={v =>
+                            updateEmpresa(index, {
+                              ambiente: (v ?? 'prod') as Empresa['ambiente'],
+                            })
+                          }
+                        />
+                      </div>
 
-                  <div className="flex flex-col gap-2">
-                    <Label>{t('reminderLabel')}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {t('reminderHint')}
-                    </p>
-                    <OptionSelect
-                      options={LEMBRETES}
-                      value={empresa.lembrete}
-                      onChange={v =>
-                        updateEmpresa(index, { lembrete: v ?? '1' })
-                      }
-                    />
+                      <div className="flex flex-col gap-2">
+                        <Label>{t('folderLabel')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                          {t('folderHint')}
+                        </p>
+                        <OptionSelect
+                          options={PASTAS}
+                          value={empresa.pasta}
+                          onChange={v =>
+                            updateEmpresa(index, { pasta: v ?? '#title' })
+                          }
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <Label>{t('reminderLabel')}</Label>
+                        <p className="text-xs text-muted-foreground">
+                          {t('reminderHint')}
+                        </p>
+                        <OptionSelect
+                          options={LEMBRETES}
+                          value={empresa.lembrete}
+                          onChange={v =>
+                            updateEmpresa(index, { lembrete: v ?? '1' })
+                          }
+                        />
+                      </div>
+                    </div>
                   </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="flex justify-end">
+              <Button onClick={() => void saveMain()} disabled={savingMain}>
+                <CheckIcon />
+                {savingMain ? t('saving') : t('save')}
+              </Button>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="contato" className="flex flex-col gap-6">
+            {/* Campos de contato */}
+            <section className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="border-b border-border p-6">
+                <h2 className="text-base font-semibold tracking-tight text-foreground">
+                  {t('contactFieldsTitle')}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t('contactFieldsDescription')}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <Label>{t('cpfLabel')}</Label>
+                  <OptionSelect
+                    options={contactFields}
+                    value={contact.documentation}
+                    onChange={v =>
+                      setContact(prev => ({ ...prev, documentation: v }))
+                    }
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label>{t('isForeignLabel')}</Label>
+                  <OptionSelect
+                    options={contactFields}
+                    value={contact.has_document}
+                    onChange={v =>
+                      setContact(prev => ({ ...prev, has_document: v }))
+                    }
+                  />
+                </div>
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <Label>{t('signAsLabel')}</Label>
+                  <Input disabled value={contact.part.name} />
+                  <p className="text-xs text-primary">{t('signAsHint')}</p>
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
 
-        <div className="flex justify-end">
-          <Button onClick={() => void saveMain()} disabled={savingMain}>
-            <CheckIcon />
-            {savingMain ? t('saving') : t('save')}
-          </Button>
-        </div>
+            <div className="flex justify-end">
+              <Button
+                onClick={() => void saveContact()}
+                disabled={savingContact}
+              >
+                <CheckIcon />
+                {savingContact ? t('saving') : t('save')}
+              </Button>
+            </div>
+          </TabsContent>
+        </Tabs>
       </TabsContent>
 
       <TabsContent value="extra" className="flex flex-col gap-6">
-        {/* Configurações extras */}
+        {locked && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 p-5">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+                <CrownIcon className="size-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-amber-900">
+                  {t('premiumTitle')}
+                </p>
+              </div>
+            </div>
+            <Button
+              nativeButton={false}
+              render={<Link href="/clicksign/pagamentos" />}
+            >
+              <CrownIcon />
+              {t('premiumCta')}
+            </Button>
+          </div>
+        )}
+
+        {/* Configurações extras (Premium) */}
         <section className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="border-b border-border p-6">
+          <div className="flex items-center gap-2 border-b border-border p-6">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
               {t('additionalTitle')}
             </h2>
+            <span className="inline-flex h-6 items-center gap-1 rounded-full bg-amber-50 px-2.5 text-xs font-medium text-amber-700 ring-1 ring-amber-600/20 ring-inset">
+              <CrownIcon className="size-3.5" />
+              {t('premiumBadge')}
+            </span>
           </div>
           <div className="flex flex-col gap-3 p-6">
             {EXTRA_CONFIGS.map(({ key, labelKey, hintKey }) => (
               <label
                 key={key}
-                className="flex cursor-pointer items-start gap-3 text-sm text-foreground"
+                className={`flex items-start gap-3 text-sm ${
+                  locked && !verify[key]
+                    ? 'cursor-not-allowed text-muted-foreground'
+                    : 'cursor-pointer text-foreground'
+                }`}
               >
                 <Checkbox
                   checked={verify[key]}
+                  // Sem Premium só dá para desligar o que já estava ligado.
+                  disabled={locked && !verify[key]}
                   onCheckedChange={(checked: boolean) =>
                     setVerify(prev => ({ ...prev, [key]: checked }))
                   }
@@ -300,47 +421,11 @@ export default function ConfiguracoesLayout() {
           </div>
         </section>
 
-        {/* Campos de contato */}
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="border-b border-border p-6">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
-              {t('contactFieldsTitle')}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t('contactFieldsDescription')}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label>{t('cpfLabel')}</Label>
-              <OptionSelect
-                options={contactFields}
-                value={contact.documentation}
-                onChange={v =>
-                  setContact(prev => ({ ...prev, documentation: v }))
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label>{t('isForeignLabel')}</Label>
-              <OptionSelect
-                options={contactFields}
-                value={contact.has_document}
-                onChange={v =>
-                  setContact(prev => ({ ...prev, has_document: v }))
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-2 sm:col-span-2">
-              <Label>{t('signAsLabel')}</Label>
-              <Input disabled value={contact.part.name} />
-              <p className="text-xs text-primary">{t('signAsHint')}</p>
-            </div>
-          </div>
-        </section>
-
         <div className="flex justify-end">
-          <Button onClick={() => void saveExtra()} disabled={savingExtra}>
+          <Button
+            onClick={() => void saveExtra()}
+            disabled={savingExtra || (locked && usesPremium)}
+          >
             <CheckIcon />
             {savingExtra ? t('saving') : t('save')}
           </Button>

@@ -1,6 +1,8 @@
 {
   "tabPrincipal": "Principal",
   "tabExtra": "Extra",
+  "subTabCompanies": "Configurações de Empresa",
+  "subTabContact": "Configurações de Contato",
   "companiesTitle": "Configurações de Empresas",
   "companiesDescription": "Gerencie as configurações de integração com a Clicksign",
   "newCompany": "Nova Empresa",
@@ -31,5 +33,8 @@
   "facialBiometricsHint": "Custo adicional de R$ 1,50 por biometria facial realizada com sucesso (cobrado pela Clicksign).",
   "handwritten": "Utilizar assinatura manuscrita como ponto de autenticação no momento da assinatura",
   "officialDocument": "Solicitar a foto (frente e verso) do documento oficial",
-  "rubrica": "Solicitar rubrica (necessário ativar função de envelope)"
+  "rubrica": "Solicitar rubrica (necessário ativar função de envelope)",
+  "premiumBadge": "Premium",
+  "premiumTitle": "Recursos do plano Premium",
+  "premiumCta": "Ver planos"
 }

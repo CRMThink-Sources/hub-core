@@ -20,6 +20,7 @@ import {
 } from './clicksign-settings.types'
 import { buildSigners, SignerSpec } from './build-signers'
 import { buildRequirements, RequirementSigner } from './build-requirements'
+import { usesPremiumVerify, withoutPremiumVerify } from './premium-features'
 import { buildActivityCard, CardSigner } from './build-activity-card'
 
 export interface RobotProps {
@@ -32,6 +33,8 @@ export interface RobotProps {
 
 export interface SendEnvelopeInput {
   settings: ClickSignSettings
+  /** Sem Premium, os requisitos da aba Extra não vão para a Clicksign. */
+  premium: boolean
   props: RobotProps
   entity: string
   entityId: string
@@ -41,6 +44,16 @@ export interface SendEnvelopeInput {
 }
 
 export class SendEnvelopeUseCase {
+  private allowedVerify(input: SendEnvelopeInput): VerifySettings {
+    const verify = input.settings.verifySettings as VerifySettings | null
+    if (input.premium || !usesPremiumVerify(verify)) return verify ?? {}
+    apiLogger.info(
+      { app: 'clicksign', entity: input.entity, entityId: input.entityId },
+      'Recursos Premium da aba Extra ignorados: portal sem assinatura ativa',
+    )
+    return withoutPremiumVerify(verify)
+  }
+
   async execute(input: SendEnvelopeInput): Promise<void> {
     const { settings, props, entity, entityId, domain, token, bitrix } = input
 
@@ -188,7 +201,7 @@ export class SendEnvelopeUseCase {
           signAs: s.spec.signAs,
           communicateBy: s.spec.communicateBy,
         })),
-        verifySettings: settings.verifySettings as VerifySettings,
+        verifySettings: this.allowedVerify(input),
       })
       for (const requirement of requirements) {
         await clicksign.addRequirement(empresaToken, envelopeKey, requirement)
