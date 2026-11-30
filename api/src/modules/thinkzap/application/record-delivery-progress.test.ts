@@ -179,21 +179,47 @@ describe('recordDeliveryProgress', () => {
     expect(deps.publish).not.toHaveBeenCalled()
   })
 
-  it('campanha de SMS é untracked e não escreve', async () => {
-    const deps = makeDeps({
+  describe('campanha de SMS', () => {
+    const campaignRow = {
       ...trackedRow,
       origin: 'WIDGET',
       smsMessageId: 'msg-1',
-    } as WidgetOutboxRecord)
+    } as WidgetOutboxRecord
 
-    await expect(recordDeliveryProgress(input(readItem), deps)).resolves.toBe(
-      'untracked',
-    )
+    it('grava a leitura com o horário do evento e não publica aviso', async () => {
+      const deps = makeDeps(campaignRow)
 
-    expect(deps.outbox.markRead).not.toHaveBeenCalled()
-    expect(deps.publish).not.toHaveBeenCalled()
-    expect(logger.warn).not.toHaveBeenCalled()
-    expect(logger.info).not.toHaveBeenCalled()
+      await expect(recordDeliveryProgress(input(readItem), deps)).resolves.toBe(
+        'recorded-campaign',
+      )
+
+      expect(deps.outbox.markRead).toHaveBeenCalledWith(
+        'outbox-1',
+        new Date(MOMENT_S * 1000),
+      )
+      expect(deps.publish).not.toHaveBeenCalled()
+    })
+
+    it('grava a entrega e não publica aviso', async () => {
+      const deps = makeDeps(campaignRow)
+
+      await expect(
+        recordDeliveryProgress(input(receivedItem), deps),
+      ).resolves.toBe('recorded-campaign')
+
+      expect(deps.outbox.markDelivered).toHaveBeenCalledTimes(1)
+      expect(deps.publish).not.toHaveBeenCalled()
+    })
+
+    it('evento repetido devolve duplicate e continua sem publicar', async () => {
+      const deps = makeDeps(campaignRow, false)
+
+      await expect(recordDeliveryProgress(input(readItem), deps)).resolves.toBe(
+        'duplicate',
+      )
+
+      expect(deps.publish).not.toHaveBeenCalled()
+    })
   })
 
   it('sem row devolve row-missing', async () => {

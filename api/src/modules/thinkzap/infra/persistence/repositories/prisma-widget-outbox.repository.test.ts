@@ -446,12 +446,30 @@ describe('PrismaWidgetOutboxRepository — falhas de envio', () => {
 
       expect(findManyMock.mock.calls[0]![0]).toMatchObject({
         where: {
-          NOT: {
-            origin: { in: [...TRACKED_SEND_ORIGINS] },
-            smsMessageId: null,
-          },
+          NOT: expect.arrayContaining([
+            {
+              origin: { in: [...TRACKED_SEND_ORIGINS] },
+              smsMessageId: null,
+            },
+          ]) as unknown,
         },
       })
+    })
+
+    /** Campanha com lote fica 90 dias para a aba Campanhas; sem lote segue em 7. */
+    it('poupa a campanha com lote, e só ela: sem lote continua no expurgo', async () => {
+      findManyMock.mockResolvedValue([])
+
+      await sut().deleteExpiredFailuresBatch(cutoff, 500)
+
+      const [args] = findManyMock.mock.calls[0]! as [
+        { where: { NOT: Record<string, unknown>[] } },
+      ]
+      expect(args.where.NOT).toContainEqual({
+        smsMessageId: { not: null },
+        campaignBatchId: { not: null },
+      })
+      expect(args.where.NOT).toHaveLength(2)
     })
 
     it('nunca seleciona entregue, pendente nem em envio', async () => {
@@ -496,7 +514,7 @@ describe('PrismaWidgetOutboxRepository — falhas de envio', () => {
       findManyMock.mockReset()
     })
 
-    it('seleciona só rastreadas em SENT/FAILED/UNKNOWN, sem SMS, antes do corte', async () => {
+    it('seleciona rastreadas (sem SMS) e campanha com lote em SENT/FAILED/UNKNOWN antes do corte', async () => {
       findManyMock.mockResolvedValue([{ id: 'a' }, { id: 'b' }])
       deleteManyMock.mockResolvedValue({ count: 2 })
 
@@ -506,8 +524,10 @@ describe('PrismaWidgetOutboxRepository — falhas de envio', () => {
       expect(findManyMock.mock.calls[0]![0]).toMatchObject({
         where: {
           status: { in: ['SENT', 'FAILED', 'UNKNOWN'] },
-          origin: { in: [...TRACKED_SEND_ORIGINS] },
-          smsMessageId: null,
+          OR: [
+            { origin: { in: [...TRACKED_SEND_ORIGINS] }, smsMessageId: null },
+            { smsMessageId: { not: null }, campaignBatchId: { not: null } },
+          ],
           createdAt: { lt: cutoff },
           updatedAt: { lt: cutoff },
         },

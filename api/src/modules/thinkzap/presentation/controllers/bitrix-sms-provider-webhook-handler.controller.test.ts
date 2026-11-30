@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Request, Response } from 'express'
 
-const { smsSender } = vi.hoisted(() => ({
-  smsSender: {
+const { smsSender, mockEnv } = vi.hoisted(() => {
+  const smsSender = {
     codePrefix: 'thinkzap_sms',
     handlerUrl: 'https://api.test/api/thinkzap/webhooks/bitrix/sms-provider',
-  },
-}))
+  }
+  return {
+    smsSender,
+    mockEnv: {
+      bitrix: { smsSender },
+      thinkzapSmsPayloadShapeLog: false,
+    },
+  }
+})
 
 vi.mock('@/config/env', () => ({
-  env: { bitrix: { smsSender } },
+  env: mockEnv,
 }))
 
 vi.mock('@/shared/infra/logger', () => ({
@@ -21,6 +28,7 @@ import type { WidgetTemplate } from '@/modules/thinkzap/application/list-widget-
 import { DEFAULT_CONNECTOR_SETTINGS } from '@/modules/thinkzap/domain/value-objects/connector-settings'
 import { BitrixSmsProviderWebhookHandlerController } from './bitrix-sms-provider-webhook-handler.controller'
 import { thinkzapError } from '@/modules/thinkzap/errors/catalog'
+import { apiLogger } from '@/shared/infra/logger'
 
 const ZAPI_LINE: SubscriptionItem = {
   id: '4821',
@@ -168,6 +176,50 @@ const statusReported = (bitrix: { callMethod: ReturnType<typeof vi.fn> }) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockEnv.thinkzapSmsPayloadShapeLog = false
+})
+
+describe('diagnóstico da forma do payload', () => {
+  const shapeLogs = () =>
+    vi
+      .mocked(apiLogger.info)
+      .mock.calls.filter(
+        ([, message]) => message === 'sms campaign payload shape',
+      )
+
+  it('não loga nada novo com a flag desligada', async () => {
+    const deps = makeDeps()
+
+    await deps.controller.perform(
+      request({ bindings: [{ id: 7 }], properties: { phone_number: '1' } }),
+      response,
+    )
+
+    expect(shapeLogs()).toHaveLength(0)
+  })
+
+  it('com a flag ligada loga só chaves e tipos, nunca telefone nem texto', async () => {
+    mockEnv.thinkzapSmsPayloadShapeLog = true
+    const deps = makeDeps()
+
+    await deps.controller.perform(
+      request({
+        bindings: [{ id: 7, campaign: 'Black Friday' }],
+        properties: { phone_number: '5511999998888', message_text: 'Oi João' },
+        ts: '1760000000',
+      }),
+      response,
+    )
+
+    const logs = shapeLogs()
+    expect(logs).toHaveLength(1)
+    const logged = JSON.stringify(logs[0])
+    expect(logged).toContain('phone_number')
+    expect(logged).toContain('"ts":"string"')
+    expect(logged).not.toContain('5511999998888')
+    expect(logged).not.toContain('João')
+    expect(logged).not.toContain('Black Friday')
+  })
 })
 
 describe('resolução da instalação e da linha', () => {

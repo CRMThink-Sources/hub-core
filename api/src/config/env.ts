@@ -175,6 +175,12 @@ export const env = {
   thinkzapSendHistoryDays: parseSendHistoryDays(
     process.env.THINKZAP_SEND_HISTORY_DAYS,
   ),
+  /**
+   * Loga só a forma (chaves e tipos) de `bindings`/`properties`/`ts` do disparo da
+   * campanha, para descobrir se o Bitrix informa um id de campanha. Desligado por padrão.
+   */
+  thinkzapSmsPayloadShapeLog:
+    process.env.THINKZAP_SMS_PAYLOAD_SHAPE_LOG === 'true',
   appCodes: {
     thinkzap: process.env.THINKZAP_APP_CODE ?? 'crmthink.thinkzap',
     thinkanalise: process.env.THINKANALISE_APP_CODE ?? 'crmthink.thinkanalise',

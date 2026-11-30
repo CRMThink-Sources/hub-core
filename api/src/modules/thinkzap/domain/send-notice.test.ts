@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   failureCount,
+  isCampaignSend,
   isSettled,
   isTrackedSend,
   summarizeRecipients,
@@ -25,6 +26,13 @@ function part(overrides: Partial<SendPart> = {}): SendPart {
 function stateOf(parts: SendPart[]) {
   return summarizeRecipients(parts)[0]!.state
 }
+
+describe('isCampaignSend', () => {
+  it('só o smsMessageId distingue a campanha, qualquer que seja a origem', () => {
+    expect(isCampaignSend({ smsMessageId: 'm1' })).toBe(true)
+    expect(isCampaignSend({ smsMessageId: null })).toBe(false)
+  })
+})
 
 describe('isTrackedSend', () => {
   it('template de campanha de SMS fica fora', () => {
