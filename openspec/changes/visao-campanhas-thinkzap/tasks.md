@@ -35,8 +35,8 @@
 
 ## 8. API
 
-- [ ] 8.1 Criar os controllers `GET /campaigns`, `GET /campaigns/:id` e `GET /campaigns/:id/recipients` (Zod para `from`, `to`, `line`, `status`, `destination`, `page`, `limit`), as factories em `main/` e registrar as rotas em `routes.ts` **depois** de `thinkzapAccessMiddleware`, recusando quem não for administrador (`canManageAccess`). Verificar: testes de controller cobrem parâmetros inválidos (400), operador não administrador (403), lote alheio (404) e o formato do contrato; teste de rotas garante as três atrás do middleware (como `routes-insights-permission.test.ts`).
-- [ ] 8.2 Garantir que nenhum log novo carrega telefone ou texto de mensagem (só contagem, filtros e ids). Verificar: busca nos arquivos novos por `logger` mostra só campos sem dado pessoal, conferida em revisão, e teste do caso de uso confirma o log do detalhe sem telefone.
+- [x] 8.1 Criar os controllers `GET /campaigns`, `GET /campaigns/:id` e `GET /campaigns/:id/recipients` (Zod para `from`, `to`, `line`, `status`, `destination`, `page`, `limit`), as factories em `main/` e registrar as rotas em `routes.ts` **depois** de `thinkzapAccessMiddleware`, recusando quem não for administrador (`canManageAccess`). Verificar: testes de controller cobrem parâmetros inválidos (400), operador não administrador (403), lote alheio (404) e o formato do contrato; teste de rotas garante as três atrás do middleware (como `routes-insights-permission.test.ts`).
+- [x] 8.2 Garantir que nenhum log novo carrega telefone ou texto de mensagem (só contagem, filtros e ids). Verificar: busca nos arquivos novos por `logger` mostra só campos sem dado pessoal, conferida em revisão, e teste do caso de uso confirma o log do detalhe sem telefone.
 
 ## 9. Front
 
