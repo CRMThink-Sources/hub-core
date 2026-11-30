@@ -7,6 +7,8 @@ export const PREMIUM_VERIFY_KEYS = [
   'handwritten_enabled',
   'official_document_enabled',
   'rubrica',
+  'icp_brasil_enabled',
+  'registro_civil_enabled',
 ] as const satisfies readonly (keyof VerifySettings)[]
 
 export function usesPremiumVerify(

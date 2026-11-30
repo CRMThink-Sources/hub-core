@@ -61,6 +61,8 @@ export interface VerifySettings {
   handwritten_enabled?: boolean
   official_document_enabled?: boolean
   rubrica?: boolean
+  icp_brasil_enabled?: boolean
+  registro_civil_enabled?: boolean
 }
 
 export interface ContactSettings {

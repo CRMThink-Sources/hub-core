@@ -8,6 +8,8 @@ export type RequirementAuth =
   | 'handwritten'
   | 'selfie'
   | 'facial_biometrics'
+  | 'icp_brasil'
+  | 'registro_civil'
 
 export interface AddRequirementInput {
   documentId: string

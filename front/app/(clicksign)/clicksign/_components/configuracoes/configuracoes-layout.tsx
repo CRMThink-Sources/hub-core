@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { OptionSelect } from '../option-select'
 import { useContactFields } from '../data/use-contact-fields'
 import { useSettings } from '../data/use-settings'
+import { toggleVerify } from './verify-toggle'
 import type { Empresa, Option, VerifySettings, ContactSettings } from '../types'
 
 // Constantes de domínio Clicksign (não vêm do Bitrix)
@@ -55,6 +56,16 @@ const EXTRA_CONFIGS: {
   { key: 'handwritten_enabled', labelKey: 'handwritten' },
   { key: 'official_document_enabled', labelKey: 'officialDocument' },
   { key: 'rubrica', labelKey: 'rubrica' },
+  {
+    key: 'icp_brasil_enabled',
+    labelKey: 'icpBrasil',
+    hintKey: 'icpBrasilHint',
+  },
+  {
+    key: 'registro_civil_enabled',
+    labelKey: 'registroCivil',
+    hintKey: 'registroCivilHint',
+  },
 ]
 
 function novaEmpresa(): Empresa {
@@ -76,6 +87,8 @@ export default function ConfiguracoesLayout() {
     handwritten_enabled: false,
     official_document_enabled: false,
     rubrica: false,
+    icp_brasil_enabled: false,
+    registro_civil_enabled: false,
   })
   const [contact, setContact] = useState<ContactSettings>({
     documentation: null,
@@ -96,7 +109,10 @@ export default function ConfiguracoesLayout() {
     const tokens = (settings.fields as { tokens?: Empresa[] } | null)?.tokens
     if (tokens?.length) setEmpresas(tokens)
     if (settings.verifySettings)
-      setVerify(settings.verifySettings as VerifySettings)
+      setVerify(prev => ({
+        ...prev,
+        ...(settings.verifySettings as Partial<VerifySettings>),
+      }))
     if (settings.contactSettings)
       setContact(settings.contactSettings as ContactSettings)
   }, [settings])
@@ -401,7 +417,7 @@ export default function ConfiguracoesLayout() {
                   // Sem Premium só dá para desligar o que já estava ligado.
                   disabled={locked && !verify[key]}
                   onCheckedChange={(checked: boolean) =>
-                    setVerify(prev => ({ ...prev, [key]: checked }))
+                    setVerify(prev => toggleVerify(prev, key, checked))
                   }
                   className="mt-0.5"
                 />
