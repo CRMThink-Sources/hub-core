@@ -91,6 +91,7 @@ export type TimelineLabels = {
   to: string
   message: string
   template: string
+  waba: string
   sentTitle: string
   failedTitle: string
   failedNotice: string
@@ -212,6 +213,7 @@ const LABELS: Record<NoticeLocale, TimelineLabels> = {
     to: 'Para',
     message: 'Mensagem',
     template: 'Template',
+    waba: 'WABA ID',
     sentTitle: 'Mensagem enviada',
     failedTitle: 'Falha no envio',
     failedNotice:
@@ -240,6 +242,7 @@ const LABELS: Record<NoticeLocale, TimelineLabels> = {
     to: 'To',
     message: 'Message',
     template: 'Template',
+    waba: 'WABA ID',
     sentTitle: 'Message sent',
     failedTitle: 'Send failed',
     failedNotice:
@@ -270,6 +273,7 @@ const LABELS: Record<NoticeLocale, TimelineLabels> = {
     to: 'Para',
     message: 'Mensaje',
     template: 'Template',
+    waba: 'WABA ID',
     sentTitle: 'Mensaje enviado',
     failedTitle: 'Falla en el envío',
     failedNotice:

@@ -108,6 +108,29 @@ describe('renderSendComment com um destinatário', () => {
     ).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
   })
 
+  it('template com WABA mostra a linha própria sem mexer na do template', () => {
+    const text = renderSendComment(
+      base({
+        kind: 'template',
+        template: { name: 'boas_vindas', language: 'pt_BR', wabaId: 'W-9' },
+      }),
+    )
+
+    expect(text).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
+    expect(text).toContain('[B]WABA ID:[/B] W-9')
+  })
+
+  it('template sem WABA (Z-API) não gera a linha do WABA', () => {
+    expect(
+      renderSendComment(
+        base({
+          kind: 'template',
+          template: { name: 'boas_vindas', language: 'pt_BR' },
+        }),
+      ),
+    ).not.toContain('WABA')
+  })
+
   it('sem texto não gera a linha de mensagem', () => {
     expect(renderSendComment(base({ text: '' }))).not.toContain('Mensagem:')
   })

@@ -1,6 +1,7 @@
 import { InstanceStatus } from '@/modules/thinkzap/domain/entities/instance'
 import {
   ConnectorConnectionStatus,
+  ConnectorPhoneReader,
   ConnectorResourceRef,
   ConnectorStatusRef,
   ProvisionConnectorInput,
@@ -27,7 +28,9 @@ export type HubMessageProviderConfig = {
  * Adapter HubMessage (WhatsApp Oficial) do contrato `WhatsAppConnectorProvider`.
  * Provisiona canal `META_WHATSAPP` + webhook vinculado; assina/cancela/desconecta canal.
  */
-export class HubMessageConnectorProvider implements WhatsAppConnectorProvider {
+export class HubMessageConnectorProvider
+  implements WhatsAppConnectorProvider, ConnectorPhoneReader
+{
   /**
    * Memoização escopada à vida da instância do adapter (criada por request na
    * listagem de conectores): evita repetir `GET /whatsapp/businesses` uma vez por
@@ -124,6 +127,29 @@ export class HubMessageConnectorProvider implements WhatsAppConnectorProvider {
         },
       )
       return { connected: false, available: false }
+    }
+  }
+
+  async getChannelPhone(ref: ConnectorResourceRef): Promise<string | null> {
+    const channelId = ref.channelId ?? ref.instanceId
+    if (!channelId) return null
+
+    try {
+      const { phoneNumberConnected } = await this.client.getChannel(channelId)
+      const phone = phoneNumberConnected?.trim()
+      return phone ? phone : null
+    } catch (error) {
+      // O número é informativo: sem ele a tela e o comentário seguem com o que têm.
+      logThinkzapError(
+        apiLogger,
+        'thinkzap.hubmessage.request_failed',
+        { app: 'thinkzap', channelId, err: error },
+        {
+          level: 'warn',
+          msg: 'HubMessage: falha ao consultar o número do canal — seguirá sem ele',
+        },
+      )
+      return null
     }
   }
 

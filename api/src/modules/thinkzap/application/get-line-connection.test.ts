@@ -55,6 +55,7 @@ function makeSut(
   const getConnectionStatus = vi
     .fn()
     .mockResolvedValue({ connected: true, available: true })
+  const getChannelPhone = vi.fn().mockResolvedValue('5585999999999')
 
   return {
     execute,
@@ -62,11 +63,12 @@ function makeSut(
     getPhoneData,
     disconnectExpiredLine,
     getConnectionStatus,
+    getChannelPhone,
     sut: new GetLineConnection(
       { execute } as never,
       { getInstance, getPhoneData } as never,
       disconnectExpiredLine as never,
-      { getConnectionStatus },
+      { getConnectionStatus, getChannelPhone },
     ),
   }
 }
@@ -212,8 +214,35 @@ describe('GetLineConnection', () => {
         connected: false,
         wabaId: null,
       })
+      expect(reading).toMatchObject({ phone: null })
       expect(sut.getConnectionStatus).not.toHaveBeenCalled()
+      expect(sut.getChannelPhone).not.toHaveBeenCalled()
       expect(sut.getInstance).not.toHaveBeenCalled()
+    })
+
+    it('devolve o número do canal lido no provider', async () => {
+      const sut = official('W-9')
+
+      const reading = await sut.sut.execute(input)
+
+      expect(sut.getChannelPhone).toHaveBeenCalledWith({
+        instanceId: 'C-9',
+        channelId: 'C-9',
+      })
+      expect(reading).toMatchObject({ phone: '5585999999999' })
+    })
+
+    it('segue sem número quando o provider não o devolve', async () => {
+      const sut = official('W-9')
+      sut.getChannelPhone.mockResolvedValue(null)
+
+      const reading = await sut.sut.execute(input)
+
+      expect(reading).toMatchObject({
+        connected: true,
+        wabaId: 'W-9',
+        phone: null,
+      })
     })
 
     it('consulta o provider com a WABA do item', async () => {

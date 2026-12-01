@@ -30,7 +30,8 @@ export type SendCommentInput = {
   /** Disparo de robô do Bizproc; muda o título de envio concluído. */
   automation: boolean
   fromPhone: string
-  template?: { name: string; language: string }
+  /** `wabaId` só existe na linha oficial; vazio, a linha dele não aparece. */
+  template?: { name: string; language: string; wabaId?: string }
   text: string
   recipients: RecipientSummary[]
   files?: SendRobotFilesResult
@@ -248,6 +249,10 @@ export function renderSendComment(input: SendCommentInput): string {
           labels.template,
           `${input.template.name} (${input.template.language})`,
         )
+      : undefined,
+    // Linha própria: a do `Template:` serve à conciliação da cobrança e não muda.
+    input.template?.wabaId
+      ? bbField(labels.waba, input.template.wabaId)
       : undefined,
     bbMessage(labels.message, input.text),
     ...(input.files ? bbFileFields(labels, input.files) : []),

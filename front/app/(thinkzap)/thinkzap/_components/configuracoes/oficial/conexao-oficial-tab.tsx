@@ -227,6 +227,16 @@ export function ConexaoOficialTab({
       )}
 
       <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        {connection.phone && (
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {t('campos.telefone')}
+            </dt>
+            <dd className="mt-0.5 break-all text-sm text-foreground">
+              {connection.phone}
+            </dd>
+          </div>
+        )}
         {connection.wabaId && (
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

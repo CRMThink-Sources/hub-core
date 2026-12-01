@@ -49,9 +49,9 @@ export const mapLineConnectionToView = (
   reading: LineConnectionReading,
 ): LineConnectionView => {
   /**
-   * Linha oficial: só o que a HubMessage sabe dizer. Nada de `name`, `phone` ou
-   * `imgUrl` — o que existe é o `phoneId`, que não é o número do cliente, e
-   * apresentá-lo como se fosse mostraria dado errado na tela.
+   * Linha oficial: só o que a HubMessage sabe dizer. Nada de `name` ou `imgUrl`.
+   * O `phone` é o `phoneNumberConnected` do canal — nunca o `phoneId`, que não é o
+   * número do cliente e mostraria dado errado na tela.
    */
   if (reading.provider === 'HUBMESSAGE') {
     const view: LineConnectionView = {
@@ -61,6 +61,9 @@ export const mapLineConnectionToView = (
     }
 
     if (reading.wabaId !== null) view.wabaId = reading.wabaId
+
+    const officialPhone = text(reading.phone)
+    if (officialPhone !== undefined) view.phone = officialPhone
 
     return view
   }

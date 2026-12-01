@@ -53,6 +53,8 @@ export type RefreshSendCommentDeps = {
   locale: (notice: SendNoticeRecord) => Promise<NoticeLocale>
   /** Telefone da linha, para o "De:". Vazio quando não se sabe. */
   fromPhone: (row: WidgetOutboxRecord) => Promise<string>
+  /** WABA da linha, para o comentário de template. Vazio quando não há (Z-API). */
+  wabaId: (row: WidgetOutboxRecord) => Promise<string>
   now: () => Date
 }
 
@@ -198,6 +200,7 @@ function render(
   rows: WidgetOutboxRecord[],
   locale: NoticeLocale,
   fromPhone: string,
+  wabaId: string,
 ): string {
   const first = rows.find(row => row.partIndex === 0) ?? rows[0]!
   const kind = kindOf(first)
@@ -211,6 +214,7 @@ function render(
       template: {
         name: first.templateName ?? '',
         language: first.templateLanguage ?? '',
+        ...(wabaId && { wabaId }),
       },
     }),
     text: stringField(first.dispatchMeta, 'message') ?? first.text,
@@ -256,6 +260,9 @@ export async function refreshSendComment(
   const locale = await deps.locale(notice)
   const first = rows.find(row => row.partIndex === 0) ?? rows[0]!
   const fromPhone = await resolveFromPhone(notice, first, deps)
+  // Só o template leva o WABA; falha na leitura não impede o comentário.
+  const wabaId =
+    kindOf(first) === 'template' ? await deps.wabaId(first).catch(() => '') : ''
 
   const author: Pick<
     SendNotificationInput,
@@ -272,7 +279,12 @@ export async function refreshSendComment(
   // cima um status mais velho do que o que a fila já tem. E antes da reivindicação,
   // que é única: uma falha aqui não pode gastá-la sem chegar ao Bitrix.
   const latest = await deps.outbox.findBySendNotice(noticeId)
-  const message = render(latest.length > 0 ? latest : rows, locale, fromPhone)
+  const message = render(
+    latest.length > 0 ? latest : rows,
+    locale,
+    fromPhone,
+    wabaId,
+  )
 
   if (commentId) {
     const updated = await publisher

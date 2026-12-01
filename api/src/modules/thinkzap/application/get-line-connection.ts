@@ -3,7 +3,10 @@ import {
   GetAplicationContext,
 } from '@/modules/application/application/get-aplication-context'
 import { LineEntitlement } from '@/modules/thinkzap/domain/connector-trial'
-import { WhatsAppConnectorProvider } from '@/modules/thinkzap/domain/ports/whatsapp-connector-provider.port'
+import {
+  ConnectorPhoneReader,
+  WhatsAppConnectorProvider,
+} from '@/modules/thinkzap/domain/ports/whatsapp-connector-provider.port'
 import { ZApiClient } from '@/modules/thinkzap/infra/clients/z-api.client'
 import type {
   InstanceDataResponse,
@@ -41,6 +44,8 @@ export type OfficialLineConnectionReading = {
   connected: boolean
   /** `null` enquanto o cliente não concluiu o embedded signup da Meta. */
   wabaId: string | null
+  /** `null` quando o canal não tem número, ou quando a leitura dele falhou. */
+  phone: string | null
   entitlement: LineEntitlement
 }
 
@@ -68,7 +73,8 @@ export class GetLineConnection {
     private readonly hubMessageProvider: Pick<
       WhatsAppConnectorProvider,
       'getConnectionStatus'
-    >,
+    > &
+      ConnectorPhoneReader,
   ) {}
 
   async execute(input: {
@@ -158,15 +164,24 @@ export class GetLineConnection {
         provider: 'HUBMESSAGE',
         connected: false,
         wabaId: null,
+        phone: null,
         entitlement: line.entitlement,
       }
     }
 
-    const status = await this.hubMessageProvider.getConnectionStatus({
-      instanceId: line.channelId,
-      channelId: line.channelId,
-      wabaId: line.wabaId,
-    })
+    const [status, phone] = await Promise.all([
+      this.hubMessageProvider.getConnectionStatus({
+        instanceId: line.channelId,
+        channelId: line.channelId,
+        wabaId: line.wabaId,
+      }),
+      // Em paralelo: o número é só informativo e `getChannelPhone` degrada para
+      // `null`, então não atrasa nem derruba a leitura do status.
+      this.hubMessageProvider.getChannelPhone({
+        instanceId: line.channelId,
+        channelId: line.channelId,
+      }),
+    ])
 
     if (!status.available) {
       apiLogger.warn(
@@ -184,6 +199,7 @@ export class GetLineConnection {
       provider: 'HUBMESSAGE',
       connected: status.available ? status.connected : true,
       wabaId: line.wabaId,
+      phone,
       entitlement: line.entitlement,
     }
   }

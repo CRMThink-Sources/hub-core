@@ -109,6 +109,7 @@ describe('GetLineConnectionController', () => {
           getConnectionStatus: vi
             .fn()
             .mockResolvedValue({ connected: false, available: true }),
+          getChannelPhone: vi.fn().mockResolvedValue(null),
         },
       ),
     )

@@ -7,7 +7,9 @@ import {
 import { publishSendState } from '@/modules/thinkzap/application/publish-send-state'
 import type { RefreshSendCommentDeps } from '@/modules/thinkzap/application/refresh-send-comment'
 import { hubMessageConnectorLabel } from '@/modules/thinkzap/domain/hubmessage-connector-label'
+import { HubMessageClient } from '@/modules/thinkzap/infra/clients/hubmessage.client'
 import { ZApiClient } from '@/modules/thinkzap/infra/clients/z-api.client'
+import { HubMessageConnectorProvider } from '@/modules/thinkzap/infra/providers/hubmessage-connector-provider'
 import { PrismaInstanceRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-instance.repository'
 import {
   PrismaSendNoticeRepository,
@@ -67,8 +69,8 @@ const localeOf = (notice: SendNoticeRecord) =>
 /**
  * O número da linha que enviou. A instância é achada pelo `instanceId` da row (a chave primária de `Instance`), que
  * na Z-API é a instância e na linha oficial é o canal (as duas colunas guardam o
- * canal). A HubMessage não expõe leitura de canal, então a oficial usa o que está
- * gravado, como o rótulo do conector.
+ * canal). Na oficial o número vem do canal na HubMessage (`phoneNumberConnected`);
+ * sem ele, cai no rótulo gravado do conector.
  */
 async function lineFromPhone(row: WidgetOutboxRecord): Promise<string> {
   const instance = await new PrismaInstanceRepository().getInstance(
@@ -84,7 +86,29 @@ async function lineFromPhone(row: WidgetOutboxRecord): Promise<string> {
     return phone?.phone ?? ''
   }
 
-  return instance.channelId ? hubMessageConnectorLabel(instance) : ''
+  if (!instance.channelId) return ''
+
+  const provider = new HubMessageConnectorProvider(
+    new HubMessageClient({
+      baseUrl: env.hubMessage.baseUrl,
+      token: env.hubMessage.secretKey,
+    }),
+    { webhookUrl: env.hubMessage.webhookUrl },
+  )
+  const phone = await provider.getChannelPhone({
+    instanceId: instance.instanceId,
+    channelId: instance.channelId,
+  })
+
+  return phone ?? hubMessageConnectorLabel(instance)
+}
+
+/** A WABA da linha oficial, para o comentário de template. Vazio na Z-API. */
+async function lineWabaId(row: WidgetOutboxRecord): Promise<string> {
+  const instance = await new PrismaInstanceRepository().getInstance(
+    row.instanceId,
+  )
+  return instance?.wabaId ?? ''
 }
 
 export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
@@ -99,6 +123,7 @@ export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
     },
     locale: localeOf,
     fromPhone: lineFromPhone,
+    wabaId: lineWabaId,
     now: () => new Date(),
   }
 }
