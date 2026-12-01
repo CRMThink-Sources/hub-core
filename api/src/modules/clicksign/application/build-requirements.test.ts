@@ -75,6 +75,65 @@ describe('buildRequirements', () => {
     )
   })
 
+  describe('certificado digital e registro civil', () => {
+    const allImage: VerifySettings = {
+      ...noFlags,
+      selfie_enabled: true,
+      facial_biometrics_enabled: true,
+      official_document_enabled: true,
+    }
+
+    it.each([
+      ['icp_brasil_enabled', 'icp_brasil'],
+      ['registro_civil_enabled', 'registro_civil'],
+    ] as const)('%s substitui o token e as imagens', (flag, auth) => {
+      const reqs = buildRequirements({
+        documentId: 'doc',
+        signers: [signer],
+        verifySettings: { ...allImage, [flag]: true },
+      })
+
+      expect(reqs).toEqual([
+        { documentId: 'doc', signerId: 's1', action: 'agree', role: 'parte' },
+        { documentId: 'doc', signerId: 's1', action: 'provide_evidence', auth },
+      ])
+    })
+
+    it('manuscrita nunca acompanha o certificado; rubrica sim', () => {
+      const reqs = buildRequirements({
+        documentId: 'doc',
+        signers: [signer],
+        verifySettings: {
+          ...noFlags,
+          icp_brasil_enabled: true,
+          handwritten_enabled: true,
+          rubrica: true,
+        },
+      })
+      expect(
+        reqs.filter(r => r.action === 'provide_evidence').map(r => r.auth),
+      ).toEqual(['icp_brasil'])
+      expect(
+        reqs.some(r => r.action === 'rubricate' && r.pages === 'all'),
+      ).toBe(true)
+    })
+
+    it('os dois ligados: vale o certificado digital', () => {
+      const reqs = buildRequirements({
+        documentId: 'doc',
+        signers: [signer],
+        verifySettings: {
+          ...noFlags,
+          icp_brasil_enabled: true,
+          registro_civil_enabled: true,
+        },
+      })
+      expect(
+        reqs.filter(r => r.action === 'provide_evidence').map(r => r.auth),
+      ).toEqual(['icp_brasil'])
+    })
+  })
+
   it('repete o conjunto por signer (multi-signer)', () => {
     const reqs = buildRequirements({
       documentId: 'doc',

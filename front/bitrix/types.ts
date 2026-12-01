@@ -27,6 +27,8 @@ export interface BX24Api {
   init: (callback: () => void) => void
   installFinish: () => void
   getAuth?: () => BX24Auth | false
+  /** Pede ao Bitrix um access_token novo para o usuário atual. */
+  refreshAuth?: (callback: (auth: BX24Auth) => void) => void
   /** Código do Bitrix, não ISO: "br", "en", "la" (espanhol). */
   getLang?: () => string
   isAdmin?: () => boolean

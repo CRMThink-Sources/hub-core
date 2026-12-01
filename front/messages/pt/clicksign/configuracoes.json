@@ -1,6 +1,8 @@
 {
   "tabPrincipal": "Principal",
   "tabExtra": "Extra",
+  "subTabCompanies": "Configurações de Empresa",
+  "subTabContact": "Configurações de Contato",
   "companiesTitle": "Configurações de Empresas",
   "companiesDescription": "Gerencie as configurações de integração com a Clicksign",
   "newCompany": "Nova Empresa",
@@ -31,5 +33,18 @@
   "facialBiometricsHint": "Custo adicional de R$ 1,50 por biometria facial realizada com sucesso (cobrado pela Clicksign).",
   "handwritten": "Utilizar assinatura manuscrita como ponto de autenticação no momento da assinatura",
   "officialDocument": "Solicitar a foto (frente e verso) do documento oficial",
-  "rubrica": "Solicitar rubrica (necessário ativar função de envelope)"
+  "rubrica": "Solicitar rubrica (necessário ativar função de envelope)",
+  "icpBrasil": "Exigir assinatura com certificado digital (ICP-Brasil)",
+  "icpBrasilHint": "O signatário assina com o próprio certificado digital ICP-Brasil (A1, A3 ou em nuvem). Substitui o token e não combina com nenhuma outra autenticação (selfie, biometria facial, documento oficial, assinatura manuscrita ou registro civil). A rubrica pode ficar ativa. O CPF do signatário é obrigatório: se não estiver no contato, ele preenche na hora de assinar.",
+  "registroCivil": "Exigir autenticação por registro civil",
+  "registroCivilHint": "O signatário é autenticado pelo Registro Civil do Brasil, com validação biométrica. Exige conta Clicksign no plano Enterprise. Substitui o token e não combina com nenhuma outra autenticação (selfie, biometria facial, documento oficial, assinatura manuscrita ou certificado digital). A rubrica pode ficar ativa.",
+  "premiumBadge": "Premium",
+  "premiumTitle": "Recursos do plano Premium",
+  "premiumCta": "Ver planos",
+  "freeUsageTitle": "Plano gratuito: {{used}} de {{limit}} documentos enviados este mês",
+  "freeUsageHint": "Assine para enviar sem limite. A contagem zera em {{date}}.",
+  "freeUsageExhausted": "Limite do mês atingido: novos envios ficam bloqueados até {{date}}. Assine para liberar agora.",
+  "freeUsageMeterLabel": "Documentos enviados este mês",
+  "freeUsageMeterResets": "A contagem zera em {{date}}.",
+  "freeUsageMeterExhausted": "Limite atingido. Novos envios só em {{date}} ou com assinatura."
 }

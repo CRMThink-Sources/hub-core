@@ -24,6 +24,8 @@ export interface Language {
 
 export interface AsideProps {
   logo: string
+  /** `lg`: arte com margem larga (ex.: selo do ClickSign) ocupa a largura do menu. */
+  logoSize?: 'default' | 'lg'
   /** Quando presente, o logo vira link para essa rota. Sem isso, é só imagem. */
   homeHref?: string
   brandIcon: string

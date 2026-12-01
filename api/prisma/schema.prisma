@@ -73,6 +73,7 @@ model App {
   importSheetAuthToken               ImportSheetAuthToken?
   importSheetImports                 ImportSheetImport[]
   clickSignSettings                  ClickSignSettings?
+  clickSignDocuments                 ClickSignDocument[]
 
   @@unique([domainId, appCodeId])
   @@index([domainId])
@@ -1016,6 +1017,24 @@ model ClickSignSettings {
   app App @relation(fields: [appId], references: [id], onDelete: Cascade)
 
   @@map("core_clicksign_settings")
+}
+
+/// Documento enviado para assinatura (envelope ativado na Clicksign). Conta a cota
+/// mensal do plano gratuito; a linha nasce como reserva (chaves nulas) antes do
+/// envio e é apagada se o envio falhar.
+model ClickSignDocument {
+  id          String   @id @default(uuid())
+  appId       String   @map("app_id")
+  entity      String   @db.VarChar(32)
+  entityId    String   @map("entity_id") @db.VarChar(64)
+  envelopeKey String?  @map("envelope_key") @db.VarChar(191)
+  documentKey String?  @map("document_key") @db.VarChar(191)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId, createdAt])
+  @@map("core_clicksign_documents")
 }
 
 // ============================================

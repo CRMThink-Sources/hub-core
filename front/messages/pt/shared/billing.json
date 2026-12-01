@@ -1,0 +1,58 @@
+{
+  "titulo": "Assinatura",
+  "subtitulo": "Gerencie o plano e a cobrança deste app no seu portal Bitrix24.",
+  "carregando": "Carregando assinatura...",
+  "foraDoBitrix": "Abra o app dentro do Bitrix24 para ver a assinatura.",
+  "naoConfigurado": "A assinatura ainda não está disponível neste ambiente.",
+  "reinstalar": "Sua instalação continua funcionando normalmente. Para assinar um plano, é preciso instalar o app novamente pelo Bitrix24 Market. As configurações são mantidas.",
+  "indisponivel": "Assinatura indisponível no momento. Tente novamente em alguns minutos.",
+  "planoAtual": "Plano atual",
+  "planoSemNome": "Plano",
+  "semAssinatura": "Gratuito",
+  "semAssinaturaDescricao": "Você está usando o plano gratuito. Escolha um plano abaixo para assinar.",
+  "renovaEm": "renova em {{date}}",
+  "terminaEm": "termina em {{date}}",
+  "gerenciar": "Gerenciar assinatura",
+  "assinar": "Assinar",
+  "planosDisponiveis": "Planos disponíveis",
+  "planosDescricao": "A cobrança é feita no cartão de crédito, em reais.",
+  "beneficioRenovacao": "Renovação automática",
+  "beneficioCancelamento": "Cancele quando quiser no portal de cobrança",
+  "pagamentoSeguro": "Pagamento seguro processado pela Stripe.",
+  "somenteAdmin": "Apenas administradores do Bitrix24 podem alterar a assinatura.",
+  "semPlanos": "Nenhum plano disponível no momento.",
+  "confirmando": "Confirmando o pagamento...",
+  "pagamentoEmProcessamento": "Pagamento em processamento. Atualize a página em alguns minutos.",
+  "status": {
+    "trialing": "Em teste",
+    "active": "Ativa",
+    "past_due": "Pagamento pendente",
+    "cancelled": "Cancelada",
+    "trial_expired": "Teste encerrado"
+  },
+  "intervalo": {
+    "monthly": "mês",
+    "quarterly": "trimestre",
+    "semiannual": "semestre",
+    "yearly": "ano"
+  },
+  "checkout": {
+    "titulo": "Pagamento",
+    "descricao": "Preencha os dados do cartão para concluir a assinatura.",
+    "fechar": "Fechar",
+    "semChave": "Pagamento indisponível: chave pública do Stripe não configurada.",
+    "erro": "Não foi possível abrir o pagamento."
+  },
+  "erros": {
+    "SUBSCRIPTION_ALREADY_EXISTS": "Este portal já tem uma assinatura.",
+    "PAYMENTS_UNAVAILABLE": "Pagamentos indisponíveis no momento.",
+    "FORBIDDEN": "Apenas administradores do Bitrix24 podem alterar a assinatura.",
+    "INVALID_SESSION": "Sessão expirada. Recarregue a página.",
+    "PLAN_NOT_FOUND": "Plano não encontrado.",
+    "PLAN_INACTIVE": "Este plano não está mais disponível.",
+    "NO_GATEWAY_SUBSCRIPTION": "Esta assinatura não é gerenciada por cartão. Fale com o suporte.",
+    "MANUAL_SUBSCRIPTION": "Esta assinatura é manual. Fale com o suporte.",
+    "NETWORK_ERROR": "Sem conexão com o servidor. Tente novamente.",
+    "UNKNOWN": "Algo deu errado. Tente novamente em alguns minutos."
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "titulo": "Subscription",
+  "subtitulo": "Manage this app's plan and billing for your Bitrix24 portal.",
+  "carregando": "Loading subscription...",
+  "foraDoBitrix": "Open the app inside Bitrix24 to see the subscription.",
+  "naoConfigurado": "Subscriptions are not available in this environment yet.",
+  "reinstalar": "Your installation keeps working normally. To subscribe to a plan, install the app again from the Bitrix24 Market. Your settings are kept.",
+  "indisponivel": "Subscription unavailable right now. Try again in a few minutes.",
+  "planoAtual": "Current plan",
+  "planoSemNome": "Plan",
+  "semAssinatura": "Free",
+  "semAssinaturaDescricao": "You are on the free plan. Choose a plan below to subscribe.",
+  "renovaEm": "renews on {{date}}",
+  "terminaEm": "ends on {{date}}",
+  "gerenciar": "Manage subscription",
+  "assinar": "Subscribe",
+  "planosDisponiveis": "Available plans",
+  "planosDescricao": "Billed to your credit card, in Brazilian reais.",
+  "beneficioRenovacao": "Automatic renewal",
+  "beneficioCancelamento": "Cancel anytime in the billing portal",
+  "pagamentoSeguro": "Secure payment processed by Stripe.",
+  "somenteAdmin": "Only Bitrix24 administrators can change the subscription.",
+  "semPlanos": "No plans available right now.",
+  "confirmando": "Confirming payment...",
+  "pagamentoEmProcessamento": "Payment is being processed. Refresh the page in a few minutes.",
+  "status": {
+    "trialing": "Trial",
+    "active": "Active",
+    "past_due": "Payment pending",
+    "cancelled": "Cancelled",
+    "trial_expired": "Trial ended"
+  },
+  "intervalo": {
+    "monthly": "month",
+    "quarterly": "quarter",
+    "semiannual": "semester",
+    "yearly": "year"
+  },
+  "checkout": {
+    "titulo": "Payment",
+    "descricao": "Enter your card details to complete the subscription.",
+    "fechar": "Close",
+    "semChave": "Payment unavailable: Stripe public key not configured.",
+    "erro": "Could not open the payment."
+  },
+  "erros": {
+    "SUBSCRIPTION_ALREADY_EXISTS": "This portal already has a subscription.",
+    "PAYMENTS_UNAVAILABLE": "Payments are unavailable right now.",
+    "FORBIDDEN": "Only Bitrix24 administrators can change the subscription.",
+    "INVALID_SESSION": "Session expired. Reload the page.",
+    "PLAN_NOT_FOUND": "Plan not found.",
+    "PLAN_INACTIVE": "This plan is no longer available.",
+    "NO_GATEWAY_SUBSCRIPTION": "This subscription is not managed by card. Contact support.",
+    "MANUAL_SUBSCRIPTION": "This subscription is manual. Contact support.",
+    "NETWORK_ERROR": "No connection to the server. Try again.",
+    "UNKNOWN": "Something went wrong. Try again in a few minutes."
+  }
+}

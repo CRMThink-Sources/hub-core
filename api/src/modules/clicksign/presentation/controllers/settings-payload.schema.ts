@@ -19,6 +19,8 @@ const verifySettingsSchema = z.object({
   handwritten_enabled: z.boolean(),
   official_document_enabled: z.boolean(),
   rubrica: z.boolean(),
+  icp_brasil_enabled: z.boolean().optional(),
+  registro_civil_enabled: z.boolean().optional(),
 })
 
 const contactSettingsSchema = z.object({

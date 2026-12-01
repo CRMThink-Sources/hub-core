@@ -9,6 +9,7 @@ import {
   wrapBitrixRequestError,
 } from './bitrix-http-errors'
 import { normalizeBitrixDomain } from './normalize-bitrix-domain'
+import { attachTokenRefresh } from './attach-token-refresh'
 import { apiLogger } from '@/shared/infra/logger'
 import { resolveOpenChannelContactId } from '@/shared/helpers/open-channel-contact-id'
 import { BitrixMethodPausedError } from '@/shared/infra/bitrix-limits/bitrix-limits.port'
@@ -23,13 +24,18 @@ interface IBitrixClientParams {
   domain?: string
   webhook?: string
   accessToken?: string
+  /** Token renovável (platform): chamado uma vez quando o Bitrix recusa o atual. */
+  refreshAccessToken?: (staleAccessToken: string) => Promise<string>
 }
 
 export class BitrixClient {
   private readonly bitrixCredential?: Credential
   private readonly domain?: string
   private readonly webhook?: string
-  private readonly accessToken?: string
+  private accessToken?: string
+  private readonly refreshAccessToken?: (
+    staleAccessToken: string,
+  ) => Promise<string>
 
   constructor(params: IBitrixClientParams) {
     this.bitrixCredential = params.bitrixCredential
@@ -38,6 +44,7 @@ export class BitrixClient {
       : params.domain
     this.webhook = params.webhook
     this.accessToken = params.accessToken
+    this.refreshAccessToken = params.refreshAccessToken
   }
 
   static withUserToken(domain: string, accessToken: string): BitrixClient {
@@ -61,7 +68,7 @@ export class BitrixClient {
       )
     }
     if (this.accessToken && this.domain) {
-      return attachBitrixLimits(
+      const client = attachBitrixLimits(
         axios.create({
           baseURL: `https://${this.domain}/rest/`,
           params: {
@@ -71,6 +78,15 @@ export class BitrixClient {
         }),
         this.domain,
       )
+      const refresh = this.refreshAccessToken
+      if (!refresh) return client
+      // Guarda o token novo para as próximas chamadas deste cliente não
+      // baterem no token velho de novo.
+      return attachTokenRefresh(client, async stale => {
+        const fresh = await refresh(stale)
+        this.accessToken = fresh
+        return fresh
+      })
     }
     if (!this.bitrixCredential || !this.domain) {
       throw new Error('Bitrix credential and domain are required')

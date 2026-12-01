@@ -69,11 +69,15 @@ export class PrismaCredentialRepository
   async listExpired(
     buffer: Date,
     maxRefreshAttempts: number,
+    excludedAppCodeIds: string[] = [],
   ): Promise<Credential[]> {
     const credentials = await prisma.credential.findMany({
       where: {
         expiresAt: { lte: buffer },
         refreshFailedAttempts: { lt: maxRefreshAttempts },
+        ...(excludedAppCodeIds.length > 0
+          ? { app: { appCodeId: { notIn: excludedAppCodeIds } } }
+          : {}),
       },
       select: {
         id: true,

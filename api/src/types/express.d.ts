@@ -1,4 +1,5 @@
 import type { ThinkzapAccessResult } from '@/modules/thinkzap/application/check-thinkzap-access'
+import type { PlatformSessionClaims } from '@/shared/platform/platform.types'
 
 declare global {
   namespace Express {
@@ -12,6 +13,8 @@ declare global {
       thinkzapAccess?: ThinkzapAccessResult
       portalUserId?: string
       portalUserRole?: string
+      /** Sessão do crmthink-platform (rotas de assinatura). */
+      platformSession?: PlatformSessionClaims
     }
   }
 }
