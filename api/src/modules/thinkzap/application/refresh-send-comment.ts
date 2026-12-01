@@ -53,8 +53,8 @@ export type RefreshSendCommentDeps = {
   locale: (notice: SendNoticeRecord) => Promise<NoticeLocale>
   /** Telefone da linha, para o "De:". Vazio quando não se sabe. */
   fromPhone: (row: WidgetOutboxRecord) => Promise<string>
-  /** WABA da linha, para o comentário de template. Vazio quando não há (Z-API). */
-  wabaId: (row: WidgetOutboxRecord) => Promise<string>
+  /** ID do template na Meta, para o comentário. Vazio quando não se sabe (Z-API). */
+  templateId: (row: WidgetOutboxRecord) => Promise<string>
   now: () => Date
 }
 
@@ -200,7 +200,7 @@ function render(
   rows: WidgetOutboxRecord[],
   locale: NoticeLocale,
   fromPhone: string,
-  wabaId: string,
+  templateId: string,
 ): string {
   const first = rows.find(row => row.partIndex === 0) ?? rows[0]!
   const kind = kindOf(first)
@@ -214,7 +214,7 @@ function render(
       template: {
         name: first.templateName ?? '',
         language: first.templateLanguage ?? '',
-        ...(wabaId && { wabaId }),
+        ...(templateId && { templateId }),
       },
     }),
     text: stringField(first.dispatchMeta, 'message') ?? first.text,
@@ -260,9 +260,11 @@ export async function refreshSendComment(
   const locale = await deps.locale(notice)
   const first = rows.find(row => row.partIndex === 0) ?? rows[0]!
   const fromPhone = await resolveFromPhone(notice, first, deps)
-  // Só o template leva o WABA; falha na leitura não impede o comentário.
-  const wabaId =
-    kindOf(first) === 'template' ? await deps.wabaId(first).catch(() => '') : ''
+  // Só o template leva o ID; falha na leitura não impede o comentário.
+  const templateId =
+    kindOf(first) === 'template'
+      ? await deps.templateId(first).catch(() => '')
+      : ''
 
   const author: Pick<
     SendNotificationInput,
@@ -283,7 +285,7 @@ export async function refreshSendComment(
     latest.length > 0 ? latest : rows,
     locale,
     fromPhone,
-    wabaId,
+    templateId,
   )
 
   if (commentId) {
