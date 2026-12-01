@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   getInstanceByInstanceId: vi.fn(),
   getChannelPhone: vi.fn(),
   listTemplates: vi.fn(),
+  warn: vi.fn(),
 }))
 
 vi.mock('@/config/env', () => ({
@@ -40,6 +41,9 @@ vi.mock(
     },
   }),
 )
+vi.mock('@/shared/infra/logger', () => ({
+  apiLogger: { warn: m.warn },
+}))
 vi.mock('@/modules/thinkzap/application/open-send-notice', () => ({
   openSendNotice: vi.fn(),
 }))
@@ -158,6 +162,14 @@ describe('número da linha no comentário de envio', () => {
       await expect(
         makeRefreshSendCommentDeps().templateId(templateRow),
       ).resolves.toBe('')
+      expect(m.warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          templateName: 'boas_vindas',
+          templateLanguage: 'pt_BR',
+          catalogSize: 0,
+        }),
+        expect.stringContaining('não encontrado no catálogo'),
+      )
     })
 
     it('sem nome de template, sem WABA ou sem instância não consulta o catálogo', async () => {
