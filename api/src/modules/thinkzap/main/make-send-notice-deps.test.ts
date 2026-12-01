@@ -5,10 +5,14 @@ import type { WidgetOutboxRecord } from '@/modules/thinkzap/infra/persistence/re
 const m = vi.hoisted(() => ({
   getInstance: vi.fn(),
   getInstanceByInstanceId: vi.fn(),
+  getChannelPhone: vi.fn(),
 }))
 
 vi.mock('@/config/env', () => ({
-  env: { zApi: { partnerToken: 'p', clientToken: 'c' } },
+  env: {
+    zApi: { partnerToken: 'p', clientToken: 'c' },
+    hubMessage: { baseUrl: 'https://hub', secretKey: 's', webhookUrl: 'w' },
+  },
 }))
 vi.mock(
   '@/modules/thinkzap/infra/persistence/repositories/prisma-instance.repository',
@@ -22,6 +26,17 @@ vi.mock(
 vi.mock('@/modules/thinkzap/infra/clients/z-api.client', () => ({
   ZApiClient: class {},
 }))
+vi.mock('@/modules/thinkzap/infra/clients/hubmessage.client', () => ({
+  HubMessageClient: class {},
+}))
+vi.mock(
+  '@/modules/thinkzap/infra/providers/hubmessage-connector-provider',
+  () => ({
+    HubMessageConnectorProvider: class {
+      getChannelPhone = m.getChannelPhone
+    },
+  }),
+)
 vi.mock('@/modules/thinkzap/application/open-send-notice', () => ({
   openSendNotice: vi.fn(),
 }))
@@ -78,5 +93,53 @@ describe('número da linha no comentário de envio', () => {
     m.getInstance.mockResolvedValue(null)
 
     await expect(makeRefreshSendCommentDeps().fromPhone(row)).resolves.toBe('')
+  })
+
+  describe('linha oficial', () => {
+    const official = {
+      instanceId: 'C-9',
+      zApiToken: null,
+      channelId: 'C-9',
+      phoneNumber: null,
+      wabaId: 'W-9',
+    }
+
+    it('usa o número do canal lido na HubMessage', async () => {
+      m.getInstance.mockResolvedValue(official)
+      m.getChannelPhone.mockResolvedValue('5585999999999')
+
+      await expect(makeRefreshSendCommentDeps().fromPhone(row)).resolves.toBe(
+        '5585999999999',
+      )
+      expect(m.getChannelPhone).toHaveBeenCalledWith({
+        instanceId: 'C-9',
+        channelId: 'C-9',
+      })
+    })
+
+    it('sem número no canal, cai no rótulo do conector', async () => {
+      m.getInstance.mockResolvedValue(official)
+      m.getChannelPhone.mockResolvedValue(null)
+
+      await expect(makeRefreshSendCommentDeps().fromPhone(row)).resolves.toBe(
+        'WhatsApp Oficial (C-9)',
+      )
+    })
+
+    it('devolve o WABA da instância', async () => {
+      m.getInstance.mockResolvedValue(official)
+
+      await expect(makeRefreshSendCommentDeps().wabaId(row)).resolves.toBe(
+        'W-9',
+      )
+    })
+
+    it('instância sem WABA ou inexistente devolve vazio', async () => {
+      m.getInstance.mockResolvedValueOnce({ ...official, wabaId: null })
+      await expect(makeRefreshSendCommentDeps().wabaId(row)).resolves.toBe('')
+
+      m.getInstance.mockResolvedValueOnce(null)
+      await expect(makeRefreshSendCommentDeps().wabaId(row)).resolves.toBe('')
+    })
   })
 })

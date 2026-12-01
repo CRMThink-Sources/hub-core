@@ -25,6 +25,7 @@
     "web": "WhatsApp Web is disconnected; you can connect it again."
   },
   "campos": {
+    "telefone": "Connected number",
     "waba": "WhatsApp Business Account (WABA)"
   },
   "bloqueada": {

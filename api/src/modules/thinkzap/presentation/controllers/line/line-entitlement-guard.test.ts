@@ -216,6 +216,7 @@ function makeDeps(entitlement: LineEntitlement) {
         getConnectionStatus: vi
           .fn()
           .mockResolvedValue({ connected: true, available: true }),
+        getChannelPhone: vi.fn().mockResolvedValue(null),
       }),
     ),
     createGroup: new CreateGroupController(new CreateGroupService(ctx, zapi)),

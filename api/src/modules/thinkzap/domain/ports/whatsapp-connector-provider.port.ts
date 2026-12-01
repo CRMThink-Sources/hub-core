@@ -62,6 +62,18 @@ export type ConnectorConnectionStatus = {
  */
 export type SubscribeOutcome = 'subscribed' | 'already-subscribed'
 
+/**
+ * Número do canal conectado, lido ao vivo. Fora de `WhatsAppConnectorProvider` porque
+ * só a HubMessage precisa dele: na Z-API o número já vem do aparelho.
+ */
+export interface ConnectorPhoneReader {
+  /**
+   * `null` quando o canal não tem número ou a consulta falhou: o número é só
+   * informativo e não pode derrubar quem o lê. NÃO lança erro de provider.
+   */
+  getChannelPhone(ref: ConnectorResourceRef): Promise<string | null>
+}
+
 export interface WhatsAppConnectorProvider {
   /** Cria o recurso remoto (instância Z-API on-demand | canal HubMessage + webhook). */
   provisionConnector(

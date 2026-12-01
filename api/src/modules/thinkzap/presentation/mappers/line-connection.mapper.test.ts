@@ -212,8 +212,8 @@ describe('mapLineConnectionToView', () => {
 
   /**
    * Linha oficial: o payload é o que a HubMessage sabe dizer, e só. Nada de
-   * `name`/`phone`/`imgUrl` — o que existe do lado dela é o `phoneId`, que não é o
-   * número do cliente.
+   * `name`/`imgUrl`; o `phone` é o `phoneNumberConnected` do canal, e nunca o
+   * `phoneId`, que não é o número do cliente.
    */
   describe('linha HubMessage', () => {
     it('emite provider, connected, entitlement e a WABA', () => {
@@ -222,6 +222,7 @@ describe('mapLineConnectionToView', () => {
           provider: 'HUBMESSAGE',
           connected: true,
           wabaId: 'W-9',
+          phone: null,
           entitlement: 'active',
         }),
       ).toEqual({
@@ -232,11 +233,24 @@ describe('mapLineConnectionToView', () => {
       })
     })
 
+    it('emite o número do canal quando o provider o devolve', () => {
+      const view = mapLineConnectionToView({
+        provider: 'HUBMESSAGE',
+        connected: true,
+        wabaId: 'W-9',
+        phone: '5585999999999',
+        entitlement: 'active',
+      })
+
+      expect(view).toMatchObject({ phone: '5585999999999' })
+    })
+
     it('omite wabaId enquanto o número não foi conectado', () => {
       const view = mapLineConnectionToView({
         provider: 'HUBMESSAGE',
         connected: false,
         wabaId: null,
+        phone: null,
         entitlement: 'active',
       })
 
@@ -253,6 +267,7 @@ describe('mapLineConnectionToView', () => {
         provider: 'HUBMESSAGE',
         connected: true,
         wabaId: 'W-9',
+        phone: null,
         entitlement: 'trial-expired',
       })
 

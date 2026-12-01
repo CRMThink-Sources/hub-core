@@ -205,4 +205,49 @@ describe('HubMessageConnectorProvider', () => {
       expect(listBusinesses).toHaveBeenCalledTimes(1)
     })
   })
+
+  describe('getChannelPhone', () => {
+    it('devolve o número conectado do canal', async () => {
+      const getChannel = vi.fn().mockResolvedValue({
+        id: 'c1',
+        phoneNumberConnected: ' 5585999999999 ',
+      })
+      const provider = new HubMessageConnectorProvider(
+        makeClient({ getChannel }),
+        config,
+      )
+
+      const phone = await provider.getChannelPhone({
+        instanceId: 'c1',
+        channelId: 'c1',
+      })
+
+      expect(getChannel).toHaveBeenCalledWith('c1')
+      expect(phone).toBe('5585999999999')
+    })
+
+    it('devolve null enquanto o canal não tem número', async () => {
+      const getChannel = vi
+        .fn()
+        .mockResolvedValue({ id: 'c1', phoneNumberConnected: null })
+      const provider = new HubMessageConnectorProvider(
+        makeClient({ getChannel }),
+        config,
+      )
+
+      expect(await provider.getChannelPhone({ instanceId: 'c1' })).toBeNull()
+    })
+
+    it('devolve null, sem lançar, quando a consulta falha', async () => {
+      const getChannel = vi
+        .fn()
+        .mockRejectedValue(new Error('403 plan_required'))
+      const provider = new HubMessageConnectorProvider(
+        makeClient({ getChannel }),
+        config,
+      )
+
+      expect(await provider.getChannelPhone({ instanceId: 'c1' })).toBeNull()
+    })
+  })
 })
