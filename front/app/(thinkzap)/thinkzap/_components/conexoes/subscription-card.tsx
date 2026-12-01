@@ -109,10 +109,17 @@ export function SubscriptionCard({
         </div>
 
         <div className="flex flex-col items-end gap-1">
-          <StatusBadge
-            status={contract.status}
-            label={t(`status.${contract.status}`)}
-          />
+          {/**
+           * `past_due` fica sem tag: "Pagamento pendente" é o que o cliente vê como
+           * cobrança em aberto, e quem resolve é o atendimento — o `AvisoPausada`
+           * abaixo já explica o bloqueio sem falar em cobrança.
+           */}
+          {contract.status !== 'past_due' ? (
+            <StatusBadge
+              status={contract.status}
+              label={t(`status.${contract.status}`)}
+            />
+          ) : null}
           {/* A modalidade é rótulo, não ação: diz de onde a cobrança vem. */}
           <span className="text-xs text-muted-foreground">
             {t(`modalidade.${contract.modality}`)}
