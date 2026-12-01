@@ -480,29 +480,39 @@ export async function processBitrixReceivedMessage(
      * Sem o aviso o operador vê a mensagem sem confirmação e não sabe que a causa é a
      * assinatura. O desfecho vai para a aba Logs. Falha aqui não pode trocar o erro
      * abaixo, que é o que encerra o job.
+     *
+     * Só na **última** tentativa: a fila reexecuta o job (`attempts: 3`) mesmo com o
+     * erro marcado como não retentável, e a cada passada o operador recebia o mesmo
+     * aviso — três vezes no chat. As anteriores cairiam no mesmo lugar.
      */
-    try {
-      const noticeBotId = await ensureBitrixBotId(
-        bitrixClient,
-        redisConnection,
-        context.name,
-        env.appCodes.thinkzap,
-      )
-      const notice = await notifyOperatorLineBlocked(
-        bitrixClient,
-        noticeBotId,
-        message.im.chat_id,
-        await installationLocales.byAppId(context.app.id),
-      )
+    if (!isLastAttempt) {
       await appendJobLog(
-        notice.posted
-          ? `Operador avisado no chat (mensagem de sistema via ${notice.method}, id=${notice.bitrixMessageId}).`
-          : `Aviso ao operador NÃO postado — o Bitrix recusou todas as tentativas: ${notice.reason}`,
+        'Aviso ao operador adiado: sai na última tentativa, para não repetir no chat.',
       )
-    } catch (err) {
-      await appendJobLog(
-        `Aviso ao operador NÃO postado: ${(err as Error).message}`,
-      )
+    } else {
+      try {
+        const noticeBotId = await ensureBitrixBotId(
+          bitrixClient,
+          redisConnection,
+          context.name,
+          env.appCodes.thinkzap,
+        )
+        const notice = await notifyOperatorLineBlocked(
+          bitrixClient,
+          noticeBotId,
+          message.im.chat_id,
+          await installationLocales.byAppId(context.app.id),
+        )
+        await appendJobLog(
+          notice.posted
+            ? `Operador avisado no chat (mensagem de sistema via ${notice.method}, id=${notice.bitrixMessageId}).`
+            : `Aviso ao operador NÃO postado — o Bitrix recusou todas as tentativas: ${notice.reason}`,
+        )
+      } catch (err) {
+        await appendJobLog(
+          `Aviso ao operador NÃO postado: ${(err as Error).message}`,
+        )
+      }
     }
 
     throw thinkzapError('thinkzap.line.blocked')
