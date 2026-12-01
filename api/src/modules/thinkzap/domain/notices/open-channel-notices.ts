@@ -9,6 +9,8 @@ import type { NoticeLocale } from './notice-locale'
 export type OpenChannelNotices = {
   /** Janela de 24h fechada na linha oficial. */
   windowClosed: string
+  /** Linha sem assinatura ativa (vencida, cancelada ou teste encerrado). */
+  lineBlocked: string
   /** Falha no envio de botões pela tela do canal aberto; `reason` aparece como veio. */
   buttonActionFailed: (reason: string) => string
   /** O motivo da falha de botões quando o código chegou corrompido. */
@@ -24,6 +26,9 @@ const NOTICES: Record<NoticeLocale, OpenChannelNotices> = {
       '⚠️ Sua mensagem não foi entregue: o contato não interage há mais de 24 horas ' +
       'e o WhatsApp Oficial só permite mensagem livre dentro dessa janela. ' +
       'Para retomar a conversa, é preciso enviar um template aprovado.',
+    lineBlocked:
+      '⚠️ Sua mensagem não foi entregue: a ferramenta está temporariamente pausada. ' +
+      'Acesse o painel do ThinkZap para verificar a assinatura.',
     buttonActionFailed: reason =>
       `⚠️ O envio de botões não foi entregue: ${reason}`,
     buttonCodeCorrupted:
@@ -37,6 +42,9 @@ const NOTICES: Record<NoticeLocale, OpenChannelNotices> = {
       '⚠️ Your message was not delivered: the contact has not interacted for more ' +
       'than 24 hours, and WhatsApp Official only allows free-form messages within ' +
       'that window. To resume the conversation, send an approved template.',
+    lineBlocked:
+      '⚠️ Your message was not delivered: the tool is temporarily paused. ' +
+      'Open the ThinkZap panel to check the subscription.',
     buttonActionFailed: reason =>
       `⚠️ The button message was not delivered: ${reason}`,
     buttonCodeCorrupted:
@@ -50,6 +58,9 @@ const NOTICES: Record<NoticeLocale, OpenChannelNotices> = {
       '⚠️ Su mensaje no fue entregado: el contacto no interactúa hace más de 24 ' +
       'horas y WhatsApp Oficial solo permite mensajes libres dentro de esa ventana. ' +
       'Para retomar la conversación, es necesario enviar una plantilla aprobada.',
+    lineBlocked:
+      '⚠️ Su mensaje no fue entregado: la herramienta está temporalmente pausada. ' +
+      'Acceda al panel de ThinkZap para verificar la suscripción.',
     buttonActionFailed: reason =>
       `⚠️ El envío de botones no fue entregado: ${reason}`,
     buttonCodeCorrupted:
