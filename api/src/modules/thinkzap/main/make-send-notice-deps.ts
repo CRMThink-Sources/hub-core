@@ -1,4 +1,6 @@
 import { env } from '@/config/env'
+import { makeGetAplicationContext } from '@/modules/application/main/make-get-aplication-context'
+import { resolveTemplateLine } from '@/modules/thinkzap/application/helpers/resolve-template-context'
 import type { NotifySendFailuresDeps } from '@/modules/thinkzap/application/notify-send-failures'
 import {
   openSendNotice,
@@ -107,26 +109,28 @@ async function lineFromPhone(row: WidgetOutboxRecord): Promise<string> {
 /**
  * O ID do template na Meta, para o comentário. O envio só guarda nome e idioma, então
  * o ID sai do catálogo da WABA da linha (uma consulta por atualização do comentário).
- * Vazio na Z-API, sem WABA ou com o template fora do catálogo.
+ *
+ * A WABA vem do item da assinatura, a mesma fonte do envio e da listagem de templates
+ * (`resolveTemplateLine`), e não de `Instance.wabaId`: a âncora só copia a WABA ao ser
+ * criada e pode ficar com a conta antiga, o que faz o catálogo não ter o template que
+ * acabou de sair. Vazio na Z-API, sem WABA ou com o template fora do catálogo.
  */
 async function lineTemplateId(row: WidgetOutboxRecord): Promise<string> {
   if (!row.templateName) return ''
 
-  const instance = await new PrismaInstanceRepository().getInstance(
-    row.instanceId,
+  const { wabaId } = await resolveTemplateLine(
+    {
+      subscriptionItemId: row.subscriptionItemId,
+      domainId: row.domainId,
+      appCode: row.appCode,
+    },
+    { getAplicationContext: makeGetAplicationContext() },
   )
-  if (!instance?.wabaId) {
-    apiLogger.warn(
-      { app: 'thinkzap', instanceId: row.instanceId },
-      'Comentário de template sem Template ID: a instância não tem WABA gravada',
-    )
-    return ''
-  }
 
   const { data } = await new HubMessageClient({
     baseUrl: env.hubMessage.baseUrl,
     token: env.hubMessage.secretKey,
-  }).listTemplates(instance.wabaId)
+  }).listTemplates(wabaId)
 
   const match = data.find(
     template =>
@@ -134,12 +138,12 @@ async function lineTemplateId(row: WidgetOutboxRecord): Promise<string> {
       template.language === row.templateLanguage,
   )
   if (!match) {
-    // Nome ou idioma divergente do catálogo é o motivo mais provável: o log traz o
-    // que o catálogo tem sob esse nome para o diagnóstico.
+    // Nome ou idioma divergente do catálogo: o log traz o que o catálogo tem sob esse
+    // nome para o diagnóstico.
     apiLogger.warn(
       {
         app: 'thinkzap',
-        wabaId: instance.wabaId,
+        wabaId,
         templateName: row.templateName,
         templateLanguage: row.templateLanguage,
         sameName: data
