@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   getChannelPhone: vi.fn(),
   listTemplates: vi.fn(),
   warn: vi.fn(),
+  resolveTemplateLine: vi.fn(),
 }))
 
 vi.mock('@/config/env', () => ({
@@ -40,6 +41,13 @@ vi.mock(
       getChannelPhone = m.getChannelPhone
     },
   }),
+)
+vi.mock('@/modules/application/main/make-get-aplication-context', () => ({
+  makeGetAplicationContext: vi.fn(() => ({})),
+}))
+vi.mock(
+  '@/modules/thinkzap/application/helpers/resolve-template-context',
+  () => ({ resolveTemplateLine: m.resolveTemplateLine }),
 )
 vi.mock('@/shared/infra/logger', () => ({
   apiLogger: { warn: m.warn },
@@ -135,12 +143,15 @@ describe('número da linha no comentário de envio', () => {
 
     const templateRow = {
       ...row,
+      subscriptionItemId: 'item-43',
+      domainId: 'domain-1',
+      appCode: 'thinkzap',
       templateName: 'boas_vindas',
       templateLanguage: 'pt_BR',
     } as WidgetOutboxRecord
 
-    it('acha o ID do template no catálogo da WABA, por nome e idioma', async () => {
-      m.getInstance.mockResolvedValue(official)
+    it('acha o ID do template no catálogo da WABA do item, por nome e idioma', async () => {
+      m.resolveTemplateLine.mockResolvedValue({ wabaId: 'W-ITEM' })
       m.listTemplates.mockResolvedValue({
         data: [
           { id: '111', name: 'boas_vindas', language: 'en_US' },
@@ -152,11 +163,34 @@ describe('número da linha no comentário de envio', () => {
       await expect(
         makeRefreshSendCommentDeps().templateId(templateRow),
       ).resolves.toBe('222')
-      expect(m.listTemplates).toHaveBeenCalledWith('W-9')
+      expect(m.resolveTemplateLine).toHaveBeenCalledWith(
+        {
+          subscriptionItemId: 'item-43',
+          domainId: 'domain-1',
+          appCode: 'thinkzap',
+        },
+        expect.anything(),
+      )
+      expect(m.listTemplates).toHaveBeenCalledWith('W-ITEM')
     })
 
-    it('template fora do catálogo devolve vazio', async () => {
-      m.getInstance.mockResolvedValue(official)
+    /**
+     * Staging: a `Instance.wabaId` ficou com a conta antiga e o catálogo dela não tinha
+     * o template enviado. A WABA tem de vir do item, que é o que o envio usa.
+     */
+    it('ignora a WABA gravada na instância e usa a do item', async () => {
+      m.getInstance.mockResolvedValue({ ...official, wabaId: 'W-ANTIGA' })
+      m.resolveTemplateLine.mockResolvedValue({ wabaId: 'W-ITEM' })
+      m.listTemplates.mockResolvedValue({ data: [] })
+
+      await makeRefreshSendCommentDeps().templateId(templateRow)
+
+      expect(m.listTemplates).toHaveBeenCalledWith('W-ITEM')
+      expect(m.listTemplates).not.toHaveBeenCalledWith('W-ANTIGA')
+    })
+
+    it('template fora do catálogo devolve vazio e avisa no log', async () => {
+      m.resolveTemplateLine.mockResolvedValue({ wabaId: 'W-ITEM' })
       m.listTemplates.mockResolvedValue({ data: [] })
 
       await expect(
@@ -164,6 +198,7 @@ describe('número da linha no comentário de envio', () => {
       ).resolves.toBe('')
       expect(m.warn).toHaveBeenCalledWith(
         expect.objectContaining({
+          wabaId: 'W-ITEM',
           templateName: 'boas_vindas',
           templateLanguage: 'pt_BR',
           catalogSize: 0,
@@ -172,17 +207,21 @@ describe('número da linha no comentário de envio', () => {
       )
     })
 
-    it('sem nome de template, sem WABA ou sem instância não consulta o catálogo', async () => {
-      const deps = makeRefreshSendCommentDeps()
+    it('sem nome de template não consulta nada', async () => {
+      await expect(makeRefreshSendCommentDeps().templateId(row)).resolves.toBe(
+        '',
+      )
 
-      await expect(deps.templateId(row)).resolves.toBe('')
+      expect(m.resolveTemplateLine).not.toHaveBeenCalled()
+      expect(m.listTemplates).not.toHaveBeenCalled()
+    })
 
-      m.getInstance.mockResolvedValueOnce({ ...official, wabaId: null })
-      await expect(deps.templateId(templateRow)).resolves.toBe('')
+    it('linha sem WABA no item propaga o erro para o chamador registrar', async () => {
+      m.resolveTemplateLine.mockRejectedValue(new Error('canal não conectado'))
 
-      m.getInstance.mockResolvedValueOnce(null)
-      await expect(deps.templateId(templateRow)).resolves.toBe('')
-
+      await expect(
+        makeRefreshSendCommentDeps().templateId(templateRow),
+      ).rejects.toThrow('canal não conectado')
       expect(m.listTemplates).not.toHaveBeenCalled()
     })
   })
