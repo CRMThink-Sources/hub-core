@@ -103,12 +103,31 @@ async function lineFromPhone(row: WidgetOutboxRecord): Promise<string> {
   return phone ?? hubMessageConnectorLabel(instance)
 }
 
-/** A WABA da linha oficial, para o comentário de template. Vazio na Z-API. */
-async function lineWabaId(row: WidgetOutboxRecord): Promise<string> {
+/**
+ * O ID do template na Meta, para o comentário. O envio só guarda nome e idioma, então
+ * o ID sai do catálogo da WABA da linha (uma consulta por atualização do comentário).
+ * Vazio na Z-API, sem WABA ou com o template fora do catálogo.
+ */
+async function lineTemplateId(row: WidgetOutboxRecord): Promise<string> {
+  if (!row.templateName) return ''
+
   const instance = await new PrismaInstanceRepository().getInstance(
     row.instanceId,
   )
-  return instance?.wabaId ?? ''
+  if (!instance?.wabaId) return ''
+
+  const { data } = await new HubMessageClient({
+    baseUrl: env.hubMessage.baseUrl,
+    token: env.hubMessage.secretKey,
+  }).listTemplates(instance.wabaId)
+
+  return (
+    data.find(
+      template =>
+        template.name === row.templateName &&
+        template.language === row.templateLanguage,
+    )?.id ?? ''
+  )
 }
 
 export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
@@ -123,7 +142,7 @@ export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
     },
     locale: localeOf,
     fromPhone: lineFromPhone,
-    wabaId: lineWabaId,
+    templateId: lineTemplateId,
     now: () => new Date(),
   }
 }

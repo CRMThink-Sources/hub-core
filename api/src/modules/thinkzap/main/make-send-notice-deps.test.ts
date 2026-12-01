@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   getInstance: vi.fn(),
   getInstanceByInstanceId: vi.fn(),
   getChannelPhone: vi.fn(),
+  listTemplates: vi.fn(),
 }))
 
 vi.mock('@/config/env', () => ({
@@ -27,7 +28,9 @@ vi.mock('@/modules/thinkzap/infra/clients/z-api.client', () => ({
   ZApiClient: class {},
 }))
 vi.mock('@/modules/thinkzap/infra/clients/hubmessage.client', () => ({
-  HubMessageClient: class {},
+  HubMessageClient: class {
+    listTemplates = m.listTemplates
+  },
 }))
 vi.mock(
   '@/modules/thinkzap/infra/providers/hubmessage-connector-provider',
@@ -126,20 +129,49 @@ describe('número da linha no comentário de envio', () => {
       )
     })
 
-    it('devolve o WABA da instância', async () => {
-      m.getInstance.mockResolvedValue(official)
+    const templateRow = {
+      ...row,
+      templateName: 'boas_vindas',
+      templateLanguage: 'pt_BR',
+    } as WidgetOutboxRecord
 
-      await expect(makeRefreshSendCommentDeps().wabaId(row)).resolves.toBe(
-        'W-9',
-      )
+    it('acha o ID do template no catálogo da WABA, por nome e idioma', async () => {
+      m.getInstance.mockResolvedValue(official)
+      m.listTemplates.mockResolvedValue({
+        data: [
+          { id: '111', name: 'boas_vindas', language: 'en_US' },
+          { id: '222', name: 'boas_vindas', language: 'pt_BR' },
+          { id: '333', name: 'outro', language: 'pt_BR' },
+        ],
+      })
+
+      await expect(
+        makeRefreshSendCommentDeps().templateId(templateRow),
+      ).resolves.toBe('222')
+      expect(m.listTemplates).toHaveBeenCalledWith('W-9')
     })
 
-    it('instância sem WABA ou inexistente devolve vazio', async () => {
+    it('template fora do catálogo devolve vazio', async () => {
+      m.getInstance.mockResolvedValue(official)
+      m.listTemplates.mockResolvedValue({ data: [] })
+
+      await expect(
+        makeRefreshSendCommentDeps().templateId(templateRow),
+      ).resolves.toBe('')
+    })
+
+    it('sem nome de template, sem WABA ou sem instância não consulta o catálogo', async () => {
+      const deps = makeRefreshSendCommentDeps()
+
+      await expect(deps.templateId(row)).resolves.toBe('')
+
       m.getInstance.mockResolvedValueOnce({ ...official, wabaId: null })
-      await expect(makeRefreshSendCommentDeps().wabaId(row)).resolves.toBe('')
+      await expect(deps.templateId(templateRow)).resolves.toBe('')
 
       m.getInstance.mockResolvedValueOnce(null)
-      await expect(makeRefreshSendCommentDeps().wabaId(row)).resolves.toBe('')
+      await expect(deps.templateId(templateRow)).resolves.toBe('')
+
+      expect(m.listTemplates).not.toHaveBeenCalled()
     })
   })
 })
