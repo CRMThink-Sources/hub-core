@@ -60,6 +60,15 @@ services:
       - "host.docker.internal:host-gateway"
     command: ["node", "dist/src/workers/spa-item-resource-sync.worker.js"]
 
+  worker-importsheet:
+    image: ghcr.io/crmthink-sources/hub-core-api:staging
+    container_name: hubthink-worker-importsheet-staging
+    env_file:
+      - ./api/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["node", "dist/src/modules/importsheet/worker/importsheet.worker.js"]
+
   worker-clicksign:
     image: ghcr.io/crmthink-sources/hub-core-api:staging
     container_name: hubthink-worker-clicksign-staging
