@@ -467,7 +467,10 @@ describe('processBitrixReceivedMessage DB persistence', () => {
     callMethodMock.mockResolvedValue({ result: 555 })
 
     await expect(
-      processBitrixReceivedMessage(makeEvent()),
+      processBitrixReceivedMessage(makeEvent(), {
+        appendJobLog: vi.fn().mockResolvedValue(undefined),
+        isLastAttempt: true,
+      }),
     ).rejects.toMatchObject({ errorCode: 'thinkzap.line.blocked' })
 
     expect(callMethodMock).toHaveBeenCalledWith('imbot.message.add', {
@@ -479,6 +482,24 @@ describe('processBitrixReceivedMessage DB persistence', () => {
     expect(sendMessageZApiMock).not.toHaveBeenCalled()
   })
 
+  it('não avisa o operador nas tentativas anteriores à última', async () => {
+    resolveLineMock.mockResolvedValue({
+      ...ACTIVE_LINE,
+      entitlement: 'inactive',
+    })
+    callMethodMock.mockClear()
+    callMethodMock.mockResolvedValue({ result: 555 })
+
+    await expect(
+      processBitrixReceivedMessage(makeEvent(), {
+        appendJobLog: vi.fn().mockResolvedValue(undefined),
+        isLastAttempt: false,
+      }),
+    ).rejects.toMatchObject({ errorCode: 'thinkzap.line.blocked' })
+
+    expect(callMethodMock).not.toHaveBeenCalled()
+  })
+
   it('falha ao avisar o operador não troca o erro de linha bloqueada', async () => {
     resolveLineMock.mockResolvedValue({
       ...ACTIVE_LINE,
@@ -488,7 +509,10 @@ describe('processBitrixReceivedMessage DB persistence', () => {
     callMethodMock.mockRejectedValue(new Error('CANCELED'))
 
     await expect(
-      processBitrixReceivedMessage(makeEvent()),
+      processBitrixReceivedMessage(makeEvent(), {
+        appendJobLog: vi.fn().mockResolvedValue(undefined),
+        isLastAttempt: true,
+      }),
     ).rejects.toMatchObject({ errorCode: 'thinkzap.line.blocked' })
   })
 
