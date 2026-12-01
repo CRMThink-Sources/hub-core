@@ -163,19 +163,29 @@ function sendRobotResult(
 }
 
 /** Linhas dos arquivos enviados e não enviados; lista vazia não gera linha. */
-export function bbFileFields(
+/** Rótulo e valor dos arquivos enviados e dos que falharam, sem formatação. */
+export function fileFieldPairs(
   l: TimelineLabels,
   files: SendRobotFilesResult,
-): (string | undefined)[] {
+): { label: string; value: string }[] {
   const failed = files.failed
     .map(f => `${f.name} (${l.file.reasons[f.reason]})`)
     .join(', ')
   return [
-    files.sent.length > 0
-      ? bbField(l.file.sentFiles, files.sent.join(', '))
-      : undefined,
-    failed ? bbField(l.file.failedFiles, failed) : undefined,
+    ...(files.sent.length > 0
+      ? [{ label: l.file.sentFiles, value: files.sent.join(', ') }]
+      : []),
+    ...(failed ? [{ label: l.file.failedFiles, value: failed }] : []),
   ]
+}
+
+export function bbFileFields(
+  l: TimelineLabels,
+  files: SendRobotFilesResult,
+): (string | undefined)[] {
+  return fileFieldPairs(l, files).map(({ label, value }) =>
+    bbField(label, value),
+  )
 }
 
 /**

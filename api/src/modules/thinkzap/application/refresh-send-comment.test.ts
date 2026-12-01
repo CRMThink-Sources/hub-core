@@ -8,6 +8,10 @@ import type {
   WidgetOutboxRecord,
 } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
 import { SendNoticeDeferredError } from '@/modules/thinkzap/domain/errors/send-notice-deferred.error'
+import {
+  ActivityRejectedError,
+  type ConfigurableActivityPublisher,
+} from '@/shared/data/contracts/send-activity'
 import type { TimelineCommentPublisher } from '@/shared/data/contracts/send-notification'
 import { BitrixMethodPausedError } from '@/shared/infra/bitrix-limits/bitrix-limits.port'
 import { QUERY_LIMIT_DEFER_MS } from '@/shared/infra/bitrix-limits/limit-errors'
@@ -73,7 +77,17 @@ function setup(input: {
   claim?: boolean
   published?: Awaited<ReturnType<TimelineCommentPublisher['publish']>>
   updated?: boolean
+  /** Sem ele, o aviso sai como comentário, o formato antigo. */
+  withActivities?: boolean
 }) {
+  const activities = {
+    publish: vi
+      .fn<ConfigurableActivityPublisher['publish']>()
+      .mockResolvedValue({ activityId: '777' }),
+    update: vi
+      .fn<ConfigurableActivityPublisher['update']>()
+      .mockResolvedValue(true),
+  }
   const publisher = {
     publish: vi
       .fn<TimelineCommentPublisher['publish']>()
@@ -114,6 +128,9 @@ function setup(input: {
     publisher: vi
       .fn<RefreshSendCommentDeps['publisher']>()
       .mockResolvedValue(publisher),
+    activities: vi
+      .fn<RefreshSendCommentDeps['activities']>()
+      .mockResolvedValue(input.withActivities ? activities : null),
     locale: vi.fn<RefreshSendCommentDeps['locale']>().mockResolvedValue('pt'),
     fromPhone: vi
       .fn<RefreshSendCommentDeps['fromPhone']>()
@@ -123,7 +140,7 @@ function setup(input: {
       .mockResolvedValue(''),
     now: () => new Date('2026-11-27T10:05:00Z'),
   }
-  return { deps, publisher, notices, outbox }
+  return { deps, publisher, notices, outbox, activities }
 }
 
 const messageOf = (call: unknown[] | undefined) =>
@@ -560,5 +577,150 @@ describe('refreshSendComment', () => {
     const message = messageOf(publisher.publish.mock.calls[0])
     expect(message).toContain('lido.pdf')
     expect(message).not.toContain('lido.pdf (falha no envio)')
+  })
+})
+
+describe('refreshSendComment como atividade configurável', () => {
+  it('publica a atividade no registro do CRM, com o executor como responsável', async () => {
+    const { deps, publisher, activities, notices } = setup({
+      withActivities: true,
+      notice: notice({ operatorBitrixUserId: '7' }),
+    })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(publisher.publish).not.toHaveBeenCalled()
+    expect(activities.publish).toHaveBeenCalledTimes(1)
+    const sent = activities.publish.mock.calls[0]?.[0]
+    expect(sent).toMatchObject({
+      ownerTypeId: 2,
+      ownerId: 42,
+      responsibleId: 7,
+    })
+    expect(sent?.layout.header.title).toBeTruthy()
+    // O id da atividade é gravado com o prefixo que a distingue do comentário.
+    expect(notices.saveComment).toHaveBeenCalledWith('notice-1', {
+      commentId: 'activity:777',
+      asAuthor: false,
+    })
+  })
+
+  it('sem executor conhecido, publica sem responsável', async () => {
+    const { deps, activities } = setup({ withActivities: true })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(activities.publish.mock.calls[0]?.[0].responsibleId).toBeUndefined()
+  })
+
+  it('executor que não é número não vai como responsável', async () => {
+    const { deps, activities } = setup({
+      withActivities: true,
+      notice: notice({ operatorBitrixUserId: 'abc' }),
+    })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(activities.publish.mock.calls[0]?.[0].responsibleId).toBeUndefined()
+  })
+
+  it('segue editando como atividade quando o commentId tem o prefixo', async () => {
+    const { deps, publisher, activities } = setup({
+      withActivities: true,
+      notice: notice({ commentId: 'activity:777', operatorBitrixUserId: '7' }),
+    })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(publisher.update).not.toHaveBeenCalled()
+    expect(activities.publish).not.toHaveBeenCalled()
+    expect(activities.update).toHaveBeenCalledWith(
+      expect.objectContaining({ activityId: '777', responsibleId: 7 }),
+    )
+  })
+
+  it('aviso antigo, com commentId numérico, continua sendo editado como comentário', async () => {
+    const { deps, publisher, activities } = setup({
+      withActivities: true,
+      notice: notice({ commentId: '555' }),
+    })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(activities.update).not.toHaveBeenCalled()
+    expect(publisher.update).toHaveBeenCalledWith(
+      expect.objectContaining({ commentId: '555' }),
+    )
+  })
+
+  it('o Bitrix recusa a atividade: publica como comentário e grava o id dele', async () => {
+    const { deps, publisher, activities, notices } = setup({
+      withActivities: true,
+    })
+    activities.publish.mockRejectedValue(
+      new ActivityRejectedError('WRONG_FIELD_VALUE'),
+    )
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(publisher.publish).toHaveBeenCalledTimes(1)
+    expect(notices.saveComment).toHaveBeenCalledWith('notice-1', {
+      commentId: '900',
+      asAuthor: false,
+    })
+  })
+
+  it('falha ambígua da atividade não vira comentário, para não duplicar', async () => {
+    const { deps, publisher, activities, notices } = setup({
+      withActivities: true,
+    })
+    activities.publish.mockResolvedValue(null)
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(publisher.publish).not.toHaveBeenCalled()
+    expect(notices.saveComment).not.toHaveBeenCalled()
+  })
+
+  it('entidade que a atividade não aceita sai como comentário', async () => {
+    const { deps, publisher, activities } = setup({
+      withActivities: true,
+      notice: notice({ entity: 'order' }),
+    })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(activities.publish).not.toHaveBeenCalled()
+    expect(publisher.publish).toHaveBeenCalledTimes(1)
+  })
+
+  it('SPA entra como DYNAMIC_<n>, com o entityTypeId da SPA', async () => {
+    const { deps, activities } = setup({
+      withActivities: true,
+      notice: notice({ entity: 'DYNAMIC_1046', entityId: '9' }),
+    })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(activities.publish.mock.calls[0]?.[0]).toMatchObject({
+      ownerTypeId: 1046,
+      ownerId: 9,
+    })
+  })
+
+  it('pausa do Bitrix na atividade adia o job e devolve a reivindicação', async () => {
+    const { deps, activities, notices } = setup({ withActivities: true })
+    activities.publish.mockRejectedValue(
+      new BitrixMethodPausedError(
+        'crm.activity.configurable.add',
+        'portal',
+        Date.now() + 60_000,
+      ),
+    )
+
+    await expect(refreshSendComment('notice-1', deps)).rejects.toBeInstanceOf(
+      SendNoticeDeferredError,
+    )
+    expect(notices.releaseCommentClaim).toHaveBeenCalledWith('notice-1')
   })
 })
