@@ -10,11 +10,30 @@ const sleep = (ms: number): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, ms))
 
 // Evita last-write-wins no `originId` quando vários `sign` chegam juntos.
-export async function withDocumentLock<T>(
+export function withDocumentLock<T>(
   documentKey: string,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const lockKey = `clicksign:sign-lock:${documentKey}`
+  return withLock(
+    `clicksign:sign-lock:${documentKey}`,
+    `do documento ${documentKey}`,
+    fn,
+  )
+}
+
+// Dois envios simultâneos não podem ver a mesma contagem e estourar a cota.
+export function withQuotaLock<T>(
+  appId: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  return withLock(`clicksign:quota-lock:${appId}`, `da cota ${appId}`, fn)
+}
+
+async function withLock<T>(
+  lockKey: string,
+  label: string,
+  fn: () => Promise<T>,
+): Promise<T> {
   const token = randomUUID()
 
   let acquired = false
@@ -37,7 +56,7 @@ export async function withDocumentLock<T>(
   if (!acquired) {
     throw clicksignError(
       'clicksign.lock.acquire_failed',
-      new Error(`Não foi possível adquirir o lock do documento ${documentKey}`),
+      new Error(`Não foi possível adquirir o lock ${label}`),
     )
   }
 

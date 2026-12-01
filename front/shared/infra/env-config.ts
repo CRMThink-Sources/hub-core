@@ -24,6 +24,21 @@ export const envConfig = {
     process.env.NEXT_PUBLIC_APP_URL ??
     'https://homolog-hubthink.crmthink.com.br',
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? '',
+  // crmthink-platform (sessão das telas de assinatura). Vazio = assinatura
+  // indisponível na tela, o resto do app segue normal.
+  platformUrl: (process.env.NEXT_PUBLIC_PLATFORM_URL ?? '')
+    .trim()
+    .replace(/\/+$/, ''),
+  // Code do app no platform. Vazio = id do hub-core (APP_CODES); em dev, o
+  // code do seu cadastro (ex.: gustavo.clicksign).
+  platformAppCodes: {
+    importsheet: (
+      process.env.NEXT_PUBLIC_PLATFORM_IMPORTSHEET_APP_CODE ?? ''
+    ).trim(),
+    clicksign: (
+      process.env.NEXT_PUBLIC_PLATFORM_CLICKSIGN_APP_CODE ?? ''
+    ).trim(),
+  },
   // Chaves públicas por desenho: seguras no frontend.
   stripePublishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '',
   hubMessagePublicKey: process.env.NEXT_PUBLIC_HUBMESSAGE_PUBLIC_KEY ?? '',

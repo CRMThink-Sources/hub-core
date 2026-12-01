@@ -1,6 +1,8 @@
 {
   "tabPrincipal": "Principal",
   "tabExtra": "Extra",
+  "subTabCompanies": "Configuración de empresa",
+  "subTabContact": "Configuración de contacto",
   "companiesTitle": "Configuración de Empresas",
   "companiesDescription": "Gestiona la configuración de integración con Clicksign",
   "newCompany": "Nueva Empresa",
@@ -31,5 +33,18 @@
   "facialBiometricsHint": "Costo adicional de R$ 1,50 por biometría facial realizada con éxito (cobrado por Clicksign).",
   "handwritten": "Usar firma manuscrita como punto de autenticación en el momento de la firma",
   "officialDocument": "Solicitar la foto (frente y reverso) del documento oficial",
-  "rubrica": "Solicitar rúbrica (es necesario activar la función de sobre)"
+  "rubrica": "Solicitar rúbrica (es necesario activar la función de sobre)",
+  "icpBrasil": "Exigir firma con certificado digital (ICP-Brasil)",
+  "icpBrasilHint": "El firmante firma con su propio certificado digital ICP-Brasil (A1, A3 o en la nube). Reemplaza el token y no se combina con ninguna otra autenticación (selfie, biometría facial, documento oficial, firma manuscrita o registro civil). La rúbrica puede quedar activa. El CPF del firmante es obligatorio: si no está en el contacto, lo completa al firmar.",
+  "registroCivil": "Exigir autenticación por registro civil",
+  "registroCivilHint": "El firmante se autentica por el Registro Civil de Brasil, con validación biométrica. Requiere una cuenta Clicksign en el plan Enterprise. Reemplaza el token y no se combina con ninguna otra autenticación (selfie, biometría facial, documento oficial, firma manuscrita o certificado digital). La rúbrica puede quedar activa.",
+  "premiumBadge": "Premium",
+  "premiumTitle": "Recursos del plan Premium",
+  "premiumCta": "Ver planes",
+  "freeUsageTitle": "Plan gratuito: {{used}} de {{limit}} documentos enviados este mes",
+  "freeUsageHint": "Suscríbete para enviar sin límite. El conteo se reinicia el {{date}}.",
+  "freeUsageExhausted": "Límite del mes alcanzado: los nuevos envíos quedan bloqueados hasta el {{date}}. Suscríbete para liberarlos ahora.",
+  "freeUsageMeterLabel": "Documentos enviados este mes",
+  "freeUsageMeterResets": "El conteo se reinicia el {{date}}.",
+  "freeUsageMeterExhausted": "Límite alcanzado. Nuevos envíos solo el {{date}} o con suscripción."
 }

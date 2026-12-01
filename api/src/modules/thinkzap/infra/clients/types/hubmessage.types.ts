@@ -99,6 +99,17 @@ export type HubMessageSdkInfo = {
   allowOrigins?: string[]
 }
 
+/**
+ * `GET /v1/channels/{channelId}`: só o que lemos. `phoneNumberConnected` é o número
+ * do canal `META_WHATSAPP` (só dígitos, ex.: `5585999999999`); é nulo enquanto o
+ * embedded signup não terminou.
+ * Ref.: https://developer.omni.z-api.io/channels/get-channel
+ */
+export type HubMessageChannel = {
+  id: string
+  phoneNumberConnected?: string | null
+}
+
 export type ConnectHubMessageChannelParams = {
   wabaId: string
   phoneId: string

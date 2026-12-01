@@ -173,6 +173,7 @@ function makeSurface(entitlement: Case) {
           new GetLineConnectionController(
             new GetLineConnection(ctx, zApiClient, disconnectExpiredLine, {
               getConnectionStatus: vi.fn(),
+              getChannelPhone: vi.fn(),
             }),
           ).perform(req('i1')),
       },

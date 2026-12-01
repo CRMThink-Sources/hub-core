@@ -25,6 +25,7 @@
     "web": "WhatsApp Web se desconecta; puede conectarlo de nuevo."
   },
   "campos": {
+    "telefone": "Número conectado",
     "waba": "Cuenta de WhatsApp Business (WABA)"
   },
   "bloqueada": {

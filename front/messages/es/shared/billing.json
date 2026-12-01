@@ -1,0 +1,58 @@
+{
+  "titulo": "Suscripción",
+  "subtitulo": "Gestione el plan y la facturación de esta app en su portal Bitrix24.",
+  "carregando": "Cargando suscripción...",
+  "foraDoBitrix": "Abra la app dentro de Bitrix24 para ver la suscripción.",
+  "naoConfigurado": "La suscripción aún no está disponible en este entorno.",
+  "reinstalar": "Su instalación sigue funcionando normalmente. Para suscribirse a un plan, instale la app nuevamente desde el Bitrix24 Market. La configuración se conserva.",
+  "indisponivel": "Suscripción no disponible en este momento. Intente nuevamente en unos minutos.",
+  "planoAtual": "Plan actual",
+  "planoSemNome": "Plan",
+  "semAssinatura": "Gratuito",
+  "semAssinaturaDescricao": "Está usando el plan gratuito. Elija un plan abajo para suscribirse.",
+  "renovaEm": "se renueva el {{date}}",
+  "terminaEm": "termina el {{date}}",
+  "gerenciar": "Gestionar suscripción",
+  "assinar": "Suscribirse",
+  "planosDisponiveis": "Planes disponibles",
+  "planosDescricao": "El cobro se realiza con tarjeta de crédito, en reales.",
+  "beneficioRenovacao": "Renovación automática",
+  "beneficioCancelamento": "Cancele cuando quiera en el portal de facturación",
+  "pagamentoSeguro": "Pago seguro procesado por Stripe.",
+  "somenteAdmin": "Solo los administradores de Bitrix24 pueden cambiar la suscripción.",
+  "semPlanos": "No hay planes disponibles en este momento.",
+  "confirmando": "Confirmando el pago...",
+  "pagamentoEmProcessamento": "Pago en proceso. Actualice la página en unos minutos.",
+  "status": {
+    "trialing": "En prueba",
+    "active": "Activa",
+    "past_due": "Pago pendiente",
+    "cancelled": "Cancelada",
+    "trial_expired": "Prueba finalizada"
+  },
+  "intervalo": {
+    "monthly": "mes",
+    "quarterly": "trimestre",
+    "semiannual": "semestre",
+    "yearly": "año"
+  },
+  "checkout": {
+    "titulo": "Pago",
+    "descricao": "Complete los datos de la tarjeta para finalizar la suscripción.",
+    "fechar": "Cerrar",
+    "semChave": "Pago no disponible: clave pública de Stripe no configurada.",
+    "erro": "No fue posible abrir el pago."
+  },
+  "erros": {
+    "SUBSCRIPTION_ALREADY_EXISTS": "Este portal ya tiene una suscripción.",
+    "PAYMENTS_UNAVAILABLE": "Pagos no disponibles en este momento.",
+    "FORBIDDEN": "Solo los administradores de Bitrix24 pueden cambiar la suscripción.",
+    "INVALID_SESSION": "Sesión expirada. Recargue la página.",
+    "PLAN_NOT_FOUND": "Plan no encontrado.",
+    "PLAN_INACTIVE": "Este plan ya no está disponible.",
+    "NO_GATEWAY_SUBSCRIPTION": "Esta suscripción no se gestiona con tarjeta. Contacte al soporte.",
+    "MANUAL_SUBSCRIPTION": "Esta suscripción es manual. Contacte al soporte.",
+    "NETWORK_ERROR": "Sin conexión con el servidor. Intente nuevamente.",
+    "UNKNOWN": "Algo salió mal. Intente nuevamente en unos minutos."
+  }
+}

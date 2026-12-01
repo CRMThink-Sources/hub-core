@@ -95,6 +95,18 @@ export function parseCampaignBatchWindowMinutes(
   return minutes
 }
 
+/** Lista separada por vírgula; itens vazios caem fora. */
+export function parseCsvList(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(item => item !== '')
+}
+
+function trimTrailingSlash(raw: string | undefined): string {
+  return (raw ?? '').trim().replace(/\/+$/, '')
+}
+
 export function parseSubscriptionExpirationEnabled(
   raw: string | undefined,
   fallback: boolean,
@@ -116,6 +128,18 @@ export function parseManualSubscriptionGraceDays(
     `[env] MANUAL_SUBSCRIPTION_GRACE_DAYS inválido (${JSON.stringify(raw)}) — usando 0`,
   )
   return 0
+}
+
+export function parseClicksignFreeDocumentLimit(
+  raw: string | undefined,
+): number {
+  if (raw === undefined || raw.trim() === '') return 5
+  const limit = Number(raw)
+  if (Number.isInteger(limit) && limit >= 0) return limit
+  console.warn(
+    `[env] CLICKSIGN_FREE_DOCUMENT_LIMIT inválido (${JSON.stringify(raw)}) — usando 5`,
+  )
+  return 5
 }
 
 export function parseReconcileHour(raw: string | undefined): number {
@@ -264,6 +288,41 @@ export const env = {
     },
   },
 
+  // crmthink-platform: instalação, token Bitrix e assinatura de ImportSheet e
+  // ClickSign. Sem PLATFORM_URL ou sem a apiKey do app, a integração daquele
+  // app fica indisponível.
+  platform: {
+    url: trimTrailingSlash(process.env.PLATFORM_URL),
+    jwtIssuer: trimTrailingSlash(
+      process.env.PLATFORM_JWT_ISSUER || process.env.PLATFORM_URL,
+    ),
+    stripePublishableKey: process.env.PLATFORM_STRIPE_PUBLISHABLE_KEY ?? '',
+    // Apps (core_app_codes.id) cujo token Bitrix vem do platform. Ligar só
+    // depois de importar as instalações no platform: a partir daí o hub-core
+    // para de renovar o token deles.
+    managedApps: parseCsvList(process.env.PLATFORM_MANAGED_APPS),
+    apps: {
+      // appCode do app NO PLATFORM (ex.: gustavo.importsheet em dev). Vazio =
+      // o id do hub-core (crmthink.importsheet).
+      importsheet: {
+        platformAppCode: (
+          process.env.PLATFORM_IMPORTSHEET_APP_CODE ?? ''
+        ).trim(),
+        apiKey: process.env.PLATFORM_IMPORTSHEET_API_KEY ?? '',
+        webhookSecrets: parseCsvList(
+          process.env.PLATFORM_IMPORTSHEET_WEBHOOK_SECRET,
+        ),
+      },
+      clicksign: {
+        platformAppCode: (process.env.PLATFORM_CLICKSIGN_APP_CODE ?? '').trim(),
+        apiKey: process.env.PLATFORM_CLICKSIGN_API_KEY ?? '',
+        webhookSecrets: parseCsvList(
+          process.env.PLATFORM_CLICKSIGN_WEBHOOK_SECRET,
+        ),
+      },
+    },
+  },
+
   // Bitrix24
   bitrix: {
     webhookUrl:
@@ -402,6 +461,9 @@ export const env = {
       code: process.env.CLICKSIGN_ROBOT_CODE ?? 'ENVIAR_DOCUMENTO',
       name: process.env.CLICKSIGN_ROBOT_NAME ?? 'Enviar documento',
     },
+    freeMonthlyDocumentLimit: parseClicksignFreeDocumentLimit(
+      process.env.CLICKSIGN_FREE_DOCUMENT_LIMIT,
+    ),
   },
 
   // ERPs

@@ -13,6 +13,7 @@ import {
   UpdateTemplateResponse,
   UploadTemplateMediaResponse,
   HubMessageBusiness,
+  HubMessageChannel,
   HubMessageSdkInfo,
   HubMessageWebhook,
   ListBusinessesResponse,
@@ -119,6 +120,13 @@ export class HubMessageClient {
     const { data } = await this.http.post<CreateHubMessageChannelResponse>(
       '/v1/channels',
       params,
+    )
+    return data
+  }
+
+  async getChannel(channelId: string): Promise<HubMessageChannel> {
+    const { data } = await this.http.get<HubMessageChannel>(
+      `/v1/channels/${channelId}`,
     )
     return data
   }

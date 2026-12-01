@@ -108,6 +108,33 @@ describe('renderSendComment com um destinatário', () => {
     ).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
   })
 
+  it('template com ID mostra a linha própria sem mexer na do template', () => {
+    const text = renderSendComment(
+      base({
+        kind: 'template',
+        template: {
+          name: 'boas_vindas',
+          language: 'pt_BR',
+          templateId: '1234567890',
+        },
+      }),
+    )
+
+    expect(text).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
+    expect(text).toContain('[B]Template ID:[/B] 1234567890')
+  })
+
+  it('template sem ID (Z-API) não gera a linha do ID', () => {
+    expect(
+      renderSendComment(
+        base({
+          kind: 'template',
+          template: { name: 'boas_vindas', language: 'pt_BR' },
+        }),
+      ),
+    ).not.toContain('Template ID')
+  })
+
   it('sem texto não gera a linha de mensagem', () => {
     expect(renderSendComment(base({ text: '' }))).not.toContain('Mensagem:')
   })

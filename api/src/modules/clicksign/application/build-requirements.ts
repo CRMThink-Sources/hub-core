@@ -1,4 +1,7 @@
-import type { AddRequirementInput } from '../domain/entities/requirement'
+import type {
+  AddRequirementInput,
+  RequirementAuth,
+} from '../domain/entities/requirement'
 import type { CommunicateBy } from '../domain/entities/signer'
 import type { VerifySettings } from './clicksign-settings.types'
 
@@ -8,8 +11,19 @@ export interface RequirementSigner {
   communicateBy: CommunicateBy
 }
 
-// Mínimos por signer: `agree` + `provide_evidence` (token). Os demais evidence
-// são condicionais às verify_settings.
+// icp_brasil e registro_civil substituem o token e não combinam com outro auth:
+// a Clicksign recusa a ativação (422 "...icp_brasil e adicional"), inclusive
+// com handwritten, que só passa com rubrica posicionada (o app usa pages: all).
+// Rubrica por página passa. Os dois juntos: vale o certificado. Testado no
+// sandbox em 2026-11-30.
+function certificateAuth(v: VerifySettings): RequirementAuth | null {
+  if (v.icp_brasil_enabled) return 'icp_brasil'
+  if (v.registro_civil_enabled) return 'registro_civil'
+  return null
+}
+
+// Mínimos por signer: `agree` + `provide_evidence` (token, ou certificado/registro
+// civil no lugar dele). Os demais evidence são condicionais às verify_settings.
 export function buildRequirements(input: {
   documentId: string
   signers: RequirementSigner[]
@@ -17,11 +31,25 @@ export function buildRequirements(input: {
 }): AddRequirementInput[] {
   const { documentId, signers, verifySettings: v } = input
   const requirements: AddRequirementInput[] = []
+  const certificate = certificateAuth(v)
 
   for (const signer of signers) {
     const base = { documentId, signerId: signer.signerId }
 
     requirements.push({ ...base, action: 'agree', role: signer.signAs })
+
+    if (certificate) {
+      requirements.push({
+        ...base,
+        action: 'provide_evidence',
+        auth: certificate,
+      })
+      if (v.rubrica) {
+        requirements.push({ ...base, action: 'rubricate', pages: 'all' })
+      }
+      continue
+    }
+
     requirements.push({
       ...base,
       action: 'provide_evidence',

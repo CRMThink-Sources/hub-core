@@ -16,12 +16,18 @@ import { settingsPatchSchema } from './settings-payload.schema'
 import { safeErrorMessage } from '../../infra/clients/clicksign-error'
 import { clicksignError, logClicksignError } from '../../errors/catalog'
 import { apiLogger } from '@/shared/infra/logger'
+import {
+  usesPremiumVerify,
+  type PremiumAccess,
+} from '../../application/premium-features'
+import type { VerifySettings } from '../../application/clicksign-settings.types'
 
 export class UpdateSettingsController extends Controller {
   constructor(
     private readonly installedAppRepository: GetInstalledAppRepository,
     private readonly settings: ClickSignSettingsRepository,
     private readonly bitrix: BitrixClient,
+    private readonly premiumAccess: PremiumAccess,
   ) {
     super()
   }
@@ -46,6 +52,15 @@ export class UpdateSettingsController extends Controller {
       domainId,
     )
     if (!app) throw clicksignError('clicksign.settings.app_not_found')
+
+    if (
+      usesPremiumVerify(
+        parsed.data.verifySettings as VerifySettings | undefined,
+      ) &&
+      !(await this.premiumAccess(app))
+    ) {
+      throw clicksignError('clicksign.settings.premium_required')
+    }
 
     // O upsert apaga o `webhook` dos tokens: o anterior evita re-registrar a cada save.
     const previous = await this.settings.findByAppId(app.id)

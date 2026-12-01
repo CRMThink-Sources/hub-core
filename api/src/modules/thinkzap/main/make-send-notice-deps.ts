@@ -1,4 +1,6 @@
 import { env } from '@/config/env'
+import { makeGetAplicationContext } from '@/modules/application/main/make-get-aplication-context'
+import { resolveTemplateLine } from '@/modules/thinkzap/application/helpers/resolve-template-context'
 import type { NotifySendFailuresDeps } from '@/modules/thinkzap/application/notify-send-failures'
 import {
   openSendNotice,
@@ -7,7 +9,9 @@ import {
 import { publishSendState } from '@/modules/thinkzap/application/publish-send-state'
 import type { RefreshSendCommentDeps } from '@/modules/thinkzap/application/refresh-send-comment'
 import { hubMessageConnectorLabel } from '@/modules/thinkzap/domain/hubmessage-connector-label'
+import { HubMessageClient } from '@/modules/thinkzap/infra/clients/hubmessage.client'
 import { ZApiClient } from '@/modules/thinkzap/infra/clients/z-api.client'
+import { HubMessageConnectorProvider } from '@/modules/thinkzap/infra/providers/hubmessage-connector-provider'
 import { PrismaInstanceRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-instance.repository'
 import {
   PrismaSendNoticeRepository,
@@ -20,6 +24,7 @@ import {
 import { makeInstallationLocaleRepository } from '@/modules/thinkzap/main/make-installation-locale'
 import { makeTimelineNotifier } from '@/modules/thinkzap/main/make-timeline-notifier'
 import { enqueueSendNotice } from '@/queue/thinkzap-send-notices.queue'
+import { apiLogger } from '@/shared/infra/logger'
 import { PrismaDomainRepository } from '@/shared/infra/persistence/repositories/prisma-domain.repository'
 import { makeBitrixClientByDomainAndAppCoode } from '@/shared/main/make-bitrix-client'
 
@@ -67,8 +72,8 @@ const localeOf = (notice: SendNoticeRecord) =>
 /**
  * O número da linha que enviou. A instância é achada pelo `instanceId` da row (a chave primária de `Instance`), que
  * na Z-API é a instância e na linha oficial é o canal (as duas colunas guardam o
- * canal). A HubMessage não expõe leitura de canal, então a oficial usa o que está
- * gravado, como o rótulo do conector.
+ * canal). Na oficial o número vem do canal na HubMessage (`phoneNumberConnected`);
+ * sem ele, cai no rótulo gravado do conector.
  */
 async function lineFromPhone(row: WidgetOutboxRecord): Promise<string> {
   const instance = await new PrismaInstanceRepository().getInstance(
@@ -84,7 +89,73 @@ async function lineFromPhone(row: WidgetOutboxRecord): Promise<string> {
     return phone?.phone ?? ''
   }
 
-  return instance.channelId ? hubMessageConnectorLabel(instance) : ''
+  if (!instance.channelId) return ''
+
+  const provider = new HubMessageConnectorProvider(
+    new HubMessageClient({
+      baseUrl: env.hubMessage.baseUrl,
+      token: env.hubMessage.secretKey,
+    }),
+    { webhookUrl: env.hubMessage.webhookUrl },
+  )
+  const phone = await provider.getChannelPhone({
+    instanceId: instance.instanceId,
+    channelId: instance.channelId,
+  })
+
+  return phone ?? hubMessageConnectorLabel(instance)
+}
+
+/**
+ * O ID do template na Meta, para o comentário. O envio só guarda nome e idioma, então
+ * o ID sai do catálogo da WABA da linha (uma consulta por atualização do comentário).
+ *
+ * A WABA vem do item da assinatura, a mesma fonte do envio e da listagem de templates
+ * (`resolveTemplateLine`), e não de `Instance.wabaId`: a âncora só copia a WABA ao ser
+ * criada e pode ficar com a conta antiga, o que faz o catálogo não ter o template que
+ * acabou de sair. Vazio na Z-API, sem WABA ou com o template fora do catálogo.
+ */
+async function lineTemplateId(row: WidgetOutboxRecord): Promise<string> {
+  if (!row.templateName) return ''
+
+  const { wabaId } = await resolveTemplateLine(
+    {
+      subscriptionItemId: row.subscriptionItemId,
+      domainId: row.domainId,
+      appCode: row.appCode,
+    },
+    { getAplicationContext: makeGetAplicationContext() },
+  )
+
+  const { data } = await new HubMessageClient({
+    baseUrl: env.hubMessage.baseUrl,
+    token: env.hubMessage.secretKey,
+  }).listTemplates(wabaId)
+
+  const match = data.find(
+    template =>
+      template.name === row.templateName &&
+      template.language === row.templateLanguage,
+  )
+  if (!match) {
+    // Nome ou idioma divergente do catálogo: o log traz o que o catálogo tem sob esse
+    // nome para o diagnóstico.
+    apiLogger.warn(
+      {
+        app: 'thinkzap',
+        wabaId,
+        templateName: row.templateName,
+        templateLanguage: row.templateLanguage,
+        sameName: data
+          .filter(template => template.name === row.templateName)
+          .map(template => template.language),
+        catalogSize: data.length,
+      },
+      'Comentário de template sem Template ID: template não encontrado no catálogo da WABA',
+    )
+  }
+
+  return match?.id ?? ''
 }
 
 export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
@@ -99,6 +170,7 @@ export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
     },
     locale: localeOf,
     fromPhone: lineFromPhone,
+    templateId: lineTemplateId,
     now: () => new Date(),
   }
 }

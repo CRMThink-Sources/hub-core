@@ -1,6 +1,8 @@
 {
   "tabPrincipal": "Main",
   "tabExtra": "Extra",
+  "subTabCompanies": "Company settings",
+  "subTabContact": "Contact settings",
   "companiesTitle": "Company Settings",
   "companiesDescription": "Manage the Clicksign integration settings",
   "newCompany": "New Company",
@@ -31,5 +33,18 @@
   "facialBiometricsHint": "Additional cost of R$ 1.50 per facial biometrics successfully performed (charged by Clicksign).",
   "handwritten": "Use handwritten signature as an authentication point at the moment of signing",
   "officialDocument": "Request a photo (front and back) of the official document",
-  "rubrica": "Request initials (requires enabling the envelope feature)"
+  "rubrica": "Request initials (requires enabling the envelope feature)",
+  "icpBrasil": "Require signing with a digital certificate (ICP-Brasil)",
+  "icpBrasilHint": "The signer signs with their own ICP-Brasil digital certificate (A1, A3 or cloud). It replaces the token and cannot be combined with any other authentication (selfie, facial biometrics, official document, handwritten signature or civil registry). Initials can stay enabled. The signer's CPF is required: if it is not on the contact, they fill it in when signing.",
+  "registroCivil": "Require civil registry authentication",
+  "registroCivilHint": "The signer is authenticated by Brazil's Civil Registry with biometric validation. Requires a Clicksign Enterprise plan. It replaces the token and cannot be combined with any other authentication (selfie, facial biometrics, official document, handwritten signature or digital certificate). Initials can stay enabled.",
+  "premiumBadge": "Premium",
+  "premiumTitle": "Premium plan features",
+  "premiumCta": "See plans",
+  "freeUsageTitle": "Free plan: {{used}} of {{limit}} documents sent this month",
+  "freeUsageHint": "Subscribe to send without limits. The count resets on {{date}}.",
+  "freeUsageExhausted": "Monthly limit reached: new sends are blocked until {{date}}. Subscribe to unlock now.",
+  "freeUsageMeterLabel": "Documents sent this month",
+  "freeUsageMeterResets": "The count resets on {{date}}.",
+  "freeUsageMeterExhausted": "Limit reached. New sends only on {{date}} or with a subscription."
 }

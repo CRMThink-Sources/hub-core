@@ -118,6 +118,9 @@ function setup(input: {
     fromPhone: vi
       .fn<RefreshSendCommentDeps['fromPhone']>()
       .mockResolvedValue(''),
+    templateId: vi
+      .fn<RefreshSendCommentDeps['templateId']>()
+      .mockResolvedValue(''),
     now: () => new Date('2026-11-27T10:05:00Z'),
   }
   return { deps, publisher, notices, outbox }
@@ -157,6 +160,57 @@ describe('refreshSendComment', () => {
       commentId: '900',
       asAuthor: false,
     })
+  })
+
+  it('template da linha oficial leva o Template ID no comentário', async () => {
+    const { deps, publisher } = setup({
+      notice: notice({ eager: true }),
+      rows: [
+        row({
+          kind: 'TEMPLATE',
+          templateName: 'boas_vindas',
+          templateLanguage: 'pt_BR',
+        }),
+      ],
+    })
+    vi.mocked(deps.templateId).mockResolvedValue('1234567890')
+
+    await refreshSendComment('notice-1', deps)
+
+    const message = messageOf(publisher.publish.mock.calls[0])
+    expect(message).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
+    expect(message).toContain('[B]Template ID:[/B] 1234567890')
+  })
+
+  it('não consulta o ID do template fora do template', async () => {
+    const { deps, publisher } = setup({ notice: notice({ eager: true }) })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(deps.templateId).not.toHaveBeenCalled()
+    expect(messageOf(publisher.publish.mock.calls[0])).not.toContain(
+      'Template ID',
+    )
+  })
+
+  it('falha ao ler o ID do template não impede o comentário do template', async () => {
+    const { deps, publisher } = setup({
+      notice: notice({ eager: true }),
+      rows: [
+        row({
+          kind: 'TEMPLATE',
+          templateName: 'boas_vindas',
+          templateLanguage: 'pt_BR',
+        }),
+      ],
+    })
+    vi.mocked(deps.templateId).mockRejectedValue(new Error('banco fora'))
+
+    await refreshSendComment('notice-1', deps)
+
+    const message = messageOf(publisher.publish.mock.calls[0])
+    expect(message).toContain('boas_vindas (pt_BR)')
+    expect(message).not.toContain('Template ID')
   })
 
   it('edita, e não publica, quando o comentário já existe', async () => {

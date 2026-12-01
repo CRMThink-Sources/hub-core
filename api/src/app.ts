@@ -52,6 +52,10 @@ import { makeHubmessageWebhookHandlerController } from './modules/thinkzap/main/
 import { makeBitrixBotWebhookHandlerController } from './modules/thinkzap/main/make-bitrix-bot-webhook-handler-controller.js'
 import { makeStripeWebhookController } from './modules/thinkzap/main/subscription/make-subscription-controllers.js'
 import { makeSpaWebhookController } from './modules/application/main/make-spa-webhook-controller.js'
+import { makePlatformWebhooks } from './shared/platform/make-platform-webhooks.js'
+import { makePlatformBilling } from './shared/platform/make-platform-billing.js'
+import { IMPORTSHEET_APP_CODE_ID } from './modules/importsheet/importsheet.constants.js'
+import { CLICKSIGN_APP_CODE_ID } from './modules/clicksign/clicksign.constants.js'
 import {
   buildMcpOAuthRouter,
   isMcpOAuthConfigured,
@@ -116,6 +120,10 @@ app.post(
   express.raw({ type: '*/*' }),
   adaptControllerFactory(makeStripeWebhookController),
 )
+
+// Instalador e eventos do crmthink-platform (ImportSheet e ClickSign): HMAC sobre
+// o corpo cru, então também ANTES do express.json().
+app.use('/api/platform', makePlatformWebhooks())
 
 // JSON parser para as demais rotas (incluindo z-api webhook).
 // O widget envia anexos em base64 e pode ultrapassar o limite default do Express (~100kb).
@@ -253,6 +261,14 @@ app.get(
   '/api/importsheet/oauth/google/callback',
   adaptControllerFactory(makeGoogleOAuthCallbackController),
 )
+
+// Assinatura via crmthink-platform. Antes das rotas do app: a sessão aqui é o
+// JWT do platform, não o do hub-core que o authMiddleware exige.
+app.use(
+  '/api/importsheet/billing',
+  makePlatformBilling(IMPORTSHEET_APP_CODE_ID),
+)
+app.use('/api/clicksign/billing', makePlatformBilling(CLICKSIGN_APP_CODE_ID))
 
 // Rotas por aplicação (com auth)
 app.use('/api/thinkzap', authMiddleware, thinkerszapRoutes)
