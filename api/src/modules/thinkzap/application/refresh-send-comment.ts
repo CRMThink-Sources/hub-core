@@ -263,7 +263,13 @@ export async function refreshSendComment(
   // Só o template leva o ID; falha na leitura não impede o comentário.
   const templateId =
     kindOf(first) === 'template'
-      ? await deps.templateId(first).catch(() => '')
+      ? await deps.templateId(first).catch((err: unknown) => {
+          apiLogger.warn(
+            { app: 'thinkzap', noticeId, err },
+            'Comentário de template sem Template ID: falha ao consultar o catálogo',
+          )
+          return ''
+        })
       : ''
 
   const author: Pick<

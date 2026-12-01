@@ -22,6 +22,7 @@ import {
 import { makeInstallationLocaleRepository } from '@/modules/thinkzap/main/make-installation-locale'
 import { makeTimelineNotifier } from '@/modules/thinkzap/main/make-timeline-notifier'
 import { enqueueSendNotice } from '@/queue/thinkzap-send-notices.queue'
+import { apiLogger } from '@/shared/infra/logger'
 import { PrismaDomainRepository } from '@/shared/infra/persistence/repositories/prisma-domain.repository'
 import { makeBitrixClientByDomainAndAppCoode } from '@/shared/main/make-bitrix-client'
 
@@ -114,20 +115,43 @@ async function lineTemplateId(row: WidgetOutboxRecord): Promise<string> {
   const instance = await new PrismaInstanceRepository().getInstance(
     row.instanceId,
   )
-  if (!instance?.wabaId) return ''
+  if (!instance?.wabaId) {
+    apiLogger.warn(
+      { app: 'thinkzap', instanceId: row.instanceId },
+      'Comentário de template sem Template ID: a instância não tem WABA gravada',
+    )
+    return ''
+  }
 
   const { data } = await new HubMessageClient({
     baseUrl: env.hubMessage.baseUrl,
     token: env.hubMessage.secretKey,
   }).listTemplates(instance.wabaId)
 
-  return (
-    data.find(
-      template =>
-        template.name === row.templateName &&
-        template.language === row.templateLanguage,
-    )?.id ?? ''
+  const match = data.find(
+    template =>
+      template.name === row.templateName &&
+      template.language === row.templateLanguage,
   )
+  if (!match) {
+    // Nome ou idioma divergente do catálogo é o motivo mais provável: o log traz o
+    // que o catálogo tem sob esse nome para o diagnóstico.
+    apiLogger.warn(
+      {
+        app: 'thinkzap',
+        wabaId: instance.wabaId,
+        templateName: row.templateName,
+        templateLanguage: row.templateLanguage,
+        sameName: data
+          .filter(template => template.name === row.templateName)
+          .map(template => template.language),
+        catalogSize: data.length,
+      },
+      'Comentário de template sem Template ID: template não encontrado no catálogo da WABA',
+    )
+  }
+
+  return match?.id ?? ''
 }
 
 export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
