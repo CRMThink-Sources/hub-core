@@ -2,6 +2,7 @@ import type { NavLink } from '../../types/types'
 
 export const IMPORTSHEET_ASIDE_CONFIG = {
   logo: '/images/importsheet/logo.png',
+  logoSize: 'lg' as const,
   brandIcon:
     'https://www.crmthink.com.br/wp-content/uploads/2020/06/favicon.png',
   brandName: 'CRMThink',
@@ -9,30 +10,22 @@ export const IMPORTSHEET_ASIDE_CONFIG = {
     {
       href: '/importsheet/importacoes',
       label: 'importacoes',
-      iconName: 'upload',
-      // icon: '/images/importsheet/connection.png',
     },
     {
       href: '/importsheet/configuracoes',
       label: 'configuracoes',
-      iconName: 'settings',
-      // icon: '/images/importsheet/config.png',
-    },
-    {
-      href: '/importsheet/logs',
-      label: 'logs',
-      iconName: 'logs',
-      // icon: '/images/importsheet/logs.png',
-    },
-    {
-      href: '/importsheet/ajuda',
-      label: 'ajuda',
-      iconName: 'help',
-      // icon: '/images/importsheet/ajuda.png',
     },
     {
       href: '/importsheet/pagamentos',
       label: 'pagamentos',
+    },
+    {
+      href: '/importsheet/logs',
+      label: 'logs',
+    },
+    {
+      href: '/importsheet/ajuda',
+      label: 'ajuda',
     },
   ] satisfies NavLink[],
   linksNamespace: 'importsheet/aside',

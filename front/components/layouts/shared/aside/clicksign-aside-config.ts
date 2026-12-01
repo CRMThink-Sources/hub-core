@@ -2,6 +2,7 @@ import type { NavLink } from '../../types/types'
 
 export const CLICKSIGN_ASIDE_CONFIG = {
   logo: '/images/clicksign/logo.png',
+  logoSize: 'lg' as const,
   brandIcon:
     'https://www.crmthink.com.br/wp-content/uploads/2020/06/favicon.png',
   brandName: 'CRMThink',
@@ -9,12 +10,10 @@ export const CLICKSIGN_ASIDE_CONFIG = {
     {
       href: '/clicksign/configuracoes',
       label: 'configuracoes',
-      iconName: 'settings',
     },
     {
       href: '/clicksign/assinatura',
       label: 'assinatura',
-      iconName: 'signature',
     },
     {
       href: '/clicksign/pagamentos',
@@ -23,12 +22,10 @@ export const CLICKSIGN_ASIDE_CONFIG = {
     {
       href: '/clicksign/logs',
       label: 'logs',
-      iconName: 'logs',
     },
     {
       href: '/clicksign/ajuda',
       label: 'ajuda',
-      iconName: 'help',
     },
   ] satisfies NavLink[],
   linksNamespace: 'clicksign/aside',

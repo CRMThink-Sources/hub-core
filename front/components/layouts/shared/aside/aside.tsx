@@ -32,6 +32,7 @@ const SECTION_LABEL =
  */
 export const Aside = ({
   logo,
+  logoSize = 'default',
   homeHref,
   brandIcon,
   brandName,
@@ -67,7 +68,15 @@ export const Aside = ({
   } as CSSProperties
 
   const logoImage = (
-    <img src={logo} alt="Logo" className="h-9 w-auto max-w-full" />
+    <img
+      src={logo}
+      alt="Logo"
+      className={
+        logoSize === 'lg'
+          ? 'mx-auto h-auto w-full max-w-full'
+          : 'h-9 w-auto max-w-full'
+      }
+    />
   )
 
   return (
