@@ -323,6 +323,7 @@ vi.mock('@/modules/thinkzap/main/make-outbound-media-storage', () => ({
 
 import axios from 'axios'
 import { env } from '@/config/env'
+import { openChannelNotices } from '@/modules/thinkzap/domain/notices/open-channel-notices'
 import { processBitrixReceivedMessage } from './bitrix-received-message.processor'
 import { HubMessageApiError } from '@/modules/thinkzap/infra/clients/hubmessage.client'
 import { IBX24MessageEvent } from '@/modules/thinkzap/domain/interfaces/bitrix-events.interface'
@@ -455,6 +456,64 @@ describe('processBitrixReceivedMessage DB persistence', () => {
 
     expect(sendMessageZApiMock).not.toHaveBeenCalled()
     expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it('avisa o operador no chat quando a linha está sem assinatura ativa', async () => {
+    resolveLineMock.mockResolvedValue({
+      ...ACTIVE_LINE,
+      entitlement: 'inactive',
+    })
+    callMethodMock.mockClear()
+    callMethodMock.mockResolvedValue({ result: 555 })
+
+    await expect(
+      processBitrixReceivedMessage(makeEvent(), {
+        appendJobLog: vi.fn().mockResolvedValue(undefined),
+        isLastAttempt: true,
+      }),
+    ).rejects.toMatchObject({ errorCode: 'thinkzap.line.blocked' })
+
+    expect(callMethodMock).toHaveBeenCalledWith('imbot.message.add', {
+      BOT_ID: 1958,
+      DIALOG_ID: 'chat100',
+      MESSAGE: openChannelNotices('pt').lineBlocked,
+      SYSTEM: 'Y',
+    })
+    expect(sendMessageZApiMock).not.toHaveBeenCalled()
+  })
+
+  it('não avisa o operador nas tentativas anteriores à última', async () => {
+    resolveLineMock.mockResolvedValue({
+      ...ACTIVE_LINE,
+      entitlement: 'inactive',
+    })
+    callMethodMock.mockClear()
+    callMethodMock.mockResolvedValue({ result: 555 })
+
+    await expect(
+      processBitrixReceivedMessage(makeEvent(), {
+        appendJobLog: vi.fn().mockResolvedValue(undefined),
+        isLastAttempt: false,
+      }),
+    ).rejects.toMatchObject({ errorCode: 'thinkzap.line.blocked' })
+
+    expect(callMethodMock).not.toHaveBeenCalled()
+  })
+
+  it('falha ao avisar o operador não troca o erro de linha bloqueada', async () => {
+    resolveLineMock.mockResolvedValue({
+      ...ACTIVE_LINE,
+      entitlement: 'trial-expired',
+    })
+    callMethodMock.mockReset()
+    callMethodMock.mockRejectedValue(new Error('CANCELED'))
+
+    await expect(
+      processBitrixReceivedMessage(makeEvent(), {
+        appendJobLog: vi.fn().mockResolvedValue(undefined),
+        isLastAttempt: true,
+      }),
+    ).rejects.toMatchObject({ errorCode: 'thinkzap.line.blocked' })
   })
 
   it('recusa o envio quando a assinatura está cancelada', async () => {

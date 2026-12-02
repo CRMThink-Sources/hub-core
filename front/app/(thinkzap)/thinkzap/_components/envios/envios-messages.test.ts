@@ -57,9 +57,6 @@ describe('mensagens da aba Envios', () => {
     expect(pt.notices.retention).toBe(
       'O histórico dos envios é guardado por {{retentionDays}} dias.',
     )
-    expect(pt.notices.zapi).toBe(
-      'Linhas Z-API informam só "Enviado" (sem confirmação de entrega).',
-    )
     expect(pt.states.emptyTitle).toBe('Nenhum envio no período')
     expect(pt.detail.notFound).toBe('Envio não encontrado')
     expect(pt.unconfirmedWarning).toBe(

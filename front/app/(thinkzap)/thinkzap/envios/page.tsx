@@ -193,7 +193,6 @@ function EnviosContent() {
           <InfoIcon className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>{t('notices.retention', { retentionDays })}</span>
         </p>
-        <p className="pl-5">{t('notices.zapi')}</p>
       </aside>
 
       <SendFilterBar

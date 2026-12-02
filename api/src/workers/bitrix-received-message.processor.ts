@@ -38,6 +38,7 @@ import {
 } from '@/modules/thinkzap/application/ensure-bitrix-bot-id'
 import { notifyOperatorWindowClosed } from '@/modules/thinkzap/application/notify-operator-window-closed'
 import { notifyOperatorDailyLimitReached } from '@/modules/thinkzap/application/notify-operator-daily-limit-reached'
+import { notifyOperatorLineBlocked } from '@/modules/thinkzap/application/notify-operator-line-blocked'
 import {
   dailyLimitPolicyOf,
   isDailyLimitReachedError,
@@ -451,6 +452,11 @@ export async function processBitrixReceivedMessage(
           makeGetAplicationContext(),
         )
 
+  const bitrixClient = new BitrixClient({
+    bitrixCredential: context.app.credential,
+    domain: context.name,
+  })
+
   // Lança em vez de descartar: há um operador esperando, a falha precisa aparecer.
   if (!line || line.entitlement !== 'active') {
     logThinkzapError(
@@ -469,6 +475,46 @@ export async function processBitrixReceivedMessage(
         `entitlement=${line?.entitlement ?? 'unresolved'}. É assinatura, não falha técnica — ` +
         'retentativa cai no mesmo lugar.',
     )
+
+    /**
+     * Sem o aviso o operador vê a mensagem sem confirmação e não sabe que a causa é a
+     * assinatura. O desfecho vai para a aba Logs. Falha aqui não pode trocar o erro
+     * abaixo, que é o que encerra o job.
+     *
+     * Só na **última** tentativa: a fila reexecuta o job (`attempts: 3`) mesmo com o
+     * erro marcado como não retentável, e a cada passada o operador recebia o mesmo
+     * aviso — três vezes no chat. As anteriores cairiam no mesmo lugar.
+     */
+    if (!isLastAttempt) {
+      await appendJobLog(
+        'Aviso ao operador adiado: sai na última tentativa, para não repetir no chat.',
+      )
+    } else {
+      try {
+        const noticeBotId = await ensureBitrixBotId(
+          bitrixClient,
+          redisConnection,
+          context.name,
+          env.appCodes.thinkzap,
+        )
+        const notice = await notifyOperatorLineBlocked(
+          bitrixClient,
+          noticeBotId,
+          message.im.chat_id,
+          await installationLocales.byAppId(context.app.id),
+        )
+        await appendJobLog(
+          notice.posted
+            ? `Operador avisado no chat (mensagem de sistema via ${notice.method}, id=${notice.bitrixMessageId}).`
+            : `Aviso ao operador NÃO postado — o Bitrix recusou todas as tentativas: ${notice.reason}`,
+        )
+      } catch (err) {
+        await appendJobLog(
+          `Aviso ao operador NÃO postado: ${(err as Error).message}`,
+        )
+      }
+    }
+
     throw thinkzapError('thinkzap.line.blocked')
   }
 
@@ -477,11 +523,6 @@ export async function processBitrixReceivedMessage(
     provider,
     lineKey: context.instance.instanceId,
     settings: line.settings,
-  })
-
-  const bitrixClient = new BitrixClient({
-    bitrixCredential: context.app.credential,
-    domain: context.name,
   })
 
   // Cópia que o espelhamento postou como operador: já está no WhatsApp (saiu do aparelho).

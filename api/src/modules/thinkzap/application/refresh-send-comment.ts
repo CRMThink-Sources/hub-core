@@ -1,5 +1,6 @@
 import { SendNoticeDeferredError } from '@/modules/thinkzap/domain/errors/send-notice-deferred.error'
 import type { NoticeLocale } from '@/modules/thinkzap/domain/notices/notice-locale'
+import { renderSendActivityLayout } from '@/modules/thinkzap/domain/notices/send-activity'
 import {
   renderSendComment,
   type SendCommentInput,
@@ -22,6 +23,11 @@ import type {
   PrismaWidgetOutboxRepository,
   WidgetOutboxRecord,
 } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
+import { entityTypeIdFromWidgetEntity } from '@/modules/thinkzap/domain/template-variable-mapping'
+import {
+  ActivityRejectedError,
+  type ConfigurableActivityPublisher,
+} from '@/shared/data/contracts/send-activity'
 import type {
   PublishedComment,
   SendNotificationInput,
@@ -50,6 +56,13 @@ export type RefreshSendCommentDeps = {
   publisher: (
     notice: SendNoticeRecord,
   ) => Promise<TimelineCommentPublisher | null>
+  /**
+   * A atividade configurável é o formato novo do aviso. `null` = não há como publicá-la
+   * e o aviso sai como comentário, o formato antigo.
+   */
+  activities: (
+    notice: SendNoticeRecord,
+  ) => Promise<ConfigurableActivityPublisher | null>
   locale: (notice: SendNoticeRecord) => Promise<NoticeLocale>
   /** Telefone da linha, para o "De:". Vazio quando não se sabe. */
   fromPhone: (row: WidgetOutboxRecord) => Promise<string>
@@ -196,16 +209,16 @@ async function resolveFromPhone(
   return phone
 }
 
-function render(
+function buildInput(
   rows: WidgetOutboxRecord[],
   locale: NoticeLocale,
   fromPhone: string,
   templateId: string,
-): string {
+): SendCommentInput {
   const first = rows.find(row => row.partIndex === 0) ?? rows[0]!
   const kind = kindOf(first)
 
-  return renderSendComment({
+  return {
     locale,
     kind,
     automation: isAutomationOrigin(first.origin),
@@ -221,7 +234,25 @@ function render(
     recipients: summarizeRecipients(rows.map(toSendPart)),
     files: filesOf(rows, first),
     describeFailure: describeSendFailure(locale),
-  })
+  }
+}
+
+/**
+ * O `commentId` de um aviso guarda a atividade com este prefixo; sem ele, é o
+ * comentário de timeline dos avisos anteriores, que continuam sendo editados como
+ * comentário até terminarem.
+ */
+const ACTIVITY_PREFIX = 'activity:'
+
+const isActivityId = (commentId: string) =>
+  commentId.startsWith(ACTIVITY_PREFIX)
+const activityIdOf = (commentId: string) =>
+  commentId.slice(ACTIVITY_PREFIX.length)
+
+/** Quem executou a ação: o Bitrix pede o id numérico, e id inválido é ignorado. */
+function responsibleOf(notice: SendNoticeRecord): number | undefined {
+  const id = Number(notice.operatorBitrixUserId)
+  return Number.isInteger(id) && id > 0 ? id : undefined
 }
 
 /**
@@ -287,12 +318,39 @@ export async function refreshSendComment(
   // cima um status mais velho do que o que a fila já tem. E antes da reivindicação,
   // que é única: uma falha aqui não pode gastá-la sem chegar ao Bitrix.
   const latest = await deps.outbox.findBySendNotice(noticeId)
-  const message = render(
+  const input = buildInput(
     latest.length > 0 ? latest : rows,
     locale,
     fromPhone,
     templateId,
   )
+  const message = renderSendComment(input)
+
+  if (commentId && isActivityId(commentId)) {
+    const activities = await deps.activities(notice)
+    if (!activities) {
+      apiLogger.warn(
+        { app: 'thinkzap', noticeId, commentId },
+        'Aviso de envio sem cliente Bitrix para a atividade: não foi atualizada',
+      )
+      return
+    }
+
+    const updated = await activities
+      .update({
+        activityId: activityIdOf(commentId),
+        responsibleId: responsibleOf(notice),
+        layout: renderSendActivityLayout(input),
+      })
+      .catch((error: unknown) => deferIfRefused(error, noticeId, deps))
+    if (!updated) {
+      apiLogger.warn(
+        { app: 'thinkzap', noticeId, commentId },
+        'Atividade do aviso de envio não existe mais no Bitrix; não será recriada',
+      )
+    }
+    return
+  }
 
   if (commentId) {
     const updated = await publisher
@@ -333,7 +391,14 @@ export async function refreshSendComment(
 
   let published: PublishedComment | null
   try {
-    published = await publisher.publish({ ...target, ...author, message })
+    published = await publishNew({
+      notice,
+      input,
+      message,
+      commentPublisher: publisher,
+      comment: { ...target, ...author },
+      deps,
+    })
   } catch (error) {
     // Só a recusa sem gravação devolve a reivindicação; outro erro a mantém, porque
     // não se sabe se o comentário saiu.
@@ -345,12 +410,64 @@ export async function refreshSendComment(
   if (!published) {
     apiLogger.warn(
       { app: 'thinkzap', noticeId },
-      'Comentário do aviso de envio não publicado; não será repetido para não duplicar',
+      'Aviso de envio não publicado; não será repetido para não duplicar',
     )
     return
   }
 
   await saveCommentWithRetry(noticeId, published, deps)
+}
+
+/**
+ * Primeira publicação: a atividade, e o comentário quando ela não é possível. O
+ * comentário só entra quando o Bitrix **recusou** a atividade (`ActivityRejectedError`,
+ * nada foi gravado) ou quando o registro não é de um tipo que a atividade aceita;
+ * falha ambígua devolve `null`, como no comentário, para não duplicar.
+ */
+async function publishNew(params: {
+  notice: SendNoticeRecord
+  input: SendCommentInput
+  message: string
+  commentPublisher: TimelineCommentPublisher
+  comment: Pick<
+    SendNotificationInput,
+    'contextId' | 'entity' | 'authorBitrixUserId' | 'senderLine'
+  >
+  deps: RefreshSendCommentDeps
+}): Promise<PublishedComment | null> {
+  const { notice, input, message, commentPublisher, comment, deps } = params
+
+  const ownerTypeId = entityTypeIdFromWidgetEntity(notice.entity)
+  const ownerId = Number(notice.entityId)
+  const activities =
+    ownerTypeId !== null && Number.isInteger(ownerId) && ownerId > 0
+      ? await deps.activities(notice)
+      : null
+
+  if (activities && ownerTypeId !== null) {
+    try {
+      const activity = await activities.publish({
+        ownerTypeId,
+        ownerId,
+        responsibleId: responsibleOf(notice),
+        layout: renderSendActivityLayout(input),
+      })
+      return activity
+        ? {
+            commentId: `${ACTIVITY_PREFIX}${activity.activityId}`,
+            asAuthor: false,
+          }
+        : null
+    } catch (error) {
+      if (!(error instanceof ActivityRejectedError)) throw error
+      apiLogger.warn(
+        { app: 'thinkzap', noticeId: notice.id, err: error },
+        'Bitrix recusou a atividade do aviso de envio: publicando como comentário',
+      )
+    }
+  }
+
+  return commentPublisher.publish({ ...comment, message })
 }
 
 const SAVE_COMMENT_ATTEMPTS = 3

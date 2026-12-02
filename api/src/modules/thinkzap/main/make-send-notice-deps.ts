@@ -9,6 +9,7 @@ import {
 import { publishSendState } from '@/modules/thinkzap/application/publish-send-state'
 import type { RefreshSendCommentDeps } from '@/modules/thinkzap/application/refresh-send-comment'
 import { hubMessageConnectorLabel } from '@/modules/thinkzap/domain/hubmessage-connector-label'
+import { THINKZAP_ACTIVITY_BRAND } from '@/modules/thinkzap/infra/bitrix/thinkzap-timeline-brand'
 import { HubMessageClient } from '@/modules/thinkzap/infra/clients/hubmessage.client'
 import { ZApiClient } from '@/modules/thinkzap/infra/clients/z-api.client'
 import { HubMessageConnectorProvider } from '@/modules/thinkzap/infra/providers/hubmessage-connector-provider'
@@ -24,6 +25,7 @@ import {
 import { makeInstallationLocaleRepository } from '@/modules/thinkzap/main/make-installation-locale'
 import { makeTimelineNotifier } from '@/modules/thinkzap/main/make-timeline-notifier'
 import { enqueueSendNotice } from '@/queue/thinkzap-send-notices.queue'
+import { BitrixConfigurableActivityService } from '@/shared/application/bitrix-configurable-activity.service'
 import { apiLogger } from '@/shared/infra/logger'
 import { PrismaDomainRepository } from '@/shared/infra/persistence/repositories/prisma-domain.repository'
 import { makeBitrixClientByDomainAndAppCoode } from '@/shared/main/make-bitrix-client'
@@ -166,6 +168,17 @@ export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
       const client = await bitrixOf(notice)
       return client
         ? makeTimelineNotifier(client.bitrix, client.domainName)
+        : null
+    },
+    // O aviso novo é a atividade configurável, com o executor como responsável.
+    activities: async notice => {
+      const client = await bitrixOf(notice)
+      return client
+        ? new BitrixConfigurableActivityService(
+            client.bitrix,
+            client.domainName,
+            THINKZAP_ACTIVITY_BRAND,
+          )
         : null
     },
     locale: localeOf,

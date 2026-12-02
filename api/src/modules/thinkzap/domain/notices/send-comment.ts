@@ -232,6 +232,28 @@ function commentTitle({
   return COPY[locale].neutralTitle
 }
 
+/**
+ * Peças do comentário que a atividade configurável reaproveita (`send-activity.ts`):
+ * o título, o texto de estado e os totais são os mesmos nos dois formatos, e só a
+ * forma de escrever muda.
+ */
+export {
+  commentTitle,
+  DETAILED_RECIPIENTS_LIMIT,
+  isSentGroup,
+  stateText,
+  stateTotals,
+}
+
+/** Rótulos de status e a orientação de envio sem confirmação, no idioma pedido. */
+export function sendStatusCopy(locale: NoticeLocale): {
+  status: string
+  unknownAction: string
+} {
+  const { status, unknownAction } = COPY[locale]
+  return { status, unknownAction }
+}
+
 export function renderSendComment(input: SendCommentInput): string {
   const labels = timelineLabels(input.locale)
   const [first] = input.recipients
