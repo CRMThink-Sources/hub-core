@@ -3,8 +3,7 @@
   "description": "Messages sent from the CRM widget and by automation robots, with the status of each recipient.",
   "refresh": "Refresh",
   "notices": {
-    "retention": "Send history is kept for {{retentionDays}} days.",
-    "zapi": "Z-API lines only report \"Sent\" (no delivery confirmation)."
+    "retention": "Send history is kept for {{retentionDays}} days."
   },
   "filters": {
     "ariaLabel": "Send filters",

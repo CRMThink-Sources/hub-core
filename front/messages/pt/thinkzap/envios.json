@@ -3,8 +3,7 @@
   "description": "Mensagens enviadas pelo widget do CRM e pelos robôs, com o status de cada destinatário.",
   "refresh": "Atualizar",
   "notices": {
-    "retention": "O histórico dos envios é guardado por {{retentionDays}} dias.",
-    "zapi": "Linhas Z-API informam só \"Enviado\" (sem confirmação de entrega)."
+    "retention": "O histórico dos envios é guardado por {{retentionDays}} dias."
   },
   "filters": {
     "ariaLabel": "Filtros dos envios",
