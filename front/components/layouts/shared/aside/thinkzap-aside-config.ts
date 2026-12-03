@@ -79,8 +79,8 @@ export const THINKZAP_ASIDE_CONFIG = {
     {
       href: '/thinkzap/ajuda',
       label: 'ajuda',
+      support: true,
       iconName: 'help',
-      group: 'recursos',
       // icon: '/images/thinkzap/manual.png',
     },
   ] satisfies NavLink[],

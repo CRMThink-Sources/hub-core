@@ -62,9 +62,19 @@ describe('menu do ThinkZap', () => {
   })
 
   it('só o Início fica no topo; os demais têm seção', () => {
-    const topLevel = links.filter(item => !item.group).map(item => item.href)
+    const topLevel = links
+      .filter(item => !item.group && !('support' in item && item.support))
+      .map(item => item.href)
 
     expect(topLevel).toEqual(['/thinkzap'])
+  })
+
+  it('Ajuda fica na seção Suporte', () => {
+    const support = links
+      .filter(item => 'support' in item && item.support)
+      .map(item => item.href)
+
+    expect(support).toEqual(['/thinkzap/ajuda'])
   })
 
   it('sem permissão alguma, uma seção inteira some junto com o rótulo', () => {

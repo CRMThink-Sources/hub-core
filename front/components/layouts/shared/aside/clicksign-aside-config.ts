@@ -26,6 +26,7 @@ export const CLICKSIGN_ASIDE_CONFIG = {
     {
       href: '/clicksign/ajuda',
       label: 'ajuda',
+      support: true,
     },
   ] satisfies NavLink[],
   linksNamespace: 'clicksign/aside',
