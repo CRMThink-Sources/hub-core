@@ -1,0 +1,12 @@
+{
+  "badge": "Premium",
+  "verPlanos": "Ver planes",
+  "importacaoUsaPremium": "Esta importación usa un recurso del plan Premium. Suscríbase al Premium o deje solo los recursos gratuitos para guardar.",
+  "agendamento": "La programación automática es del plan Premium. En el plan gratuito la importación se ejecuta cuando usted hace clic en ejecutar.",
+  "destino": "SPA, Tareas y Livefeed son destinos del plan Premium.",
+  "vinculados": "Crear contacto y empresa vinculados es del plan Premium.",
+  "limite": "El plan gratuito permite hasta {{limite}} importaciones. Elimine una que ya no use o suscríbase al Premium para crear sin límite.",
+  "reprocessar": "Reprocesar filas con error es del plan Premium.",
+  "notificacoes": "Las notificaciones de error son del plan Premium. Sin suscripción solo es posible quitar usuarios de la lista.",
+  "agendadaSemPremium": "La programación automática es del plan Premium: esta importación no se ejecuta sin suscripción. Edítela a manual o suscríbase al Premium."
+}

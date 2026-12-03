@@ -9,9 +9,14 @@ import { envConfig } from '@/shared/infra/env-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { GoogleConnection, BitrixUser } from '../types'
+import { useImportsheetPremium } from '../premium/use-importsheet-premium'
+import { PremiumBadge, PremiumBanner } from '../premium/premium-ui'
 
 export default function ConfiguracoesLayout() {
   const { t } = useTranslation('importsheet/configuracoes/page')
+  const { t: tPremium } = useTranslation('importsheet/premium')
+  // Notificação de erro é Premium: sem assinatura só dá para tirar usuários.
+  const { locked } = useImportsheetPremium()
   const { session, isFetching, refreshSession } = useSession()
   const refreshSessionRef = useRef(refreshSession)
   useEffect(() => {
@@ -66,7 +71,11 @@ export default function ConfiguracoesLayout() {
   function toggleNotify(id: number) {
     setJustSaved(false)
     setNotifyIds(prev =>
-      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id],
+      prev.includes(id)
+        ? prev.filter(x => x !== id)
+        : locked
+          ? prev
+          : [...prev, id],
     )
   }
 
@@ -270,6 +279,7 @@ export default function ConfiguracoesLayout() {
               <h3 className="text-base font-semibold tracking-tight text-foreground">
                 {t('notificacoesErro')}
               </h3>
+              <PremiumBadge />
               {!loadingNotify && notifyIds.length > 0 && (
                 <span className="inline-flex h-5 items-center rounded-full bg-primary/10 px-2 text-xs font-medium text-primary">
                   {t('contagemSelecionados', { count: notifyIds.length })}
@@ -281,6 +291,12 @@ export default function ConfiguracoesLayout() {
             </p>
           </div>
         </div>
+
+        {locked && (
+          <div className="border-b border-border px-6 py-4">
+            <PremiumBanner message={tPremium('notificacoes')} />
+          </div>
+        )}
 
         {loadingNotify ? (
           <p className="p-6 text-sm text-muted-foreground">{t('carregando')}</p>
@@ -367,7 +383,8 @@ export default function ConfiguracoesLayout() {
                         type="button"
                         onClick={() => toggleNotify(u.id)}
                         aria-pressed={checked}
-                        className={`flex w-full cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 text-left text-sm transition-colors last:border-b-0 ${
+                        disabled={locked && !checked}
+                        className={`flex w-full cursor-pointer items-center disabled:cursor-not-allowed disabled:opacity-50 gap-3 border-b border-border px-3 py-2.5 text-left text-sm transition-colors last:border-b-0 ${
                           checked
                             ? 'bg-primary/5 hover:bg-primary/10'
                             : 'hover:bg-muted/50'
@@ -427,7 +444,11 @@ export default function ConfiguracoesLayout() {
               </span>
               <Button
                 onClick={() => void handleSaveNotify()}
-                disabled={savingNotify || !notifyDirty}
+                disabled={
+                  savingNotify ||
+                  !notifyDirty ||
+                  (locked && notifyIds.length > 0)
+                }
               >
                 {savingNotify ? t('salvando') : t('salvar')}
               </Button>

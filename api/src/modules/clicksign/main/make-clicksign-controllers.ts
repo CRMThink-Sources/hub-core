@@ -1,10 +1,6 @@
 import { Request } from 'express'
 import { Controller } from '@/shared/presentation/controller'
-import { getPlatformSubscriptionReader } from '@/shared/platform/make-platform-billing'
-import {
-  premiumAllowed,
-  type PremiumAccess,
-} from '../application/premium-features'
+import { platformPremiumAccess as premiumAccess } from '@/shared/platform/make-platform-billing'
 import { makeBitrixClient } from '@/shared/main/make-bitrix-client'
 import { BitrixUserService } from '@/shared/application/bitrix-user.service'
 import { PrismaInstalledAppRepository } from '@/shared/infra/persistence/repositories/prisma-installed-app.repository'
@@ -39,11 +35,6 @@ export const makeListUsersController = async (
   req: Request,
 ): Promise<Controller> =>
   new ListUsersController(new BitrixUserService(await makeBitrixClient(req)))
-
-const premiumAccess: PremiumAccess = async app =>
-  premiumAllowed(
-    await getPlatformSubscriptionReader().isInstalledAppSubscriber(app),
-  )
 
 const freeDocumentQuota = new FreeDocumentQuota(
   new PrismaClickSignDocumentRepository(),

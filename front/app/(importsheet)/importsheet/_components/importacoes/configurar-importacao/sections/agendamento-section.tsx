@@ -11,6 +11,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import type { ScheduleType } from '../../../types'
 import { SCHEDULE_OPTIONS, WEEKDAYS } from '../constants'
+import { PremiumBadge } from '../../../premium/premium-ui'
 
 type Props = {
   scheduleManual: boolean
@@ -21,6 +22,7 @@ type Props = {
   setEveryHours: (value: number) => void
   weekdays: number[]
   toggleWeekday: (day: number) => void
+  locked?: boolean
 }
 
 export function AgendamentoSection({
@@ -32,19 +34,23 @@ export function AgendamentoSection({
   setEveryHours,
   weekdays,
   toggleWeekday,
+  locked = false,
 }: Props) {
   const { t } = useTranslation('importsheet/configurar-importacao')
+  const { t: tPremium } = useTranslation('importsheet/premium')
+  const autoDisabled = scheduleManual || locked
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
-      <span className="text-sm font-medium text-foreground">
+      <span className="flex items-center gap-2 text-sm font-medium text-foreground">
         {t('agendamento.titulo')}
+        <PremiumBadge />
       </span>
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">
           <Label>{t('agendamento.frequencia')}</Label>
           <Select
             value={scheduleType}
-            disabled={scheduleManual}
+            disabled={autoDisabled}
             onValueChange={(v: string | null) =>
               setScheduleType((v ?? 'hours') as ScheduleType)
             }
@@ -78,7 +84,7 @@ export function AgendamentoSection({
               type="number"
               min={1}
               max={23}
-              disabled={scheduleManual}
+              disabled={autoDisabled}
               value={everyHours}
               onChange={e =>
                 setEveryHours(
@@ -92,7 +98,7 @@ export function AgendamentoSection({
             <Label>{t('agendamento.diasSemana')}</Label>
             <div
               className={`flex flex-wrap gap-1.5 ${
-                scheduleManual ? 'pointer-events-none opacity-50' : ''
+                autoDisabled ? 'pointer-events-none opacity-50' : ''
               }`}
             >
               {WEEKDAYS.map(d => {
@@ -101,7 +107,7 @@ export function AgendamentoSection({
                   <button
                     key={d.value}
                     type="button"
-                    disabled={scheduleManual}
+                    disabled={autoDisabled}
                     onClick={() => toggleWeekday(d.value)}
                     className={`h-9 w-11 cursor-pointer rounded-md border text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                       on
@@ -119,15 +125,26 @@ export function AgendamentoSection({
       </div>
 
       <label className="flex w-fit cursor-pointer items-center gap-2">
-        <Switch checked={scheduleManual} onCheckedChange={setScheduleManual} />
+        <Switch
+          checked={scheduleManual}
+          onCheckedChange={setScheduleManual}
+          // Sem Premium dá para passar para manual, não para voltar ao automático.
+          disabled={locked && scheduleManual}
+        />
         <span className="text-sm text-foreground">
           {t('agendamento.manual')}
         </span>
       </label>
-      {scheduleManual && (
+      {locked ? (
         <p className="text-xs text-muted-foreground">
-          {t('agendamento.manualDica')}
+          {tPremium('agendamento')}
         </p>
+      ) : (
+        scheduleManual && (
+          <p className="text-xs text-muted-foreground">
+            {t('agendamento.manualDica')}
+          </p>
+        )
       )}
     </div>
   )

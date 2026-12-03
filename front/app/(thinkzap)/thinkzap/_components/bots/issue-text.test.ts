@@ -21,6 +21,7 @@ const CODIGOS: FlowIssueCode[] = [
   'condition-var-invalid',
   'node-text-missing',
   'unknown-var',
+  'schedule-path-missing',
 ]
 
 /** O `t` real resolve `problemas.<code>` no namespace do editor. */

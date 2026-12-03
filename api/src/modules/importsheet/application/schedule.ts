@@ -1,4 +1,7 @@
-import type { ImportScheduleMode } from '../domain/entities/import'
+import type {
+  ImportScheduleMode,
+  ImportSheetImport,
+} from '../domain/entities/import'
 
 export type CreateImportSchedule =
   | { mode: 'manual' }
@@ -49,6 +52,19 @@ export function resolveSchedule(
     weekdays: schedule.weekdays,
     nextRunAt: nextWeekdayRun(schedule.weekdays),
   }
+}
+
+export function scheduleOfImport(
+  imp: Pick<ImportSheetImport, 'scheduleMode' | 'everyHours' | 'weekdays'>,
+): CreateImportSchedule {
+  if (imp.scheduleMode === 'HOURS') {
+    return { mode: 'hours', everyHours: imp.everyHours ?? 1 }
+  }
+  // DAYS sem dia marcado (dado antigo) agendaria para agora e venceria em todo tick.
+  if (imp.scheduleMode === 'DAYS' && imp.weekdays?.length) {
+    return { mode: 'days', weekdays: imp.weekdays }
+  }
+  return { mode: 'manual' }
 }
 
 /** Fuso de referência do agendamento (BR, UTC-3). 00:00 BR = 03:00 UTC. */

@@ -18,7 +18,7 @@ import type {
   ScheduleType,
 } from '../../types'
 import { useTranslation } from 'react-i18next'
-import { FEED_FIELDS, UNSET, fieldTypeKey } from './constants'
+import { ENTITIES, FEED_FIELDS, UNSET, fieldTypeKey } from './constants'
 
 type TFn = (key: string, options?: Record<string, unknown>) => string
 
@@ -58,6 +58,8 @@ export function useConfigurarImportacao(
   open: boolean,
   selection: ImportSelection,
   initial?: ImportInitial | null,
+  /** Portal sem Premium: recursos Premium ficam travados. */
+  locked = false,
 ) {
   const { t } = useTranslation('importsheet/configurar-importacao')
   const { spreadsheet, tab } = selection
@@ -189,6 +191,11 @@ export function useConfigurarImportacao(
     setWeekdays([])
   }, [open, initial, spreadsheet.name, tab.sheetId])
 
+  // Sem Premium a importação nova já nasce manual: o agendamento automático é pago.
+  useEffect(() => {
+    if (open && locked && !initial) setScheduleManual(true)
+  }, [open, locked, initial])
+
   // Limpa campos ao trocar entidade-alvo. Ignora a inicialização (ref em branco = primeiro
   // disparo após abertura do modal) para não sobrescrever o prefill de edição.
   useEffect(() => {
@@ -234,9 +241,15 @@ export function useConfigurarImportacao(
     const applyInitial = !!initial && !mappingsSeededRef.current
     setMappings(
       header.columns.map(c => {
-        const saved = applyInitial
+        const found = applyInitial
           ? initial.mappings.find(m => m.columnIndex === c.index)
           : undefined
+        // Importação antiga pode ter campo de contato/empresa com o destino
+        // desligado: escondido na tela, sem como desfazer. Solta na carga.
+        const orphan =
+          (found?.target === 'contact' && !initial?.options.createContact) ||
+          (found?.target === 'company' && !initial?.options.createCompany)
+        const saved = orphan ? undefined : found
         return {
           columnIndex: c.index,
           fieldName: saved?.fieldName ?? null,
@@ -326,6 +339,29 @@ export function useConfigurarImportacao(
     )
   }
 
+  // Desligar o destino sem soltar os campos deixava mapping escondido (a coluna
+  // "Destino" some com um destino só): o worker seguia criando contato/empresa e,
+  // sem Premium, o Salvar travava sem saída na tela.
+  function releaseTarget(target: MappingTarget) {
+    setMappings(prev =>
+      prev.map(m =>
+        m.target === target
+          ? { ...m, target: 'main', fieldName: null, isIdentifier: false }
+          : m,
+      ),
+    )
+  }
+
+  function toggleCreateContact(value: boolean) {
+    setCreateContact(value)
+    if (!value) releaseTarget('contact')
+  }
+
+  function toggleCreateCompany(value: boolean) {
+    setCreateCompany(value)
+    if (!value) releaseTarget('company')
+  }
+
   function toggleIdentifier(columnIndex: number, isIdentifier: boolean) {
     setMappings(prev =>
       prev.map(m =>
@@ -391,7 +427,21 @@ export function useConfigurarImportacao(
     categoryId !== null ||
     (!categoriesLoading && categories.length === 0)
 
+  // Mesma regra da API (premium-features.ts): agendamento, destino Premium ou campo
+  // mapeado para contato/empresa vinculados.
+  const usesPremium =
+    !scheduleManual ||
+    ENTITIES.some(en => en.code === entityCode && en.premium) ||
+    mappings.some(
+      m =>
+        m.fieldName !== null &&
+        m.target !== 'main' &&
+        !excluded.includes(m.columnIndex),
+    )
+  const premiumBlocked = locked && usesPremium
+
   const canSave =
+    !premiumBlocked &&
     title.trim().length > 0 &&
     entityCode !== '' &&
     pipelineSatisfied &&
@@ -499,9 +549,9 @@ export function useConfigurarImportacao(
     setResponsibleMatchBy,
 
     createContact,
-    setCreateContact,
+    setCreateContact: toggleCreateContact,
     createCompany,
-    setCreateCompany,
+    setCreateCompany: toggleCreateCompany,
 
     scheduleManual,
     setScheduleManual,
@@ -532,6 +582,7 @@ export function useConfigurarImportacao(
     restoreColumn,
     setFeedColumn,
 
+    premiumBlocked,
     canSave,
     handleSave,
     isSaving,

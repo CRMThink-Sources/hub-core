@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/select'
 import type { BitrixCategory, BitrixEntity, EntityCode } from '../../../types'
 import { ENTITIES } from '../constants'
+import { PremiumBadge } from '../../../premium/premium-ui'
 
 type Props = {
   entityCode: EntityCode | ''
@@ -22,6 +23,7 @@ type Props = {
   needsSpa: boolean
   spaTypeId: number | null
   spas: BitrixEntity[]
+  locked?: boolean
 }
 
 export function DestinoSection({
@@ -36,6 +38,7 @@ export function DestinoSection({
   needsSpa,
   spaTypeId,
   spas,
+  locked = false,
 }: Props) {
   const { t } = useTranslation('importsheet/configurar-importacao')
   const extraCols = (needsSpa ? 1 : 0) + (needsPipeline ? 1 : 0)
@@ -71,8 +74,15 @@ export function DestinoSection({
           </SelectTrigger>
           <SelectContent>
             {ENTITIES.map(en => (
-              <SelectItem key={en.code} value={en.code}>
-                {t(`entidades.${en.code}`)}
+              <SelectItem
+                key={en.code}
+                value={en.code}
+                disabled={locked && en.premium && en.code !== entityCode}
+              >
+                <span className="flex items-center gap-2">
+                  {t(`entidades.${en.code}`)}
+                  {en.premium && <PremiumBadge />}
+                </span>
               </SelectItem>
             ))}
           </SelectContent>

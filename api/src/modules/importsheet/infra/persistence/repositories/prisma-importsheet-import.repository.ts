@@ -144,6 +144,17 @@ export class PrismaImportSheetImportRepository implements ImportSheetImportRepos
     })
   }
 
+  async postponeRun(id: number, nextRunAt: Date | null): Promise<void> {
+    await prisma.importSheetImport.update({
+      where: { id },
+      data: { nextRunAt },
+    })
+  }
+
+  async count(appId: string): Promise<number> {
+    return prisma.importSheetImport.count({ where: { appId } })
+  }
+
   async delete(id: number, appId: string): Promise<boolean> {
     const deleted = await prisma.importSheetImport.deleteMany({
       where: { id, appId },

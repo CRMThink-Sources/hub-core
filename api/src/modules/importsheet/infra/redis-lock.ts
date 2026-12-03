@@ -25,6 +25,19 @@ export async function releaseLock(key: string, token: string): Promise<void> {
   await redisConnection.eval(RELEASE_SCRIPT, 1, key, token)
 }
 
+// Falha no release não pode trocar o resultado de `fn` (já gravado) por erro: o TTL
+// expira o lock de qualquer jeito.
+async function releaseQuietly(key: string, token: string): Promise<void> {
+  try {
+    await releaseLock(key, token)
+  } catch (error) {
+    apiLogger.warn(
+      { app: 'importsheet', key, err: error },
+      'Falha ao liberar lock: expira pelo TTL',
+    )
+  }
+}
+
 const RENEW_SCRIPT = `
 if redis.call("get", KEYS[1]) == ARGV[1] then
   return redis.call("pexpire", KEYS[1], ARGV[2])
@@ -60,7 +73,7 @@ export async function withRenewingLock<T>(
     return await fn()
   } finally {
     clearInterval(timer)
-    await releaseLock(key, token)
+    await releaseQuietly(key, token)
   }
 }
 
@@ -74,6 +87,6 @@ export async function withLock<T>(
   try {
     return await fn()
   } finally {
-    await releaseLock(key, token)
+    await releaseQuietly(key, token)
   }
 }
