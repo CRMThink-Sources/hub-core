@@ -34,6 +34,10 @@ import { ListBitrixUsersController } from '../presentation/controllers/list-bitr
 import { GetNotifySettingsController } from '../presentation/controllers/get-notify-settings.controller'
 import { UpdateNotifySettingsController } from '../presentation/controllers/update-notify-settings.controller'
 import { BitrixUserService } from '@/shared/application/bitrix-user.service'
+import { env } from '@/config/env'
+import { platformPremiumAccess } from '@/shared/platform/make-platform-billing'
+import { GetPremiumController } from '../presentation/controllers/get-premium.controller'
+import { makePremiumAccessByAppId } from './make-premium-access'
 
 const makeConnectionService = (): GoogleConnectionService =>
   new GoogleConnectionService(
@@ -91,12 +95,23 @@ export const makeUpdateNotifySettingsController = async (
   new UpdateNotifySettingsController(
     new PrismaInstalledAppRepository(),
     await makeBitrixClient(req),
+    platformPremiumAccess,
+  )
+
+export const makeGetPremiumController = (_req: Request): Controller =>
+  new GetPremiumController(
+    new PrismaInstalledAppRepository(),
+    platformPremiumAccess,
+    env.importsheet.freeImportLimit,
   )
 
 export const makeCreateImportController = (_req: Request): Controller =>
   new CreateImportController(
     new PrismaInstalledAppRepository(),
     new CreateImportService(new PrismaImportSheetImportRepository()),
+    platformPremiumAccess,
+    new PrismaImportSheetImportRepository(),
+    env.importsheet.freeImportLimit,
   )
 
 export const makeListImportsController = (_req: Request): Controller =>
@@ -115,6 +130,7 @@ export const makeUpdateImportController = (_req: Request): Controller =>
   new UpdateImportController(
     new PrismaInstalledAppRepository(),
     new UpdateImportService(new PrismaImportSheetImportRepository()),
+    platformPremiumAccess,
   )
 
 export const makeDeleteImportController = (_req: Request): Controller =>
@@ -151,5 +167,7 @@ export const makeReprocessImportController = (_req: Request): Controller =>
       new GoogleSheetsClient(),
       async (appId: string) =>
         (await makeBitrixClientByAppId(appId)) as BitrixClient,
+      makePremiumAccessByAppId(),
     ),
+    platformPremiumAccess,
   )

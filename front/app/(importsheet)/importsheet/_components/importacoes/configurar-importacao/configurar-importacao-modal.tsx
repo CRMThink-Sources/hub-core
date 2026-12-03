@@ -21,6 +21,8 @@ import { ResponsavelSection } from './sections/responsavel-section'
 import { OpcoesCriacaoSection } from './sections/opcoes-criacao-section'
 import { AgendamentoSection } from './sections/agendamento-section'
 import { DeParaSection } from './sections/de-para-section'
+import { useImportsheetPremium } from '../../premium/use-importsheet-premium'
+import { PremiumBanner } from '../../premium/premium-ui'
 
 type Props = {
   open: boolean
@@ -40,7 +42,9 @@ export function ConfigurarImportacaoModal({
   onBack,
 }: Props) {
   const { t } = useTranslation('importsheet/configurar-importacao')
-  const s = useConfigurarImportacao(open, selection, initial)
+  const { t: tPremium } = useTranslation('importsheet/premium')
+  const { locked } = useImportsheetPremium()
+  const s = useConfigurarImportacao(open, selection, initial, locked)
   const { flags } = s
   const { setLoading } = useLoading()
 
@@ -50,8 +54,11 @@ export function ConfigurarImportacaoModal({
       await s.handleSave()
       toast.success(t(s.isEdit ? 'modal.atualizada' : 'modal.criada'))
       onSaved()
-    } catch {
-      toast.error(t('modal.erroSalvar'))
+    } catch (e) {
+      // A API devolve o motivo em pt-br (ex.: limite do plano gratuito).
+      toast.error(
+        e instanceof Error && e.message ? e.message : t('modal.erroSalvar'),
+      )
     } finally {
       setLoading(false)
     }
@@ -96,10 +103,15 @@ export function ConfigurarImportacaoModal({
             needsSpa={flags.needsSpa}
             spaTypeId={s.spaTypeId}
             spas={s.spas}
+            locked={locked}
           />
         </div>
 
         <DialogBody className="flex flex-col gap-5">
+          {s.premiumBlocked && (
+            <PremiumBanner message={tPremium('importacaoUsaPremium')} />
+          )}
+
           <ResponsavelSection
             isFeed={flags.isFeed}
             visibleColumns={s.visibleColumns}
@@ -116,6 +128,7 @@ export function ConfigurarImportacaoModal({
             setCreateContact={s.setCreateContact}
             createCompany={s.createCompany}
             setCreateCompany={s.setCreateCompany}
+            locked={locked}
           />
 
           <AgendamentoSection
@@ -127,6 +140,7 @@ export function ConfigurarImportacaoModal({
             setEveryHours={s.setEveryHours}
             weekdays={s.weekdays}
             toggleWeekday={s.toggleWeekday}
+            locked={locked}
           />
 
           {s.error && (

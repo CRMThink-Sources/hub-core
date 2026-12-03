@@ -1,0 +1,12 @@
+{
+  "badge": "Premium",
+  "verPlanos": "Ver planos",
+  "importacaoUsaPremium": "Esta importação usa recurso do plano Premium. Assine o Premium ou deixe só os recursos grátis para salvar.",
+  "agendamento": "O agendamento automático é do plano Premium. No plano gratuito a importação roda quando você clicar em executar.",
+  "destino": "SPA, Tarefas e Livefeed são destinos do plano Premium.",
+  "vinculados": "Criar contato e empresa vinculados é do plano Premium.",
+  "limite": "O plano gratuito permite até {{limite}} importações. Exclua uma que não usa mais ou assine o Premium para criar sem limite.",
+  "reprocessar": "Reprocessar linhas com erro é do plano Premium.",
+  "notificacoes": "As notificações de erro são do plano Premium. Sem assinatura, só é possível remover os usuários da lista.",
+  "agendadaSemPremium": "Agendamento automático é do plano Premium: esta importação não dispara sem assinatura. Edite para manual ou assine o Premium."
+}

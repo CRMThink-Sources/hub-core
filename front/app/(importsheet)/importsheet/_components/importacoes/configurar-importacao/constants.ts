@@ -32,6 +32,8 @@ export type EntityDef = {
   entityTypeId: number | null
   kind: EntityKind
   hasPipeline?: boolean
+  /** Destino do plano Premium. */
+  premium?: boolean
 }
 
 export const ENTITIES: EntityDef[] = [
@@ -45,9 +47,21 @@ export const ENTITIES: EntityDef[] = [
   },
   { code: 'CONTACT', label: 'Contato', entityTypeId: 3, kind: 'crm' },
   { code: 'COMPANY', label: 'Empresa', entityTypeId: 4, kind: 'crm' },
-  { code: 'SPA', label: 'SPA', entityTypeId: null, kind: 'spa' },
-  { code: 'TASK', label: 'Tarefas', entityTypeId: null, kind: 'task' },
-  { code: 'FEED', label: 'Livefeed', entityTypeId: null, kind: 'feed' },
+  { code: 'SPA', label: 'SPA', entityTypeId: null, kind: 'spa', premium: true },
+  {
+    code: 'TASK',
+    label: 'Tarefas',
+    entityTypeId: null,
+    kind: 'task',
+    premium: true,
+  },
+  {
+    code: 'FEED',
+    label: 'Livefeed',
+    entityTypeId: null,
+    kind: 'feed',
+    premium: true,
+  },
 ]
 
 export const FEED_FIELDS: { code: string; label: string }[] = [

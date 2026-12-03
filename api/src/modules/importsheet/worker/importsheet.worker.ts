@@ -21,6 +21,8 @@ import {
   type ImportRunOutcome,
 } from '../application/run-import.service'
 import { OPERATING_DEFAULT_DELAY_MS } from '../application/bitrix-throttle'
+import { resolveSchedule, scheduleOfImport } from '../application/schedule'
+import { makePremiumAccessByAppId } from '../main/make-premium-access'
 import {
   parseImportError,
   serializeImportError,
@@ -46,12 +48,15 @@ const connectionService = new GoogleConnectionService(
   new PrismaImportSheetAuthTokenRepository(),
 )
 
+const premiumAccess = makePremiumAccessByAppId()
+
 const runImportService = new RunImportService(
   importRepository,
   connectionService,
   new GoogleSheetsClient(),
   async (appId: string) =>
     (await makeBitrixClientByAppId(appId)) as BitrixClient,
+  premiumAccess,
 )
 
 // concurrency 1: o limite de intensidade do Bitrix é por IP, paralelizar só antecipa o 503.
@@ -191,9 +196,37 @@ const schedulerWorker = new Worker(
         'importsheet:tick',
         SCHEDULER_TICK_EVERY_MS - 5000,
         async () => {
-          const due = await importRepository.findDue(new Date())
+          let due: Awaited<ReturnType<typeof importRepository.findDue>> = []
+          try {
+            due = await importRepository.findDue(new Date())
+          } catch (error) {
+            log.error({ err: error }, 'Falha ao buscar importações vencidas')
+          }
           for (const imp of due) {
-            await enqueueImportRun({ importId: imp.id, trigger: 'schedule' })
+            // Uma importação com problema não pode segurar a fila dos outros portais.
+            try {
+              // Agendamento é Premium. Sem assinatura pula este disparo e segue no
+              // calendário: assinou, volta a rodar no próximo horário sem reconfigurar.
+              // Erro na consulta libera (falha nossa não corta o cliente).
+              const allowed = await premiumAccess(imp.appId).catch(() => true)
+              if (!allowed) {
+                await importRepository.postponeRun(
+                  imp.id,
+                  resolveSchedule(scheduleOfImport(imp)).nextRunAt,
+                )
+                log.info(
+                  { importId: imp.id, appId: imp.appId },
+                  'Disparo agendado pulado: portal sem plano Premium',
+                )
+                continue
+              }
+              await enqueueImportRun({ importId: imp.id, trigger: 'schedule' })
+            } catch (error) {
+              log.error(
+                { importId: imp.id, appId: imp.appId, err: error },
+                'Falha ao disparar importação agendada',
+              )
+            }
           }
           if (due.length > 0) {
             log.info(
@@ -206,7 +239,11 @@ const schedulerWorker = new Worker(
             )
           }
 
-          await reclaimStaleRunning()
+          try {
+            await reclaimStaleRunning()
+          } catch (error) {
+            log.error({ err: error }, 'Falha ao retomar importações presas')
+          }
         },
       )
     }),

@@ -15,6 +15,8 @@ import { ImportacoesLista } from './importacoes-lista'
 import { ImportErrorModal } from './import-error-modal'
 import { useImportForEdit } from './use-import-for-edit'
 import { useImportsList } from './use-imports-list'
+import { useImportsheetPremium } from '../premium/use-importsheet-premium'
+import { PremiumBanner } from '../premium/premium-ui'
 import type {
   GoogleConnection,
   ImportListItem,
@@ -40,6 +42,11 @@ function ImportacoesContent() {
 
   const seed = (session?.imports as ImportListItem[] | undefined) ?? []
   const { imports, refetch } = useImportsList(seed)
+
+  const { t: tPremium } = useTranslation('importsheet/premium')
+  const { locked, freeImportLimit } = useImportsheetPremium()
+  const noLimite =
+    locked && freeImportLimit !== null && imports.length >= freeImportLimit
 
   const [modalOpen, setModalOpen] = useState(false)
   const [selection, setSelection] = useState<ImportSelection | null>(null)
@@ -97,7 +104,7 @@ function ImportacoesContent() {
         </div>
         <Button
           onClick={() => setModalOpen(true)}
-          disabled={!podeImportar}
+          disabled={!podeImportar || noLimite}
           title={googlePendente ? t('conecteGoogle') : undefined}
         >
           <PlusIcon />
@@ -143,6 +150,12 @@ function ImportacoesContent() {
         />
       )}
 
+      {noLimite && (
+        <PremiumBanner
+          message={tPremium('limite', { limite: freeImportLimit })}
+        />
+      )}
+
       {googlePendente && (
         <ConexaoPendenteBanner
           message={t('conexaoPendente')}
@@ -163,6 +176,7 @@ function ImportacoesContent() {
           onRun={handleRun}
           onToggleEnabled={handleToggleEnabled}
           onShowErrors={setErrorId}
+          locked={locked}
         />
       ) : podeImportar ? (
         <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">

@@ -20,6 +20,33 @@ export const IMPORTSHEET_ERRORS = {
     remediation: 'Reativar a importação antes de rodar.',
     retriable: false,
   },
+  'importsheet.run.premium_required': {
+    category: 'validation',
+    userCause:
+      'A importação usa recurso do plano Premium (SPA, Tarefas, Livefeed ou contato/empresa vinculados) e este portal não tem assinatura ativa.',
+    remediation:
+      'Assinar o plano Premium em Pagamentos, ou editar a importação para usar só recursos grátis.',
+    retriable: false,
+    httpStatus: 403,
+  },
+  'importsheet.premium.import_limit': {
+    category: 'validation',
+    userCause:
+      'Este portal chegou ao limite de importações cadastradas do plano gratuito.',
+    remediation:
+      'Excluir uma importação que não é mais usada, ou assinar o plano Premium em Pagamentos para cadastrar sem limite.',
+    retriable: false,
+    httpStatus: 403,
+  },
+  'importsheet.premium.required': {
+    category: 'validation',
+    userCause:
+      'Este recurso é do plano Premium (agendamento, SPA, Tarefas, Livefeed, contato/empresa vinculados, reprocessar linhas ou notificação de erro) e este portal não tem assinatura ativa.',
+    remediation:
+      'Assinar o plano Premium em Pagamentos, ou deixar de usar o recurso Premium antes de salvar.',
+    retriable: false,
+    httpStatus: 403,
+  },
 
   'importsheet.import.status_no_match': {
     category: 'validation',

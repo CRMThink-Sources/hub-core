@@ -58,5 +58,8 @@ export interface ImportSheetImportRepository {
   /** Atualiza só o título da aba no config (uso do worker quando a aba é renomeada). */
   updateTabTitle(id: number, title: string): Promise<void>
   markRunResult(id: number, params: MarkRunResultParams): Promise<void>
+  /** Só move o próximo disparo, sem tocar no resultado do último run. */
+  postponeRun(id: number, nextRunAt: Date | null): Promise<void>
+  count(appId: string): Promise<number>
   delete(id: number, appId: string): Promise<boolean>
 }

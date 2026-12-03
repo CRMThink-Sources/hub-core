@@ -22,6 +22,7 @@ import {
   makeListBitrixUsersController,
   makeGetNotifySettingsController,
   makeUpdateNotifySettingsController,
+  makeGetPremiumController,
 } from './main/make-importsheet-controllers'
 import { requireImportSheetApp } from './infra/middleware/require-importsheet-app'
 import { makeGetLogsControllerFactory } from '@/shared/main/make-get-logs-controller'
@@ -81,6 +82,9 @@ export const createImportSheetRoutes = (): Router => {
     '/settings/notify',
     adaptControllerFactory(makeUpdateNotifySettingsController),
   )
+
+  // Plano Premium do portal: o front trava os recursos que dependem dele.
+  router.get('/premium', adaptControllerFactory(makeGetPremiumController))
 
   // Importações — listagem inicial vem na sessão (ImportSheetSessionHandler);
   // o GET abaixo serve o polling em tempo real (último run / status).

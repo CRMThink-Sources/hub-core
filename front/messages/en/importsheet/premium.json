@@ -1,0 +1,12 @@
+{
+  "badge": "Premium",
+  "verPlanos": "View plans",
+  "importacaoUsaPremium": "This import uses a Premium plan feature. Subscribe to Premium or keep only the free features to save.",
+  "agendamento": "Automatic scheduling is a Premium plan feature. On the free plan the import runs when you click run.",
+  "destino": "Smart processes (SPA), Tasks and Feed are Premium plan destinations.",
+  "vinculados": "Creating linked contacts and companies is a Premium plan feature.",
+  "limite": "The free plan allows up to {{limite}} imports. Delete one you no longer use or subscribe to Premium to create without limits.",
+  "reprocessar": "Reprocessing failed rows is a Premium plan feature.",
+  "notificacoes": "Error notifications are a Premium plan feature. Without a subscription you can only remove users from the list.",
+  "agendadaSemPremium": "Automatic scheduling is a Premium plan feature: this import does not run without a subscription. Edit it to manual or subscribe to Premium."
+}

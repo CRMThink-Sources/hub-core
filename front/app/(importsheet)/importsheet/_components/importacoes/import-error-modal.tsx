@@ -20,6 +20,8 @@ import type {
   ImportErrorsResponse,
   ImportRunErrorDetail,
 } from '../types'
+import { useImportsheetPremium } from '../premium/use-importsheet-premium'
+import { PremiumBanner } from '../premium/premium-ui'
 
 type Props = {
   importId: number
@@ -29,6 +31,8 @@ type Props = {
 
 export function ImportErrorModal({ importId, onClose, onResolved }: Props) {
   const { t } = useTranslation('importsheet/importacoes/lista')
+  const { t: tPremium } = useTranslation('importsheet/premium')
+  const { locked } = useImportsheetPremium()
   const [loading, setLoading] = useState(true)
   const [detail, setDetail] = useState<ImportRunErrorDetail | null>(null)
   const [reprocessing, setReprocessing] = useState(false)
@@ -137,6 +141,9 @@ export function ImportErrorModal({ importId, onClose, onResolved }: Props) {
                   )}
                 </div>
               )}
+              {rows.length > 0 && locked && (
+                <PremiumBanner message={tPremium('reprocessar')} />
+              )}
               {rows.length > 0 && (
                 <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
                   {rows.map(r => (
@@ -155,7 +162,7 @@ export function ImportErrorModal({ importId, onClose, onResolved }: Props) {
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={reprocessing}
+                        disabled={reprocessing || locked}
                         onClick={() => void reprocess([r.row])}
                       >
                         <RotateCwIcon />
@@ -175,7 +182,7 @@ export function ImportErrorModal({ importId, onClose, onResolved }: Props) {
           </Button>
           {rows.length > 0 && (
             <Button
-              disabled={reprocessing}
+              disabled={reprocessing || locked}
               onClick={() => void reprocess(rows.map(r => r.row))}
             >
               {reprocessing && <Loader2Icon className="animate-spin" />}
