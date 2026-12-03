@@ -15,6 +15,8 @@ export interface NavLink {
    * Itens sem `group` ficam no topo, sem rótulo; itens com a mesma chave se juntam.
    */
   group?: string
+  /** Item vai para a seção Suporte, abaixo de "Falar com o suporte" (ex.: Ajuda). */
+  support?: boolean
 }
 
 export interface Language {

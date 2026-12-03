@@ -21,6 +21,7 @@ export const THINKHUB_ASIDE_CONFIG = {
     {
       href: '/thinkanalise/ajuda',
       label: 'ajuda',
+      support: true,
       iconName: 'help',
       // icon: '/images/thinkhub/manual.png',
     },

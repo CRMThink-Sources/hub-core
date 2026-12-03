@@ -26,6 +26,7 @@ export const IMPORTSHEET_ASIDE_CONFIG = {
     {
       href: '/importsheet/ajuda',
       label: 'ajuda',
+      support: true,
     },
   ] satisfies NavLink[],
   linksNamespace: 'importsheet/aside',

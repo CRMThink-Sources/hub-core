@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageCircleMore } from 'lucide-react'
 import { envConfig } from '@/shared/infra/env-config'
-import { AsideProps } from '../../types/types'
+import { AsideProps, NavLink } from '../../types/types'
 import { isActiveRoute } from './aside-active'
 import { groupAsideLinks } from './aside-groups'
 import { asideIconOf } from './aside-icons'
@@ -57,7 +57,8 @@ export const Aside = ({
   const isActive = (href: string) =>
     isActiveRoute({ href, pathname, homeHref, activeRoute })
 
-  const groups = groupAsideLinks(links)
+  const groups = groupAsideLinks(links.filter(link => !link.support))
+  const supportLinks = links.filter(link => link.support)
 
   const vars = {
     backgroundColor: bgColor,
@@ -66,6 +67,37 @@ export const Aside = ({
     '--aside-hover': hoverColor,
     '--aside-text': inactiveTextColor,
   } as CSSProperties
+
+  const renderLink = (link: NavLink) => {
+    const active = isActive(link.href)
+    const Icon = asideIconOf(link.iconName)
+    return (
+      <li key={link.href}>
+        <Link
+          href={link.href}
+          aria-current={active ? 'page' : undefined}
+          className={`${ITEM_BASE} ${active ? '' : ITEM_IDLE}`}
+          style={
+            active
+              ? { backgroundColor: activeColor, color: activeTextColor }
+              : undefined
+          }
+        >
+          {Icon ? (
+            <Icon
+              aria-hidden
+              className="size-5 shrink-0"
+              strokeWidth={1.75}
+              style={active ? { color: activeTextColor } : undefined}
+            />
+          ) : link.icon ? (
+            <img src={link.icon} alt="" className="size-5 shrink-0" />
+          ) : null}
+          <span>{linksNamespace ? tLinks(link.label) : link.label}</span>
+        </Link>
+      </li>
+    )
+  }
 
   const logoImage = (
     <img
@@ -106,68 +138,33 @@ export const Aside = ({
             {group.key && (
               <p className={SECTION_LABEL}>{tLinks(`groups.${group.key}`)}</p>
             )}
-            <ul className="space-y-0.5">
-              {group.links.map(link => {
-                const active = isActive(link.href)
-                const Icon = asideIconOf(link.iconName)
-                return (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      aria-current={active ? 'page' : undefined}
-                      className={`${ITEM_BASE} ${active ? '' : ITEM_IDLE}`}
-                      style={
-                        active
-                          ? {
-                              backgroundColor: activeColor,
-                              color: activeTextColor,
-                            }
-                          : undefined
-                      }
-                    >
-                      {Icon ? (
-                        <Icon
-                          aria-hidden
-                          className="size-5 shrink-0"
-                          strokeWidth={1.75}
-                          style={
-                            active ? { color: activeTextColor } : undefined
-                          }
-                        />
-                      ) : link.icon ? (
-                        <img
-                          src={link.icon}
-                          alt=""
-                          className="size-5 shrink-0"
-                        />
-                      ) : null}
-                      <span>
-                        {linksNamespace ? tLinks(link.label) : link.label}
-                      </span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
+            <ul className="space-y-0.5">{group.links.map(renderLink)}</ul>
           </div>
         ))}
 
-        {envConfig.supportUrl && (
+        {(envConfig.supportUrl || supportLinks.length > 0) && (
           <div>
             <p className={SECTION_LABEL}>{t('suporte')}</p>
-            <a
-              href={envConfig.supportUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${ITEM_BASE} ${ITEM_IDLE}`}
-            >
-              <MessageCircleMore
-                aria-hidden
-                className="size-5 shrink-0"
-                strokeWidth={1.75}
-              />
-              <span>{t('falarSuporte')}</span>
-            </a>
+            <ul className="space-y-0.5">
+              {envConfig.supportUrl && (
+                <li>
+                  <a
+                    href={envConfig.supportUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${ITEM_BASE} ${ITEM_IDLE}`}
+                  >
+                    <MessageCircleMore
+                      aria-hidden
+                      className="size-5 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    <span>{t('falarSuporte')}</span>
+                  </a>
+                </li>
+              )}
+              {supportLinks.map(renderLink)}
+            </ul>
           </div>
         )}
       </nav>
