@@ -6,7 +6,8 @@ import { GetInstalledAppRepository } from '@/shared/domain/repositories/instaled
 import { ImportSheetImportRepository } from '../../domain/repositories/importsheet-import.repository'
 import { RunImportService } from '../../application/run-import.service'
 import { isImportRunInFlight } from '../../queue/importsheet-run.queue'
-import { logImportsheetError } from '../../errors/catalog'
+import { importsheetError, logImportsheetError } from '../../errors/catalog'
+import type { PremiumAccess } from '@/shared/platform/premium-access'
 import { apiLogger } from '@/shared/infra/logger'
 
 const bodySchema = z.object({
@@ -18,6 +19,7 @@ export class ReprocessImportController extends Controller {
     private readonly installedAppRepository: GetInstalledAppRepository,
     private readonly importRepository: ImportSheetImportRepository,
     private readonly runImportService: RunImportService,
+    private readonly premiumAccess: PremiumAccess,
   ) {
     super()
   }
@@ -37,6 +39,10 @@ export class ReprocessImportController extends Controller {
       domainId,
     )
     if (!app) return this.notFound(new Error('App not found'))
+
+    if (!(await this.premiumAccess(app))) {
+      throw importsheetError('importsheet.premium.required')
+    }
 
     const found = await this.importRepository.findById(id, app.id)
     if (!found) return this.notFound(new Error('Import not found'))

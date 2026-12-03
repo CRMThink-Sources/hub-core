@@ -9,7 +9,11 @@ import type { ImportSheetImportRepository } from '../domain/repositories/imports
 import type { GoogleSheetsGateway } from '../domain/gateways/google-sheets.gateway'
 import { GoogleConnectionService } from './google-connection.service'
 import { runWithGoogleTokenRetry } from './run-with-google-token-retry'
-import { resolveSchedule, type CreateImportSchedule } from './schedule'
+import { resolveSchedule, scheduleOfImport } from './schedule'
+import {
+  premiumRunFeatures,
+  type PremiumAccessByAppId,
+} from './premium-features'
 import {
   loadCrmFieldMeta,
   loadTaskFieldMeta,
@@ -106,6 +110,7 @@ export class RunImportService {
     private readonly connection: GoogleConnectionService,
     private readonly sheets: GoogleSheetsGateway,
     private readonly makeBitrix: MakeBitrixClient,
+    private readonly premiumAccess: PremiumAccessByAppId,
   ) {}
 
   async execute(importId: number): Promise<ImportRunOutcome> {
@@ -325,7 +330,22 @@ export class RunImportService {
       return { status: 'skipped' }
     }
 
+    // Fora do try: erro na consulta libera, não vira "Erro inesperado" que pausa.
+    // Config legado que quebra o cálculo também libera; o run marca o erro real.
+    let premiumBlocked = false
     try {
+      premiumBlocked =
+        premiumRunFeatures(imp.config).length > 0 &&
+        !(await this.premiumAccess(imp.appId))
+    } catch {
+      premiumBlocked = false
+    }
+
+    try {
+      // Antes de qualquer escrita: sem assinatura a página inteira ficaria pela metade.
+      if (premiumBlocked) {
+        throw importsheetError('importsheet.run.premium_required')
+      }
       return await this.runOnePage(imp)
     } catch (error) {
       if (
@@ -361,6 +381,14 @@ export class RunImportService {
         )
       }
       const isScheduled = imp.scheduleMode !== 'MANUAL'
+      // Bloqueio Premium não pausa: o scheduler já segura o disparo sem assinatura,
+      // e quem assinar de novo volta a rodar sem precisar reativar.
+      const pause =
+        isScheduled &&
+        !(
+          error instanceof AppError &&
+          error.errorCode === 'importsheet.run.premium_required'
+        )
       const prior = this.existingErrorRows(current ?? imp)
       // Agendado só pausa e mantém nextRunAt: com null o re-enable nunca venceria.
       await this.repository.markRunResult(imp.id, {
@@ -374,7 +402,7 @@ export class RunImportService {
           ...(prior.length > 0 ? { rows: prior } : {}),
         }),
         nextRunAt: isScheduled ? imp.nextRunAt : null,
-        ...(isScheduled ? { enabled: false } : {}),
+        ...(pause ? { enabled: false } : {}),
       })
       await this.notifyErrors(imp, prior.length, partnerMessage)
       return { status: 'done' }
@@ -726,7 +754,7 @@ export class RunImportService {
     errorRows: ImportErrorRow[],
   ): Promise<ImportRunOutcome> {
     const status = errorRows.length > 0 ? 'partial' : 'success'
-    const nextRunAt = resolveSchedule(this.toSchedule(imp)).nextRunAt
+    const nextRunAt = resolveSchedule(scheduleOfImport(imp)).nextRunAt
 
     await this.repository.markRunResult(imp.id, {
       startRow: finalRow,
@@ -758,6 +786,7 @@ export class RunImportService {
     if (errorCount === 0 && !fatalMessage) return
     try {
       if (await this.notifyOnCooldown(imp.id)) return
+      if (!(await this.premiumAccess(imp.appId).catch(() => true))) return
 
       const bitrix = await this.makeBitrix(imp.appId)
       const settings = new NotifySettingsService(
@@ -937,15 +966,5 @@ export class RunImportService {
     if (entityCode === 'TASK') return loadTaskFieldMeta(bitrix, appId)
     if (entityCode === 'FEED') return { metas: new Map(), statusLists: {} }
     return loadCrmFieldMeta(bitrix, appId, entityTypeId ?? 0)
-  }
-
-  private toSchedule(imp: ImportSheetImport): CreateImportSchedule {
-    if (imp.scheduleMode === 'HOURS') {
-      return { mode: 'hours', everyHours: imp.everyHours ?? 1 }
-    }
-    if (imp.scheduleMode === 'DAYS') {
-      return { mode: 'days', weekdays: imp.weekdays ?? [] }
-    }
-    return { mode: 'manual' }
   }
 }

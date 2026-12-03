@@ -293,6 +293,7 @@ export type FlowIssueCode =
   | 'condition-var-invalid'
   | 'node-text-missing'
   | 'unknown-var'
+  | 'schedule-path-missing'
 
 export type FlowIssue = {
   code: FlowIssueCode

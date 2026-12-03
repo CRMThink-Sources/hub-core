@@ -142,6 +142,18 @@ export function parseClicksignFreeDocumentLimit(
   return 5
 }
 
+export function parseImportsheetFreeImportLimit(
+  raw: string | undefined,
+): number {
+  if (raw === undefined || raw.trim() === '') return 10
+  const limit = Number(raw)
+  if (Number.isInteger(limit) && limit >= 0) return limit
+  console.warn(
+    `[env] IMPORTSHEET_FREE_IMPORT_LIMIT inválido (${JSON.stringify(raw)}) — usando 10`,
+  )
+  return 10
+}
+
 export function parseReconcileHour(raw: string | undefined): number {
   if (raw === undefined || raw.trim() === '') return 3
   const hour = Number(raw)
@@ -438,6 +450,9 @@ export const env = {
     pageDelayMs: Math.max(
       0,
       Number(process.env.IMPORTSHEET_PAGE_DELAY_MS ?? 500) || 0,
+    ),
+    freeImportLimit: parseImportsheetFreeImportLimit(
+      process.env.IMPORTSHEET_FREE_IMPORT_LIMIT,
     ),
   },
   google: {

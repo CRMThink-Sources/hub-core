@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangleIcon,
+  CrownIcon,
   PencilIcon,
   PlayIcon,
   Trash2Icon,
@@ -62,6 +63,8 @@ type Props = {
   onRun: (id: number) => Promise<void>
   onToggleEnabled: (id: number, enabled: boolean) => Promise<void>
   onShowErrors: (id: number) => void
+  /** Portal sem Premium: agendadas não disparam. */
+  locked?: boolean
 }
 
 export function ImportacoesLista({
@@ -71,9 +74,11 @@ export function ImportacoesLista({
   onRun,
   onToggleEnabled,
   onShowErrors,
+  locked = false,
 }: Props) {
   const { t, i18n } = useTranslation('importsheet/importacoes/lista')
   const { t: tCfg } = useTranslation('importsheet/configurar-importacao')
+  const { t: tPremium } = useTranslation('importsheet/premium')
   const [confirmId, setConfirmId] = useState<number | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [runningId, setRunningId] = useState<number | null>(null)
@@ -149,6 +154,12 @@ export function ImportacoesLista({
                   })
                 : t('nuncaExecutada')}
             </p>
+            {locked && item.scheduleMode !== 'MANUAL' && (
+              <p className="mt-1 flex items-center gap-1.5 text-[11px] text-amber-700">
+                <CrownIcon className="size-3 shrink-0" />
+                {tPremium('agendadaSemPremium')}
+              </p>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-3">

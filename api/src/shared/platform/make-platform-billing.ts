@@ -8,6 +8,7 @@ import {
 } from './platform-cache'
 import { makePlatformBillingRouter } from './platform-billing.router'
 import { PlatformSubscriptionReader } from './platform-subscription-status'
+import { premiumAllowed, type PremiumAccess } from './premium-access'
 
 let reader: PlatformSubscriptionReader | null = null
 
@@ -19,6 +20,12 @@ export function getPlatformSubscriptionReader(): PlatformSubscriptionReader {
   )
   return reader
 }
+
+/** Regra Premium padrão dos apps cobrados pelo platform. */
+export const platformPremiumAccess: PremiumAccess = async app =>
+  premiumAllowed(
+    await getPlatformSubscriptionReader().isInstalledAppSubscriber(app),
+  )
 
 export function makePlatformBilling(appCode: string): Router {
   return makePlatformBillingRouter({

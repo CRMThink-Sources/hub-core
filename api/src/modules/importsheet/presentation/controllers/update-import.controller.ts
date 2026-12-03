@@ -7,13 +7,16 @@ import {
   importPayloadSchema,
   importPayloadIssue,
 } from './import-payload.schema'
-import { logImportsheetError } from '../../errors/catalog'
+import { importsheetError, logImportsheetError } from '../../errors/catalog'
+import type { PremiumAccess } from '@/shared/platform/premium-access'
+import { premiumImportFeatures } from '../../application/premium-features'
 import { apiLogger } from '@/shared/infra/logger'
 
 export class UpdateImportController extends Controller {
   constructor(
     private readonly installedAppRepository: GetInstalledAppRepository,
     private readonly updateImport: UpdateImportService,
+    private readonly premiumAccess: PremiumAccess,
   ) {
     super()
   }
@@ -39,6 +42,14 @@ export class UpdateImportController extends Controller {
     if (!app) return this.notFound(new Error('App not found'))
 
     const { title, startRow, schedule, config } = parsed.data
+
+    if (
+      premiumImportFeatures({ scheduled: schedule.mode !== 'manual', config })
+        .length > 0 &&
+      !(await this.premiumAccess(app))
+    ) {
+      throw importsheetError('importsheet.premium.required')
+    }
 
     const updated = await this.updateImport.execute({
       id,
