@@ -8,6 +8,7 @@ import {
   buildFailureText,
   readMetaErrorCode,
 } from './describe-hubmessage-delivery-failure'
+import { saveMetaMessageId } from './save-meta-message-id'
 
 /**
  * Esperas entre as tentativas de achar a row. A recusa pode chegar antes de o worker
@@ -46,7 +47,7 @@ export async function recordDeliveryRejection(
   deps: {
     outbox: Pick<
       PrismaWidgetOutboxRepository,
-      'findByProviderMessageId' | 'markRejected'
+      'findByProviderMessageId' | 'markRejected' | 'saveMetaMessageId'
     >
     publish: (outboxId: string) => Promise<void>
     now: () => Date
@@ -63,6 +64,8 @@ export async function recordDeliveryRejection(
    */
   const campaign = isCampaignSend(row)
   if (!campaign && !isTrackedSend(row)) return 'untracked'
+
+  await saveMetaMessageId(row, input.stateItem, deps.outbox)
 
   const recorded = await deps.outbox.markRejected(row.id, {
     code: readMetaErrorCode(input.stateItem) ?? null,

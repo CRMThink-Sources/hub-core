@@ -9,6 +9,7 @@ import {
 import type { PrismaWidgetOutboxRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-widget-outbox.repository'
 import { createWorkerSourceLogger } from '@/shared/infra/logger'
 import { REJECTION_RETRY_DELAYS_MS } from './record-delivery-rejection'
+import { saveMetaMessageId } from './save-meta-message-id'
 
 const log = createWorkerSourceLogger('hubmessage')
 
@@ -106,7 +107,10 @@ export async function recordDeliveryProgress(
   deps: {
     outbox: Pick<
       PrismaWidgetOutboxRepository,
-      'findByProviderMessageId' | 'markDelivered' | 'markRead'
+      | 'findByProviderMessageId'
+      | 'markDelivered'
+      | 'markRead'
+      | 'saveMetaMessageId'
     >
     publish: (outboxId: string) => Promise<void>
     now: () => Date
@@ -144,6 +148,8 @@ export async function recordDeliveryProgress(
       'Entrega ou leitura recebida para envio já recusado',
     )
   }
+
+  await saveMetaMessageId(row, input.stateItem, deps.outbox)
 
   const now = deps.now()
   const at = momentOf(input.stateItem, now) ?? now

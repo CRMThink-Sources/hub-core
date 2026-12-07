@@ -69,6 +69,8 @@ export type WidgetOutboxRecord = {
   buttonPayload: InteractiveButtonDescriptor | null
   status: WidgetOutboxStatus
   providerMessageId: string | null
+  /** Wamid (id na Meta); chega no webhook de status, não no envio. */
+  metaMessageId: string | null
   timelineNotifiedAt: Date | null
   attempts: number
   lastError: string | null
@@ -289,6 +291,8 @@ type OutboxRow = {
   buttonPayload: unknown
   status: ThinkzapOutboxStatus
   providerMessageId: string | null
+  /** Wamid (id na Meta); chega no webhook de status, não no envio. */
+  metaMessageId: string | null
   timelineNotifiedAt: Date | null
   attempts: number
   lastError: string | null
@@ -345,6 +349,7 @@ export function mapRow(row: OutboxRow): WidgetOutboxRecord {
     buttonPayload: toButtonPayload(row.buttonPayload),
     status: row.status as WidgetOutboxStatus,
     providerMessageId: row.providerMessageId,
+    metaMessageId: row.metaMessageId,
     timelineNotifiedAt: row.timelineNotifiedAt,
     attempts: row.attempts,
     lastError: row.lastError,
@@ -790,6 +795,17 @@ export class PrismaWidgetOutboxRepository {
     })
 
     return count > 0
+  }
+
+  /**
+   * Grava o Wamid que o webhook de status trouxe. Só o primeiro fica: o id da mensagem
+   * não muda, e a reentrega do webhook não precisa reescrever.
+   */
+  async saveMetaMessageId(id: string, metaMessageId: string): Promise<void> {
+    await prisma.thinkzapWidgetOutbox.updateMany({
+      where: { id, metaMessageId: null },
+      data: { metaMessageId: metaMessageId.slice(0, 255) },
+    })
   }
 
   /**

@@ -184,7 +184,7 @@ describe('refreshSendComment', () => {
           kind: 'TEMPLATE',
           templateName: 'boas_vindas',
           templateLanguage: 'pt_BR',
-          providerMessageId: 'wamid.HBgLNTU4NTk5',
+          metaMessageId: 'wamid.HBgLNTU4NTk5',
         }),
       ],
     })
@@ -197,7 +197,7 @@ describe('refreshSendComment', () => {
     expect(message).not.toContain('Template ID')
   })
 
-  it('template ainda sem retorno do provedor não leva a linha do Wamid', async () => {
+  it('template sem Wamid recebido ainda não leva a linha do Wamid', async () => {
     const { deps, publisher } = setup({
       notice: notice({ eager: true }),
       rows: [
@@ -205,7 +205,7 @@ describe('refreshSendComment', () => {
           kind: 'TEMPLATE',
           templateName: 'boas_vindas',
           templateLanguage: 'pt_BR',
-          providerMessageId: null,
+          metaMessageId: null,
         }),
       ],
     })
@@ -218,7 +218,7 @@ describe('refreshSendComment', () => {
   it('mensagem que não é template não leva Wamid', async () => {
     const { deps, publisher } = setup({
       notice: notice({ eager: true }),
-      rows: [row({ providerMessageId: 'wamid.X' })],
+      rows: [row({ metaMessageId: 'wamid.X' })],
     })
 
     await refreshSendComment('notice-1', deps)

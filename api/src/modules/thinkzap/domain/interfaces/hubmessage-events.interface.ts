@@ -168,7 +168,10 @@ export type HubMessageStateItem = {
   /** `ErrorCallback` na recusa; outros valores não observados. */
   type?: string
   internal_information?: {
-    /** Repete o `message._id` — a confirmação de que ele é o id do envio. */
+    /**
+     * O Wamid, o id da mensagem na Meta (`wamid.…`). **Não** repete o `message._id`, que
+     * é o id da própria HubMessage e o que o envio devolve (amostra real de 2026-12).
+     */
     integration_id?: string
   }
   external_information?: {
@@ -188,6 +191,14 @@ export type HubMessageStateItem = {
  * `providerMessageId` que o envio persistiu. É essa igualdade que permite correlacionar
  * o status com a mensagem do canal aberto sem coluna nova.
  */
+/** O Wamid do evento; vazio quando o campo não traz um id da Meta. */
+export function metaMessageIdOf(
+  stateItem: HubMessageStateItem | undefined,
+): string | null {
+  const id = stateItem?.internal_information?.integration_id
+  return typeof id === 'string' && id.startsWith('wamid.') ? id : null
+}
+
 export type HubMessageStatusEnvelope = {
   message: {
     _id: string

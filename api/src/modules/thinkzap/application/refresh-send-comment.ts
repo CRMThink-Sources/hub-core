@@ -226,7 +226,7 @@ function buildInput(
         language: first.templateLanguage ?? '',
         // Um Wamid só identifica um destinatário: com vários, a linha seria enganosa.
         ...(rows.length === 1 &&
-          first.providerMessageId && { wamid: first.providerMessageId }),
+          first.metaMessageId && { wamid: first.metaMessageId }),
       },
     }),
     text: stringField(first.dispatchMeta, 'message') ?? first.text,

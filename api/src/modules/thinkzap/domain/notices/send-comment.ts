@@ -31,8 +31,8 @@ export type SendCommentInput = {
   automation: boolean
   fromPhone: string
   /**
-   * `wamid` (ID da mensagem na Meta, o `providerMessageId` da linha oficial) só existe
-   * depois que o provedor aceita o envio; vazio, a linha não aparece.
+   * `wamid` (ID da mensagem na Meta) só chega no webhook de status, depois do envio;
+   * vazio, a linha não aparece.
    */
   template?: { name: string; language: string; wamid?: string }
   text: string
