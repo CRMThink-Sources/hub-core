@@ -61,6 +61,9 @@ function makeDeps(row: WidgetOutboxRecord | null = trackedRow, first = true) {
       markRead: vi
         .fn<PrismaWidgetOutboxRepository['markRead']>()
         .mockResolvedValue(first),
+      saveMetaMessageId: vi
+        .fn<PrismaWidgetOutboxRepository['saveMetaMessageId']>()
+        .mockResolvedValue(),
     },
     publish: vi.fn<(outboxId: string) => Promise<void>>().mockResolvedValue(),
     now: () => NOW,
@@ -253,5 +256,28 @@ describe('recordDeliveryProgress', () => {
       }),
       expect.any(String),
     )
+  })
+
+  it('grava o Wamid do webhook de entrega na row', async () => {
+    const deps = makeDeps()
+    const item = {
+      ...receivedItem,
+      internal_information: { integration_id: 'wamid.HBgMNTU0Mzg4' },
+    }
+
+    await recordDeliveryProgress(input(item), deps)
+
+    expect(deps.outbox.saveMetaMessageId).toHaveBeenCalledWith(
+      'outbox-1',
+      'wamid.HBgMNTU0Mzg4',
+    )
+  })
+
+  it('sem Wamid no evento, não grava', async () => {
+    const deps = makeDeps()
+
+    await recordDeliveryProgress(input(receivedItem), deps)
+
+    expect(deps.outbox.saveMetaMessageId).not.toHaveBeenCalled()
   })
 })

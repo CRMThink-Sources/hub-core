@@ -26,6 +26,7 @@ export const outboxRow = (
   buttonPayload: null,
   status: 'SENT',
   providerMessageId: null,
+  metaMessageId: null,
   timelineNotifiedAt: null,
   attempts: 1,
   lastError: null,

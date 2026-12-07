@@ -45,6 +45,7 @@ const row = (
   buttonPayload: null,
   status: 'PENDING',
   providerMessageId: null,
+  metaMessageId: null,
   timelineNotifiedAt: null,
   attempts: 0,
   lastError: null,
