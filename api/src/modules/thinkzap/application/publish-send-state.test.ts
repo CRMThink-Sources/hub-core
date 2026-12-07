@@ -35,6 +35,7 @@ const row = (
   buttonPayload: null,
   status: 'SENT',
   providerMessageId: 'provider-1',
+  metaMessageId: null,
   timelineNotifiedAt: null,
   attempts: 1,
   lastError: null,

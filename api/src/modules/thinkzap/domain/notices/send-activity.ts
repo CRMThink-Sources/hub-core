@@ -137,12 +137,12 @@ export function renderSendActivityLayout(
         ]
       : []),
     // Linha própria: a do `Template:` serve à conciliação da cobrança e não muda.
-    ...(input.template?.templateId
+    ...(input.template?.wamid
       ? [
-          [
-            'templateId',
-            field(labels.templateId, input.template.templateId),
-          ] as [string, ActivityBlock],
+          ['wamid', field(labels.wamid, input.template.wamid)] as [
+            string,
+            ActivityBlock,
+          ],
         ]
       : []),
     ...(input.text.trim()

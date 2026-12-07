@@ -1,6 +1,4 @@
 import { env } from '@/config/env'
-import { makeGetAplicationContext } from '@/modules/application/main/make-get-aplication-context'
-import { resolveTemplateLine } from '@/modules/thinkzap/application/helpers/resolve-template-context'
 import type { NotifySendFailuresDeps } from '@/modules/thinkzap/application/notify-send-failures'
 import {
   openSendNotice,
@@ -26,7 +24,6 @@ import { makeInstallationLocaleRepository } from '@/modules/thinkzap/main/make-i
 import { makeTimelineNotifier } from '@/modules/thinkzap/main/make-timeline-notifier'
 import { enqueueSendNotice } from '@/queue/thinkzap-send-notices.queue'
 import { BitrixConfigurableActivityService } from '@/shared/application/bitrix-configurable-activity.service'
-import { apiLogger } from '@/shared/infra/logger'
 import { PrismaDomainRepository } from '@/shared/infra/persistence/repositories/prisma-domain.repository'
 import { makeBitrixClientByDomainAndAppCoode } from '@/shared/main/make-bitrix-client'
 
@@ -108,58 +105,6 @@ async function lineFromPhone(row: WidgetOutboxRecord): Promise<string> {
   return phone ?? hubMessageConnectorLabel(instance)
 }
 
-/**
- * O ID do template na Meta, para o comentário. O envio só guarda nome e idioma, então
- * o ID sai do catálogo da WABA da linha (uma consulta por atualização do comentário).
- *
- * A WABA vem do item da assinatura, a mesma fonte do envio e da listagem de templates
- * (`resolveTemplateLine`), e não de `Instance.wabaId`: a âncora só copia a WABA ao ser
- * criada e pode ficar com a conta antiga, o que faz o catálogo não ter o template que
- * acabou de sair. Vazio na Z-API, sem WABA ou com o template fora do catálogo.
- */
-async function lineTemplateId(row: WidgetOutboxRecord): Promise<string> {
-  if (!row.templateName) return ''
-
-  const { wabaId } = await resolveTemplateLine(
-    {
-      subscriptionItemId: row.subscriptionItemId,
-      domainId: row.domainId,
-      appCode: row.appCode,
-    },
-    { getAplicationContext: makeGetAplicationContext() },
-  )
-
-  const { data } = await new HubMessageClient({
-    baseUrl: env.hubMessage.baseUrl,
-    token: env.hubMessage.secretKey,
-  }).listTemplates(wabaId)
-
-  const match = data.find(
-    template =>
-      template.name === row.templateName &&
-      template.language === row.templateLanguage,
-  )
-  if (!match) {
-    // Nome ou idioma divergente do catálogo: o log traz o que o catálogo tem sob esse
-    // nome para o diagnóstico.
-    apiLogger.warn(
-      {
-        app: 'thinkzap',
-        wabaId,
-        templateName: row.templateName,
-        templateLanguage: row.templateLanguage,
-        sameName: data
-          .filter(template => template.name === row.templateName)
-          .map(template => template.language),
-        catalogSize: data.length,
-      },
-      'Comentário de template sem Template ID: template não encontrado no catálogo da WABA',
-    )
-  }
-
-  return match?.id ?? ''
-}
-
 export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
   return {
     notices: new PrismaSendNoticeRepository(),
@@ -183,7 +128,6 @@ export function makeRefreshSendCommentDeps(): RefreshSendCommentDeps {
     },
     locale: localeOf,
     fromPhone: lineFromPhone,
-    templateId: lineTemplateId,
     now: () => new Date(),
   }
 }

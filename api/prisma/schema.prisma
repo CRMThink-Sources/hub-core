@@ -614,6 +614,11 @@ model ThinkzapWidgetOutbox {
   /// entreguei, e nenhuma retentativa pode chamar o provider outra vez.
   providerMessageId String? @map("provider_message_id")
 
+  /// Wamid: o id da mensagem na Meta (`wamid.…`). O envio só devolve o id da HubMessage
+  /// (`providerMessageId`); o Wamid chega depois, no webhook de status, e é gravado ali.
+  /// Nulo = nenhum status com Wamid chegou ainda, e as rows anteriores à coluna.
+  metaMessageId String? @map("meta_message_id") @db.VarChar(255)
+
   /// Idempotência do comentário de timeline: `crm.timeline.comment.add` não tem chave
   /// de idempotência, então sem este carimbo uma retentativa duplicaria o comentário
   /// no CRM do cliente.

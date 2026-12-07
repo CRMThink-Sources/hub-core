@@ -38,10 +38,21 @@ function makeDeps(
       markRejected: vi
         .fn<PrismaWidgetOutboxRepository['markRejected']>()
         .mockResolvedValue(firstRejection),
+      saveMetaMessageId: vi
+        .fn<PrismaWidgetOutboxRepository['saveMetaMessageId']>()
+        .mockResolvedValue(),
     },
     publish: vi.fn<(outboxId: string) => Promise<void>>().mockResolvedValue(),
     now: () => AT,
   }
+}
+
+const withWamid: HubMessageStateItem = {
+  ...stateItem,
+  internal_information: {
+    integration_id:
+      'wamid.HBgMNTU0Mzg4MDkyNDQ3FQIAERgSRjRBMEZCMTU4NzkxNkM5NUQ2AA==',
+  },
 }
 
 const input = {
@@ -175,5 +186,43 @@ describe('recordDeliveryRejection', () => {
     expect(REJECTION_RETRY_DELAYS_MS).toEqual([
       10_000, 30_000, 60_000, 120_000, 300_000,
     ])
+  })
+
+  it('grava o Wamid do webhook na row antes de publicar', async () => {
+    const deps = makeDeps()
+
+    await recordDeliveryRejection({ ...input, stateItem: withWamid }, deps)
+
+    expect(deps.outbox.saveMetaMessageId).toHaveBeenCalledWith(
+      'outbox-1',
+      'wamid.HBgMNTU0Mzg4MDkyNDQ3FQIAERgSRjRBMEZCMTU4NzkxNkM5NUQ2AA==',
+    )
+  })
+
+  it('não grava nada quando o evento não traz um Wamid', async () => {
+    const deps = makeDeps()
+
+    await recordDeliveryRejection(
+      {
+        ...input,
+        stateItem: {
+          ...stateItem,
+          internal_information: { integration_id: '01A251AACA887C5C' },
+        },
+      },
+      deps,
+    )
+
+    expect(deps.outbox.saveMetaMessageId).not.toHaveBeenCalled()
+  })
+
+  it('falha ao gravar o Wamid não impede registrar a recusa', async () => {
+    const deps = makeDeps()
+    deps.outbox.saveMetaMessageId.mockRejectedValue(new Error('banco fora'))
+
+    await expect(
+      recordDeliveryRejection({ ...input, stateItem: withWamid }, deps),
+    ).resolves.toBe('recorded')
+    expect(deps.outbox.markRejected).toHaveBeenCalled()
   })
 })

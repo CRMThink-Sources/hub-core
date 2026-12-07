@@ -108,23 +108,23 @@ describe('renderSendComment com um destinatário', () => {
     ).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
   })
 
-  it('template com ID mostra a linha própria sem mexer na do template', () => {
+  it('template com Wamid mostra a linha própria sem mexer na do template', () => {
     const text = renderSendComment(
       base({
         kind: 'template',
         template: {
           name: 'boas_vindas',
           language: 'pt_BR',
-          templateId: '1234567890',
+          wamid: 'wamid.HBgLNTU4NTk5',
         },
       }),
     )
 
     expect(text).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
-    expect(text).toContain('[B]Template ID:[/B] 1234567890')
+    expect(text).toContain('[B]Wamid:[/B] wamid.HBgLNTU4NTk5')
   })
 
-  it('template sem ID (Z-API) não gera a linha do ID', () => {
+  it('template sem Wamid não gera a linha do Wamid', () => {
     expect(
       renderSendComment(
         base({
@@ -132,7 +132,7 @@ describe('renderSendComment com um destinatário', () => {
           template: { name: 'boas_vindas', language: 'pt_BR' },
         }),
       ),
-    ).not.toContain('Template ID')
+    ).not.toContain('Wamid')
   })
 
   it('sem texto não gera a linha de mensagem', () => {
