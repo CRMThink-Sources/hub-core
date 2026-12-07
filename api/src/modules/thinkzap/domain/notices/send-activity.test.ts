@@ -65,23 +65,23 @@ describe('renderSendActivityLayout', () => {
     expect(textOf(blocks.message!)).toBe('Veja [b]isto[/b] & aquilo')
   })
 
-  it('template: linha Template e linha própria de Template ID', () => {
+  it('template: linha Template e linha própria de Wamid', () => {
     const { blocks } = renderSendActivityLayout(
       input({
         kind: 'template',
         template: {
           name: 'boas_vindas',
           language: 'pt_BR',
-          templateId: '123456789',
+          wamid: 'wamid.HBgLNTU4NTk5',
         },
       }),
     ).body
 
     expect(JSON.stringify(blocks.template)).toContain('boas_vindas (pt_BR)')
-    expect(JSON.stringify(blocks.templateId)).toContain('123456789')
+    expect(JSON.stringify(blocks.wamid)).toContain('wamid.HBgLNTU4NTk5')
   })
 
-  it('template sem ID na Meta não leva a linha de Template ID', () => {
+  it('template sem Wamid não leva a linha de Wamid', () => {
     const { blocks } = renderSendActivityLayout(
       input({
         kind: 'template',
@@ -90,7 +90,7 @@ describe('renderSendActivityLayout', () => {
     ).body
 
     expect(blocks.template).toBeDefined()
-    expect(blocks.templateId).toBeUndefined()
+    expect(blocks.wamid).toBeUndefined()
   })
 
   it('sem número da linha, a linha De some em vez de ir em branco', () => {
@@ -196,7 +196,7 @@ describe('renderSendActivityLayout', () => {
     const { blocks } = renderSendActivityLayout(
       input({
         kind: 'template',
-        template: { name: 'a', language: 'pt_BR', templateId: '1' },
+        template: { name: 'a', language: 'pt_BR', wamid: 'wamid.1' },
         files: { sent: ['a'], failed: [{ name: 'b', reason: 'unavailable' }] },
         recipients: [
           recipient(),

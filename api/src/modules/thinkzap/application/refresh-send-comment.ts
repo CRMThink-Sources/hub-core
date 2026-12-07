@@ -66,8 +66,6 @@ export type RefreshSendCommentDeps = {
   locale: (notice: SendNoticeRecord) => Promise<NoticeLocale>
   /** Telefone da linha, para o "De:". Vazio quando não se sabe. */
   fromPhone: (row: WidgetOutboxRecord) => Promise<string>
-  /** ID do template na Meta, para o comentário. Vazio quando não se sabe (Z-API). */
-  templateId: (row: WidgetOutboxRecord) => Promise<string>
   now: () => Date
 }
 
@@ -213,7 +211,6 @@ function buildInput(
   rows: WidgetOutboxRecord[],
   locale: NoticeLocale,
   fromPhone: string,
-  templateId: string,
 ): SendCommentInput {
   const first = rows.find(row => row.partIndex === 0) ?? rows[0]!
   const kind = kindOf(first)
@@ -227,7 +224,9 @@ function buildInput(
       template: {
         name: first.templateName ?? '',
         language: first.templateLanguage ?? '',
-        ...(templateId && { templateId }),
+        // Um Wamid só identifica um destinatário: com vários, a linha seria enganosa.
+        ...(rows.length === 1 &&
+          first.providerMessageId && { wamid: first.providerMessageId }),
       },
     }),
     text: stringField(first.dispatchMeta, 'message') ?? first.text,
@@ -291,18 +290,6 @@ export async function refreshSendComment(
   const locale = await deps.locale(notice)
   const first = rows.find(row => row.partIndex === 0) ?? rows[0]!
   const fromPhone = await resolveFromPhone(notice, first, deps)
-  // Só o template leva o ID; falha na leitura não impede o comentário.
-  const templateId =
-    kindOf(first) === 'template'
-      ? await deps.templateId(first).catch((err: unknown) => {
-          apiLogger.warn(
-            { app: 'thinkzap', noticeId, err },
-            'Comentário de template sem Template ID: falha ao consultar o catálogo',
-          )
-          return ''
-        })
-      : ''
-
   const author: Pick<
     SendNotificationInput,
     'authorBitrixUserId' | 'senderLine'
@@ -318,12 +305,7 @@ export async function refreshSendComment(
   // cima um status mais velho do que o que a fila já tem. E antes da reivindicação,
   // que é única: uma falha aqui não pode gastá-la sem chegar ao Bitrix.
   const latest = await deps.outbox.findBySendNotice(noticeId)
-  const input = buildInput(
-    latest.length > 0 ? latest : rows,
-    locale,
-    fromPhone,
-    templateId,
-  )
+  const input = buildInput(latest.length > 0 ? latest : rows, locale, fromPhone)
   const message = renderSendComment(input)
 
   if (commentId && isActivityId(commentId)) {
