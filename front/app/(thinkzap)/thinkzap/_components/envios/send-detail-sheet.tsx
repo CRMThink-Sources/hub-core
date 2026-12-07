@@ -221,6 +221,12 @@ function DetailBody({
               : ''}
           </p>
         )}
+        {detail.template?.wamid && (
+          <p className="mt-1 text-sm break-all text-muted-foreground">
+            {t('detail.wamid')}:{' '}
+            <span className="font-mono">{detail.template.wamid}</span>
+          </p>
+        )}
         <p className="mt-1 text-sm whitespace-pre-wrap break-words text-foreground">
           {detail.text || t('detail.noText')}
         </p>
