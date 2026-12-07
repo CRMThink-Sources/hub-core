@@ -135,9 +135,6 @@ function setup(input: {
     fromPhone: vi
       .fn<RefreshSendCommentDeps['fromPhone']>()
       .mockResolvedValue(''),
-    templateId: vi
-      .fn<RefreshSendCommentDeps['templateId']>()
-      .mockResolvedValue(''),
     now: () => new Date('2026-11-27T10:05:00Z'),
   }
   return { deps, publisher, notices, outbox, activities }
@@ -179,7 +176,7 @@ describe('refreshSendComment', () => {
     })
   })
 
-  it('template da linha oficial leva o Template ID no comentário', async () => {
+  it('template da linha oficial leva o Wamid no comentário, sem o Template ID', async () => {
     const { deps, publisher } = setup({
       notice: notice({ eager: true }),
       rows: [
@@ -187,30 +184,20 @@ describe('refreshSendComment', () => {
           kind: 'TEMPLATE',
           templateName: 'boas_vindas',
           templateLanguage: 'pt_BR',
+          providerMessageId: 'wamid.HBgLNTU4NTk5',
         }),
       ],
     })
-    vi.mocked(deps.templateId).mockResolvedValue('1234567890')
 
     await refreshSendComment('notice-1', deps)
 
     const message = messageOf(publisher.publish.mock.calls[0])
     expect(message).toContain('[B]Template:[/B] boas_vindas (pt_BR)')
-    expect(message).toContain('[B]Template ID:[/B] 1234567890')
+    expect(message).toContain('[B]Wamid:[/B] wamid.HBgLNTU4NTk5')
+    expect(message).not.toContain('Template ID')
   })
 
-  it('não consulta o ID do template fora do template', async () => {
-    const { deps, publisher } = setup({ notice: notice({ eager: true }) })
-
-    await refreshSendComment('notice-1', deps)
-
-    expect(deps.templateId).not.toHaveBeenCalled()
-    expect(messageOf(publisher.publish.mock.calls[0])).not.toContain(
-      'Template ID',
-    )
-  })
-
-  it('falha ao ler o ID do template não impede o comentário do template', async () => {
+  it('template ainda sem retorno do provedor não leva a linha do Wamid', async () => {
     const { deps, publisher } = setup({
       notice: notice({ eager: true }),
       rows: [
@@ -218,16 +205,25 @@ describe('refreshSendComment', () => {
           kind: 'TEMPLATE',
           templateName: 'boas_vindas',
           templateLanguage: 'pt_BR',
+          providerMessageId: null,
         }),
       ],
     })
-    vi.mocked(deps.templateId).mockRejectedValue(new Error('banco fora'))
 
     await refreshSendComment('notice-1', deps)
 
-    const message = messageOf(publisher.publish.mock.calls[0])
-    expect(message).toContain('boas_vindas (pt_BR)')
-    expect(message).not.toContain('Template ID')
+    expect(messageOf(publisher.publish.mock.calls[0])).not.toContain('Wamid')
+  })
+
+  it('mensagem que não é template não leva Wamid', async () => {
+    const { deps, publisher } = setup({
+      notice: notice({ eager: true }),
+      rows: [row({ providerMessageId: 'wamid.X' })],
+    })
+
+    await refreshSendComment('notice-1', deps)
+
+    expect(messageOf(publisher.publish.mock.calls[0])).not.toContain('Wamid')
   })
 
   it('edita, e não publica, quando o comentário já existe', async () => {
