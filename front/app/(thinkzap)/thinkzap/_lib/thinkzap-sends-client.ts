@@ -46,7 +46,12 @@ export type SendDetailPart = {
 
 export type SendDetail = SendListItem & {
   text: string
-  template: { name: string; language: string | null } | null
+  /** `wamid`: id da mensagem na Meta; nulo até o primeiro status chegar. */
+  template: {
+    name: string
+    language: string | null
+    wamid: string | null
+  } | null
   timestamps: {
     sentAt: string | null
     deliveredAt: string | null

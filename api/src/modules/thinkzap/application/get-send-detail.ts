@@ -42,7 +42,12 @@ export type SendDetail = {
   /** Alguma parte sem confirmação: conferir antes de reenviar. */
   hasUnconfirmed: boolean
   text: string
-  template: { name: string; language: string | null } | null
+  /** `wamid`: id da mensagem na Meta, que chega no webhook de status; nulo até lá. */
+  template: {
+    name: string
+    language: string | null
+    wamid: string | null
+  } | null
   timestamps: {
     sentAt: string | null
     deliveredAt: string | null
@@ -118,7 +123,11 @@ export class GetSendDetail {
       hasUnconfirmed: summary.hasUnconfirmed,
       text: textOf(item.parts),
       template: template?.templateName
-        ? { name: template.templateName, language: template.templateLanguage }
+        ? {
+            name: template.templateName,
+            language: template.templateLanguage,
+            wamid: template.metaMessageId,
+          }
         : null,
       timestamps: timestampsOf(item.parts),
       failure:
