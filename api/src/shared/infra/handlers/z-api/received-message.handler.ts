@@ -28,10 +28,34 @@ export function resolveZApiInboundJobId(event: ReceivedMessageEvent): string {
 /** `type` do job de mensagem enviada pelo próprio aparelho (celular/WhatsApp Web). */
 export const ZAPI_SENT_BY_ME_JOB_TYPE = 'sent-by-me'
 
+/** `type` do job de reação do contato a uma mensagem. */
+export const ZAPI_REACTION_JOB_TYPE = 'reaction'
+
+/**
+ * `jobId` de uma reação. Leva o horário e o valor da reação, e não só o `messageId`:
+ * a Z-API pode reusar o `messageId` quando o mesmo contato troca a reação na mesma
+ * mensagem, e o BullMQ guarda o `jobId` por 24h — com a chave curta, "👍 → ❤️ → 👍"
+ * perderia o terceiro evento como se fosse reentrega. Só a reentrega **idêntica**
+ * (mesmo id, horário e valor) colapsa. Reação removida chega com `value` vazio.
+ *
+ * `:` fica de fora — BullMQ rejeita ("Custom Id cannot contain :").
+ */
+export function resolveZApiReactionJobId(event: ReceivedMessageEvent): string {
+  const value = event.reaction?.value || 'removed'
+  return `zapi-reaction-${event.messageId}-${event.reaction?.time ?? 0}-${value}`
+}
+
 export class ReceivedMessageHandler implements ZApiEventHandler {
   eventType = 'ReceivedCallback'
 
   async handle(event: ReceivedMessageEvent): Promise<void> {
+    // Antes do `fromMe`: reação não é mensagem, venha do contato ou do aparelho. Sem este
+    // desvio ela entrava no fluxo de mensagem como `TEXT` vazio.
+    if (event.reaction) {
+      await this.handleReaction(event)
+      return
+    }
+
     if (event.fromMe) {
       await this.handleSentByMe(event)
       return
@@ -65,6 +89,54 @@ export class ReceivedMessageHandler implements ZApiEventHandler {
         traceKey,
       },
       { jobId: resolveZApiInboundJobId(event) },
+    )
+  }
+
+  /**
+   * Reação a uma mensagem. A do **próprio aparelho** (`fromMe`) é descartada aqui, sem
+   * I/O: o operador reagiu pelo celular, e a linha não espelha reação para o Bitrix. A do
+   * contato vai para a fila, com tipo próprio, para o worker replicar no chat.
+   */
+  private async handleReaction(event: ReceivedMessageEvent): Promise<void> {
+    if (event.fromMe) {
+      apiLogger.debug(
+        {
+          app: 'thinkzap',
+          source: 'z-api',
+          instanceId: event.instanceId,
+          messageId: event.messageId,
+          fromMe: true,
+        },
+        'Z-API reaction sent from the device — discarding',
+      )
+      return
+    }
+
+    const traceKey = randomUUID()
+    apiLogger.info(
+      {
+        event: 'webhook.received',
+        app: 'thinkzap',
+        source: 'z-api',
+        eventType: this.eventType,
+        instanceId: event.instanceId,
+        messageId: event.messageId,
+        phone: event.phone,
+        isGroup: event.isGroup,
+        reaction: true,
+        traceKey,
+      },
+      'Received Z-API reaction event',
+    )
+
+    await enqueueThinkzapInboundJob(
+      {
+        source: 'z-api',
+        type: ZAPI_REACTION_JOB_TYPE,
+        body: event,
+        traceKey,
+      },
+      { jobId: resolveZApiReactionJobId(event) },
     )
   }
 

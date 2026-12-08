@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   ReceivedMessageHandler,
   resolveZApiInboundJobId,
+  resolveZApiReactionJobId,
 } from './received-message.handler'
 import type { ReceivedMessageEvent } from './z-api'
 
@@ -135,5 +136,114 @@ describe('ReceivedMessageHandler (enviadas pelo próprio número)', () => {
 
     const [job] = enqueueMock.mock.calls[0] as [{ type: string }]
     expect(job.type).toBe('received-message')
+  })
+})
+
+function reactionEvent(
+  value: string,
+  overrides: Partial<ReceivedMessageEvent> = {},
+) {
+  return baseEvent({
+    messageId: 'REACT-1',
+    reaction: {
+      value,
+      time: 1700000000,
+      reactionBy: '5511999999999',
+      referencedMessage: {
+        messageId: 'MSG-1',
+        fromMe: true,
+        phone: '5511999999999',
+        participant: '',
+      },
+    },
+    ...overrides,
+  })
+}
+
+describe('ReceivedMessageHandler (reações)', () => {
+  it('reação do contato entra na fila com tipo próprio, não como mensagem recebida', async () => {
+    enqueueMock.mockClear()
+
+    await new ReceivedMessageHandler().handle(reactionEvent('👍'))
+
+    expect(enqueueMock).toHaveBeenCalledTimes(1)
+    const [job, opts] = enqueueMock.mock.calls[0] as [
+      { source: string; type: string },
+      { jobId: string },
+    ]
+    expect(job).toMatchObject({ source: 'z-api', type: 'reaction' })
+    expect(opts.jobId).toBe(resolveZApiReactionJobId(reactionEvent('👍')))
+  })
+
+  it('reação removida (valor vazio) também entra na fila', async () => {
+    enqueueMock.mockClear()
+
+    await new ReceivedMessageHandler().handle(reactionEvent(''))
+
+    expect(enqueueMock).toHaveBeenCalledTimes(1)
+    const [job] = enqueueMock.mock.calls[0] as [{ type: string }]
+    expect(job.type).toBe('reaction')
+  })
+
+  it('reação feita pelo próprio aparelho é descartada sem enfileirar, e não vira espelhamento', async () => {
+    enqueueMock.mockClear()
+
+    await new ReceivedMessageHandler().handle(
+      reactionEvent('👍', { fromMe: true, fromApi: false }),
+    )
+
+    expect(enqueueMock).not.toHaveBeenCalled()
+  })
+
+  it('mensagem comum não é tratada como reação', async () => {
+    enqueueMock.mockClear()
+
+    await new ReceivedMessageHandler().handle(baseEvent())
+
+    const [job] = enqueueMock.mock.calls[0] as [{ type: string }]
+    expect(job.type).toBe('received-message')
+  })
+})
+
+describe('resolveZApiReactionJobId', () => {
+  it('reentrega idêntica gera o mesmo jobId', () => {
+    expect(resolveZApiReactionJobId(reactionEvent('👍'))).toBe(
+      resolveZApiReactionJobId(reactionEvent('👍')),
+    )
+  })
+
+  it('trocar a reação (mesmo messageId) gera jobId diferente', () => {
+    expect(resolveZApiReactionJobId(reactionEvent('👍'))).not.toBe(
+      resolveZApiReactionJobId(reactionEvent('❤️')),
+    )
+  })
+
+  it('👍 → ❤️ → 👍 em horários diferentes não colapsa o terceiro evento', () => {
+    const at = (time: number) =>
+      reactionEvent('👍', {
+        reaction: {
+          value: '👍',
+          time,
+          reactionBy: '5511999999999',
+          referencedMessage: {
+            messageId: 'MSG-1',
+            fromMe: true,
+            phone: '5511999999999',
+            participant: '',
+          },
+        },
+      })
+
+    expect(resolveZApiReactionJobId(at(1))).not.toBe(
+      resolveZApiReactionJobId(at(3)),
+    )
+  })
+
+  it('reação removida e reação aplicada geram jobId diferentes, sem ":"', () => {
+    const removed = resolveZApiReactionJobId(reactionEvent(''))
+
+    expect(removed).not.toBe(resolveZApiReactionJobId(reactionEvent('👍')))
+    expect(removed).not.toContain(':')
+    expect(resolveZApiReactionJobId(reactionEvent('👍'))).not.toContain(':')
   })
 })
