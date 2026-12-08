@@ -476,6 +476,10 @@ model ThinkzapMessage {
   /// `ONIMCONNECTORMESSAGEADD`); em row `ZAPI` espelhada do aparelho, o operador como
   /// quem a cópia foi postada (`null` = postada como o contato).
   bitrixUserId      String?               @map("bitrix_user_id")
+  /// Último código de reação (`like`, `redHeart`…) que o bot aplicou nesta mensagem no
+  /// Bitrix quando o contato reagiu no WhatsApp. `Reaction.delete` exige o código aplicado
+  /// e o evento da Z-API traz só o valor atual. `null` = nenhuma reação aplicada.
+  bitrixReaction    String?               @map("bitrix_reaction")
   createdAt         DateTime              @default(now()) @map("created_at")
   updatedAt         DateTime              @updatedAt @map("updated_at")
 

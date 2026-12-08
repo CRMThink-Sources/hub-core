@@ -11,6 +11,9 @@ const m = vi.hoisted(() => ({
   del: vi.fn().mockResolvedValue(undefined),
   status: vi.fn().mockResolvedValue(undefined),
   zapiStatus: vi.fn().mockResolvedValue(undefined),
+  zapiReceived: vi.fn().mockResolvedValue(undefined),
+  sentByMe: vi.fn().mockResolvedValue(undefined),
+  reaction: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('bullmq', () => ({
@@ -30,13 +33,17 @@ vi.mock('bullmq', () => ({
 vi.mock('@/queue/redis-connection', () => ({ bullBaseOptions: {} }))
 vi.mock('@/queue/thinkzap-inbound.queue', () => ({ THINKZAP_INBOUND: 'q' }))
 vi.mock('./z-api-received-message.processor', () => ({
-  processZApiReceivedMessage: vi.fn(),
+  processZApiReceivedMessage: m.zapiReceived,
 }))
 vi.mock('./z-api-sent-by-me.processor', () => ({
-  processZApiSentByMeMessage: vi.fn(),
+  processZApiSentByMeMessage: m.sentByMe,
+}))
+vi.mock('./z-api-reaction.processor', () => ({
+  processZApiReaction: m.reaction,
 }))
 vi.mock('@/shared/infra/handlers/z-api/received-message.handler', () => ({
   ZAPI_SENT_BY_ME_JOB_TYPE: 'sent-by-me',
+  ZAPI_REACTION_JOB_TYPE: 'reaction',
 }))
 vi.mock('./hubmessage-received-message.processor', () => ({
   processHubMessageReceivedMessage: vi.fn(),
@@ -138,6 +145,44 @@ describe('despacho do status da HubMessage no thinkzap-inbound', () => {
       expect.objectContaining({ status: 'RECEIVED' }),
       expect.objectContaining({ traceKey: 't', attempt: 1 }),
     )
+  })
+})
+
+describe('despacho de jobs da Z-API no thinkzap-inbound', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const runZApi = (type: string) =>
+    m.captured.fn!(
+      {
+        id: '3',
+        attemptsMade: 0,
+        opts: { attempts: 3 },
+        data: { source: 'z-api', type, traceKey: 't', body: { x: 1 } },
+      },
+      'tok',
+    )
+
+  it('reação vai para o processor de reação, e não para o de mensagem recebida', async () => {
+    await runZApi('reaction')
+
+    expect(m.reaction).toHaveBeenCalledWith({ x: 1 }, expect.anything())
+    expect(m.zapiReceived).not.toHaveBeenCalled()
+    expect(m.sentByMe).not.toHaveBeenCalled()
+  })
+
+  it('mensagem recebida continua no processor de mensagem', async () => {
+    await runZApi('received-message')
+
+    expect(m.zapiReceived).toHaveBeenCalledTimes(1)
+    expect(m.reaction).not.toHaveBeenCalled()
+  })
+
+  it('mensagem enviada pelo aparelho continua no espelhamento', async () => {
+    await runZApi('sent-by-me')
+
+    expect(m.sentByMe).toHaveBeenCalledTimes(1)
+    expect(m.reaction).not.toHaveBeenCalled()
+    expect(m.zapiReceived).not.toHaveBeenCalled()
   })
 })
 

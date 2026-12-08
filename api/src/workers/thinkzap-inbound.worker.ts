@@ -6,7 +6,11 @@ import {
 } from '@/queue/thinkzap-inbound.queue'
 import { processZApiReceivedMessage } from './z-api-received-message.processor'
 import { processZApiSentByMeMessage } from './z-api-sent-by-me.processor'
-import { ZAPI_SENT_BY_ME_JOB_TYPE } from '@/shared/infra/handlers/z-api/received-message.handler'
+import { processZApiReaction } from './z-api-reaction.processor'
+import {
+  ZAPI_REACTION_JOB_TYPE,
+  ZAPI_SENT_BY_ME_JOB_TYPE,
+} from '@/shared/infra/handlers/z-api/received-message.handler'
 import { processHubMessageReceivedMessage } from './hubmessage-received-message.processor'
 import type {
   HubMessageStatusEnvelope,
@@ -65,6 +69,16 @@ async function processJob(
       'Processing inbound job',
     )
     await processZApiSentByMeMessage(data.body as ReceivedMessageEvent, {
+      appendJobLog,
+    })
+  } else if (data.source === 'z-api' && data.type === ZAPI_REACTION_JOB_TYPE) {
+    // Antes do ramo genérico `z-api`: sem este desvio a reação cairia no fluxo de mensagem
+    // recebida e viraria uma mensagem vazia no canal aberto.
+    workerLogger.debug(
+      { app: 'thinkzap', source: data.source, type: data.type },
+      'Processing inbound job',
+    )
+    await processZApiReaction(data.body as ReceivedMessageEvent, {
       appendJobLog,
     })
   } else if (data.source === 'z-api') {

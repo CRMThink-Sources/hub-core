@@ -30,6 +30,8 @@ export type ThinkzapMessageRecord = {
   chatId: string | null
   /** Autor no Bitrix (operador); ver o comentário da coluna no schema. */
   bitrixUserId: string | null
+  /** Último código de reação que o bot aplicou no Bitrix; ver o comentário da coluna. */
+  bitrixReaction: string | null
   createdAt: Date
 }
 
@@ -58,6 +60,7 @@ function mapRow(row: {
   fileName: string | null
   chatId: string | null
   bitrixUserId?: string | null
+  bitrixReaction?: string | null
   createdAt: Date
 }): ThinkzapMessageRecord {
   return {
@@ -72,6 +75,7 @@ function mapRow(row: {
     fileName: row.fileName,
     chatId: row.chatId,
     bitrixUserId: row.bitrixUserId ?? null,
+    bitrixReaction: row.bitrixReaction ?? null,
     createdAt: row.createdAt,
   }
 }
@@ -202,6 +206,21 @@ export class PrismaThinkzapMessageRepository {
       },
     })
     return row ? mapRow(row) : null
+  }
+
+  /**
+   * Grava (ou limpa, com `null`) o código da reação que o bot aplicou na mensagem.
+   * Chamado só **depois** de o Bitrix aceitar: o valor gravado é o que está de fato
+   * aplicado, e é o que o `Reaction.delete` seguinte vai precisar.
+   */
+  async updateBitrixReaction(
+    id: string,
+    bitrixReaction: string | null,
+  ): Promise<void> {
+    await prisma.thinkzapMessage.update({
+      where: { id },
+      data: { bitrixReaction },
+    })
   }
 
   async findByBitrixMessageId(

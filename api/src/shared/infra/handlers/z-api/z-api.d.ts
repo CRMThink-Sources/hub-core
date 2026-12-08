@@ -95,7 +95,12 @@ export type ReceivedMessageEvent = {
     vCard: string
     phones: string[]
   }
-  reaction: {
+  /**
+   * Só existe em evento de reação. `value` vazio = o contato **removeu** a reação;
+   * `referencedMessage.messageId` é a mensagem reagida (o `messageId` do evento é o da
+   * própria reação).
+   */
+  reaction?: {
     value: string
     time: number
     reactionBy: string
