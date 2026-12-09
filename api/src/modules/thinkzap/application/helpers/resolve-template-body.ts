@@ -24,6 +24,20 @@ export function extractTemplateVariableKeys(body: string): string[] {
 }
 
 /**
+ * Nomes das variáveis do corpo quando o template usa variáveis **nomeadas**
+ * (`{{nome}}`), na mesma ordem dos valores; `null` quando é posicional (`{{1}}`).
+ *
+ * A Meta recusa o envio de template nomeado cujo parâmetro não leva `parameter_name`
+ * (`Parameter name is missing or empty`, código 100). O formato não precisa ser lido
+ * do catálogo: um template nomeado tem ao menos um nome que não é número, e a Meta
+ * não deixa misturar os dois formatos no mesmo corpo.
+ */
+export function namedTemplateVariableKeys(body: string): string[] | null {
+  const keys = extractTemplateVariableKeys(body)
+  return keys.some(key => !/^\d+$/.test(key)) ? keys : null
+}
+
+/**
  * Substitui os placeholders do corpo pelos valores informados, **por ordem de
  * aparição**.
  *

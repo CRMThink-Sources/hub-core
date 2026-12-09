@@ -123,6 +123,15 @@ describe('PrismaWidgetOutboxRepository — botões de template', () => {
     findUniqueMock.mockReset().mockResolvedValue(null)
   })
 
+  it('grava os nomes das variáveis de template nomeado e omite a coluna sem eles', async () => {
+    await sut().create({ ...input, templateParameterNames: ['nome'] })
+    expect(createData().templateParameterNames).toEqual(['nome'])
+
+    createMock.mockClear()
+    await sut().create({ ...input })
+    expect(createData()).not.toHaveProperty('templateParameterNames')
+  })
+
   it('grava os valores dos botões dinâmicos', async () => {
     const buttons = [{ index: 1, subType: 'URL' as const, value: 'PED-1' }]
 

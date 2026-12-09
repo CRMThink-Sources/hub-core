@@ -39,6 +39,9 @@ export class CreateTemplateController extends Controller {
         name: body.data.name,
         category: body.data.category,
         language: body.data.language,
+        ...(body.data.parameter_format
+          ? { parameterFormat: body.data.parameter_format }
+          : {}),
         components: body.data.components,
         ...(req.file ? { headerImageFile: { data: req.file.buffer } } : {}),
       })

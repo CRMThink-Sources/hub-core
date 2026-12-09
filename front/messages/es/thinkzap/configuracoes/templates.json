@@ -120,7 +120,30 @@
     "pendente": {
       "nome": "Falta el nombre de la plantilla, en snake_case.",
       "corpo": "Falta el texto del mensaje.",
-      "exemplos": "Falta un ejemplo para cada variable."
+      "exemplos": "Falta un ejemplo para cada variable.",
+      "mistura": "El texto mezcla formatos de variables. Use un solo formato."
+    },
+    "formatoVariaveis": {
+      "titulo": "Formato de las variables",
+      "POSITIONAL": "Numeradas (1, 2, 3…)",
+      "NAMED": "Con nombre (nombre_cliente)",
+      "travado": "El formato de las variables no se puede cambiar después de creado. Para cambiarlo, cree otra plantilla.",
+      "dica": {
+        "POSITIONAL": "Las variables se numeran en el orden en que las inserta.",
+        "NAMED": "Usted da un nombre a cada variable, lo que facilita leer y reordenar el texto."
+      }
+    },
+    "nomeVariavel": {
+      "rotulo": "Nombre de la variable",
+      "inserir": "Insertar",
+      "dica": "Use solo letras minúsculas, números y _. Ej.: nombre_cliente.",
+      "empty": "Escriba un nombre para la variable.",
+      "invalid": "Use solo letras minúsculas, números y _ (sin espacios, acentos ni solo números).",
+      "duplicate": "Esta variable ya está en el texto: al insertar, el cursor va hasta ella."
+    },
+    "mistura": {
+      "POSITIONAL": "La variable {{variavel}} tiene nombre, pero esta plantilla usa variables numeradas. Use solo números (1, 2…) o cree la plantilla con variables con nombre.",
+      "NAMED": "La variable {{variavel}} es numérica, pero esta plantilla usa variables con nombre. Cámbiela por un nombre, como nombre_cliente."
     }
   },
   "campanha": {

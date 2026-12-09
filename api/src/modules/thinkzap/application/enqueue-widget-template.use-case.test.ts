@@ -157,6 +157,43 @@ describe('EnqueueWidgetTemplateUseCase', () => {
     })
   })
 
+  /**
+   * Incidente: cliente criou `{{nome}}` em vez de `{{1}}` e a Meta recusou o envio
+   * (`Parameter name is missing or empty`, código 100). Template nomeado exige o nome
+   * de cada parâmetro, então ele é gravado ao lado dos valores.
+   */
+  it('grava o nome de cada variável em template nomeado', async () => {
+    const sut = makeSut()
+
+    await sut.enqueueTemplate({
+      templateBody: 'Olá {{nome}}, pedido {{codigo_pedido}} saiu.',
+    })
+
+    expect(outboxCall(sut)).toMatchObject({
+      templateParameters: ['Maria', '1234'],
+      templateParameterNames: ['nome', 'codigo_pedido'],
+    })
+  })
+
+  it('não grava nomes em template posicional', async () => {
+    const sut = makeSut()
+
+    await sut.enqueueTemplate()
+
+    expect(outboxCall(sut)).not.toHaveProperty('templateParameterNames')
+  })
+
+  it('não grava nomes quando a contagem de valores não bate com a das variáveis', async () => {
+    const sut = makeSut()
+
+    await sut.enqueueTemplate({
+      templateBody: 'Olá {{nome}}, pedido {{codigo_pedido}} saiu.',
+      bodyParameters: ['Maria'],
+    })
+
+    expect(outboxCall(sut)).not.toHaveProperty('templateParameterNames')
+  })
+
   it('grava os valores dos botões dinâmicos com o index do catálogo', async () => {
     const sut = makeSut()
     const buttonParameters = [

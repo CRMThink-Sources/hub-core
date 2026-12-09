@@ -14,7 +14,10 @@ import {
   normalizePhoneNumber,
 } from '@/shared/helpers/normalize-phone-number'
 import { ensureLineInstance } from './helpers/ensure-line-instance'
-import { resolveTemplateBody } from './helpers/resolve-template-body'
+import {
+  namedTemplateVariableKeys,
+  resolveTemplateBody,
+} from './helpers/resolve-template-body'
 import { resolveTemplateLine } from './helpers/resolve-template-context'
 import { EnqueueWidgetTemplateResult } from './send-widget-template.types'
 
@@ -195,6 +198,8 @@ export class EnqueueTemplateSendService {
       templateName: input.templateName,
       templateLanguage: input.language,
       templateParameters: input.bodyParameters,
+      // Só em template nomeado: o provider precisa do nome de cada valor.
+      ...optionalNames(input.templateBody, input.bodyParameters),
       templateButtonParameters: input.buttonParameters ?? [],
       templateHeaderImageUrl: input.headerImageUrl ?? null,
       /**
@@ -229,4 +234,19 @@ export class EnqueueTemplateSendService {
       sentText,
     }
   }
+}
+
+/**
+ * Nomes das variáveis para gravar junto dos valores, ou nada em template posicional.
+ * Só vale se há um valor para cada nome: um pedido com a contagem errada segue sem
+ * nomes e é recusado pela validação de contagem, como já era.
+ */
+function optionalNames(
+  body: string,
+  values: readonly string[],
+): { templateParameterNames?: string[] } {
+  const names = namedTemplateVariableKeys(body)
+  return names && names.length === values.length
+    ? { templateParameterNames: names }
+    : {}
 }

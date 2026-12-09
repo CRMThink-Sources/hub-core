@@ -598,6 +598,10 @@ model ThinkzapWidgetOutbox {
   templateName             String? @map("template_name")
   templateLanguage         String? @map("template_language")
   templateParameters       Json?   @map("template_parameters")
+  /// Nome de cada variável do corpo, na ordem de `templateParameters`, em template com
+  /// variáveis nomeadas (`{{nome}}`): a Meta recusa o envio sem `parameter_name`. `NULL`
+  /// em template posicional e em row anterior à coluna: envia só os valores, como antes.
+  templateParameterNames   Json?   @map("template_parameter_names")
   /// Valores dos botões dinâmicos do template (link com variável e copiar código),
   /// como `{ index, subType, value }[]` — `index` é a posição do botão entre todos
   /// os botões do template. `NULL` em row anterior aos botões: envia sem botão.

@@ -27,12 +27,17 @@ export type TemplateComponent = {
   [key: string]: unknown
 }
 
+/** Formato das variáveis do corpo: `{{1}}` ou `{{nome}}`. Um só por template. */
+export type TemplateParameterFormat = 'POSITIONAL' | 'NAMED'
+
 export type ConnectorTemplate = {
   id: string
   name: string
   category: TemplateCategory
   language: string
   status: TemplateStatus
+  /** Ausente em resposta antiga da API: tratado como posicional. */
+  parameterFormat?: TemplateParameterFormat
   components: TemplateComponent[]
   /**
    * Imagem padrão do envio, em template com cabeçalho de imagem: é a que o widget e
@@ -45,6 +50,8 @@ export type CreateTemplatePayload = {
   name: string
   category: TemplateCategory
   language: string
+  /** Ausente = posicional. Na edição, o da API é o do template e não muda. */
+  parameter_format?: TemplateParameterFormat
   components: TemplateComponent[]
 }
 

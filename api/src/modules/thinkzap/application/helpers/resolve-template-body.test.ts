@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { resolveTemplateBody } from './resolve-template-body'
+import {
+  namedTemplateVariableKeys,
+  resolveTemplateBody,
+} from './resolve-template-body'
 
 describe('resolveTemplateBody', () => {
   it('substitui placeholders posicionais na ordem de aparição', () => {
@@ -71,5 +74,25 @@ describe('corpo com chaves em excesso', () => {
     expect(resolveTemplateBody('Ola {{1}}, número {{2}}', ['Joao', '6'])).toBe(
       'Ola Joao, número 6',
     )
+  })
+})
+
+describe('namedTemplateVariableKeys', () => {
+  it('devolve os nomes na ordem dos valores em template nomeado', () => {
+    expect(
+      namedTemplateVariableKeys('Olá {{nome}}, {{pedido}}, tchau {{nome}}'),
+    ).toEqual(['nome', 'pedido'])
+  })
+
+  it('devolve null em template posicional', () => {
+    expect(namedTemplateVariableKeys('Olá {{1}}, {{2}}')).toBeNull()
+  })
+
+  it('devolve null sem variável', () => {
+    expect(namedTemplateVariableKeys('Bem-vindo')).toBeNull()
+  })
+
+  it('aceita o corpo do robô, com chaves a mais', () => {
+    expect(namedTemplateVariableKeys('Olá {{{nome}}}')).toEqual(['nome'])
   })
 })

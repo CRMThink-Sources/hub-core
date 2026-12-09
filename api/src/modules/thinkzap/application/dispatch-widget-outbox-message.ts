@@ -220,6 +220,9 @@ function templateDescriptorOf(
     templateName: row.templateName,
     language: row.templateLanguage,
     bodyParameters: row.templateParameters ?? [],
+    ...(row.templateParameterNames
+      ? { bodyParameterNames: row.templateParameterNames }
+      : {}),
     buttonParameters: row.templateButtonParameters ?? [],
     ...(row.templateHeaderImageUrl
       ? { headerImageUrl: row.templateHeaderImageUrl }

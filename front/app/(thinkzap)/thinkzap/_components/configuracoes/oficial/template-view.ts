@@ -3,6 +3,7 @@ import type {
   TemplateButton,
   TemplateCategory,
   TemplateComponent,
+  TemplateParameterFormat,
   TemplateStatus,
 } from '@/app/hooks/use-connector-templates'
 import { templateHeaderOf } from './template-header'
@@ -88,14 +89,14 @@ export function categoryLocked(status: TemplateStatus): boolean {
   return status === 'APPROVED'
 }
 
-/** Trecho do texto de preview: texto puro ou uma variável `{{n}}`. */
+/** Trecho do texto de preview: texto puro ou uma variável (`{{1}}`, `{{nome}}`). */
 export type PreviewSegment = { text: string; variable: boolean }
 
 /** Separa as variáveis `{{n}}` para o preview destacá-las. */
 export function previewSegments(text: string): PreviewSegment[] {
   const segments: PreviewSegment[] = []
   let last = 0
-  for (const match of text.matchAll(/\{\{\s*\d+\s*\}\}/g)) {
+  for (const match of text.matchAll(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g)) {
     const start = match.index ?? 0
     if (start > last) {
       segments.push({ text: text.slice(last, start), variable: false })
@@ -119,7 +120,10 @@ export type TemplateFormInitial = {
   body: string
   footer: string
   header: 'NONE' | 'IMAGE'
-  examples: Record<number, string>
+  /** Formato das variáveis; fixo depois da criação. */
+  parameterFormat: TemplateParameterFormat
+  /** Exemplo de cada variável, por número (`'1'`) ou por nome. */
+  examples: Record<string, string>
   buttons: TemplateButton[]
 }
 
@@ -128,18 +132,31 @@ export function formInitialOf(
 ): TemplateFormInitial {
   const body = template.components.find(c => c.type === 'BODY')
   const bodyText = typeof body?.text === 'string' ? body.text : ''
-  const variables = [
-    ...new Set(
-      [...bodyText.matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map(m => Number(m[1])),
-    ),
-  ].sort((a, b) => a - b)
-  const sample = (body?.example as { body_text?: unknown[][] } | undefined)
-    ?.body_text?.[0]
-  const examples: Record<number, string> = {}
-  variables.forEach((variable, i) => {
-    const value = Array.isArray(sample) ? sample[i] : undefined
-    if (typeof value === 'string') examples[variable] = value
-  })
+  const parameterFormat = template.parameterFormat ?? 'POSITIONAL'
+  const variables = extractBodyVariables(bodyText, parameterFormat)
+  const rawExample = body?.example as
+    | {
+        body_text?: unknown[][]
+        body_text_named_params?: { param_name?: unknown; example?: unknown }[]
+      }
+    | undefined
+  const examples: Record<string, string> = {}
+  if (parameterFormat === 'NAMED') {
+    for (const item of rawExample?.body_text_named_params ?? []) {
+      if (
+        typeof item.param_name === 'string' &&
+        typeof item.example === 'string'
+      ) {
+        examples[item.param_name] = item.example
+      }
+    }
+  } else {
+    const sample = rawExample?.body_text?.[0]
+    variables.forEach((variable, i) => {
+      const value = Array.isArray(sample) ? sample[i] : undefined
+      if (typeof value === 'string') examples[variable] = value
+    })
+  }
 
   const rawButtons = template.components.find(
     c => c.type === 'BUTTONS',
@@ -156,6 +173,7 @@ export function formInitialOf(
     footer: componentText(template.components, 'FOOTER'),
     header:
       templateHeaderOf(template.components) === 'IMAGE' ? 'IMAGE' : 'NONE',
+    parameterFormat,
     examples,
     buttons,
   }
@@ -213,15 +231,140 @@ export function insertNextVariable(
   }
 }
 
+/**
+ * Nome de variável nomeada aceito pela Meta: minúsculas, dígitos e `_`. **A mesma
+ * regra vive em `api/.../domain/template-variables.ts`**; se divergirem, o formulário
+ * aceita um nome que a API recusa.
+ */
+export const NAMED_VARIABLE_REGEX = /^[a-z0-9_]+$/
+
+const BODY_PLACEHOLDER = /\{\{([^{}]*)\}\}/g
+
+/** Variável numerada (`{{1}}`) ou nomeada (`{{nome}}`), as que o formulário gera. */
+function isPositionalKey(key: string): boolean {
+  return /^\d+$/.test(key)
+}
+
+/**
+ * Variáveis do corpo, sem repetição. Posicional: ordem numérica (a Meta lê o
+ * exemplo nessa ordem). Nomeado: ordem de aparição. Variável do outro formato não
+ * entra: ela é reportada por `mixedVariableOf`.
+ */
+export function extractBodyVariables(
+  text: string,
+  format: TemplateParameterFormat,
+): string[] {
+  const found: string[] = []
+  for (const match of text.matchAll(BODY_PLACEHOLDER)) {
+    const key = (match[1] ?? '').trim()
+    if (!key || found.includes(key)) continue
+    if (
+      format === 'POSITIONAL' ? isPositionalKey(key) : !isPositionalKey(key)
+    ) {
+      found.push(key)
+    }
+  }
+  return format === 'POSITIONAL'
+    ? found.sort((a, b) => Number(a) - Number(b))
+    : found
+}
+
+/**
+ * Primeira variável que não é do formato do template (nome em template numerado ou
+ * número em template nomeado), ou `null`. Mistura é reprovada na revisão da Meta.
+ */
+export function mixedVariableOf(
+  text: string,
+  format: TemplateParameterFormat,
+): string | null {
+  for (const match of text.matchAll(BODY_PLACEHOLDER)) {
+    const key = (match[1] ?? '').trim()
+    if (!key) continue
+    if (
+      format === 'POSITIONAL' ? !isPositionalKey(key) : isPositionalKey(key)
+    ) {
+      return key
+    }
+  }
+  return null
+}
+
+/** Por que o nome digitado para a variável não serve, ou `null` se serve. */
+export type VariableNameProblem = 'empty' | 'invalid' | 'duplicate'
+
+export function variableNameProblem(
+  name: string,
+  body: string,
+): VariableNameProblem | null {
+  const trimmed = name.trim()
+  if (!trimmed) return 'empty'
+  if (!NAMED_VARIABLE_REGEX.test(trimmed) || isPositionalKey(trimmed)) {
+    return 'invalid'
+  }
+  if (extractBodyVariables(body, 'NAMED').includes(trimmed)) return 'duplicate'
+  return null
+}
+
+/**
+ * Insere `{{nome}}` na posição do cursor. Nome já usado não duplica: devolve o
+ * texto como está e leva o cursor para depois da variável que já existe.
+ */
+export function insertNamedVariable(
+  text: string,
+  cursor: number,
+  name: string,
+): { text: string; cursor: number; duplicate: boolean } {
+  const existing = new RegExp(`\\{\\{\\s*${name}\\s*\\}\\}`).exec(text)
+  if (existing) {
+    return {
+      text,
+      cursor: existing.index + existing[0].length,
+      duplicate: true,
+    }
+  }
+  const token = `{{${name}}}`
+  const at = Math.min(Math.max(cursor, 0), text.length)
+  return {
+    text: text.slice(0, at) + token + text.slice(at),
+    cursor: at + token.length,
+    duplicate: false,
+  }
+}
+
+/**
+ * `example` do componente BODY como a Meta lê: lista de valores em ordem
+ * (`body_text`) no posicional, e pares nome/valor (`body_text_named_params`) no
+ * nomeado. Sem variável, sem exemplo.
+ */
+export function buildBodyExample(
+  variables: string[],
+  examples: Record<string, string>,
+  format: TemplateParameterFormat,
+): Record<string, unknown> | undefined {
+  if (variables.length === 0) return undefined
+  const valueOf = (v: string) => (examples[v] ?? '').trim()
+  return format === 'NAMED'
+    ? {
+        body_text_named_params: variables.map(v => ({
+          param_name: v,
+          example: valueOf(v),
+        })),
+      }
+    : { body_text: [variables.map(valueOf)] }
+}
+
 /** O primeiro motivo que ainda impede salvar, como chave de tradução. */
 export function firstMissingKey(input: {
   nameValid: boolean
   body: string
   examplesFilled: boolean
   headerViolation: string | null
+  /** Variável de outro formato no corpo; ausente = sem mistura. */
+  mixedVariable?: string | null
 }): string | null {
   if (!input.nameValid) return 'form.pendente.nome'
   if (!input.body.trim()) return 'form.pendente.corpo'
+  if (input.mixedVariable) return 'form.pendente.mistura'
   if (!input.examplesFilled) return 'form.pendente.exemplos'
   if (input.headerViolation)
     return `form.cabecalho.erros.${input.headerViolation}`

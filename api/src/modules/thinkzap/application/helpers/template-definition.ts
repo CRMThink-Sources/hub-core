@@ -1,7 +1,13 @@
 import {
   TemplateCategory,
   TemplateComponent,
+  TemplateParameterFormat,
 } from '@/modules/thinkzap/domain/ports/whatsapp-template-provider.port'
+import {
+  type NamedBodyExample,
+  namedVariablesWithoutExample,
+  validateBodyVariables,
+} from '@/modules/thinkzap/domain/template-variables'
 import {
   TEMPLATE_BUTTON_LIMITS,
   TemplateButtonViolation,
@@ -56,6 +62,8 @@ export type TemplateDefinition = {
   name: string
   category: TemplateCategory
   language: string
+  /** Formato das variáveis do corpo. Ausente = posicional. */
+  parameterFormat?: TemplateParameterFormat
   components: TemplateComponent[]
   /**
    * Arquivo da imagem de exemplo, quando o operador enviou um em vez do link.
@@ -84,6 +92,7 @@ export function validateTemplateDefinition(input: TemplateDefinition): void {
       'Template deve conter ao menos um componente BODY',
     )
   }
+  validateBodyVariablesOf(input)
 
   const buttons = input.components.find(c => c.type === 'BUTTONS')?.buttons
   const [violation] = validateTemplateButtons(
@@ -102,6 +111,48 @@ export function validateTemplateDefinition(input: TemplateDefinition): void {
   if (headerViolation) {
     throw new InvalidTemplateHeaderImageError(
       HEADER_VIOLATION_MESSAGES[headerViolation.code],
+    )
+  }
+}
+
+/**
+ * Variáveis do corpo contra o formato declarado. A Meta reprova na revisão (dias
+ * depois) o template que mistura `{{1}}` com `{{nome}}` ou que não traz exemplo de
+ * variável nomeada; aqui o erro volta na hora, dizendo o que corrigir.
+ *
+ * Exemplo de template posicional não é cobrado aqui: sempre foi responsabilidade do
+ * formulário, e mudar isso recusaria pedidos que hoje passam.
+ */
+function validateBodyVariablesOf(input: TemplateDefinition): void {
+  const format = input.parameterFormat ?? 'POSITIONAL'
+  const body = input.components.find(c => c.type === 'BODY')
+  const text = typeof body?.text === 'string' ? body.text : ''
+
+  const violation = validateBodyVariables(text, format)
+  if (violation?.code === 'mixed_formats') {
+    throw new InvalidTemplateError(
+      format === 'NAMED'
+        ? `A variável {{${violation.key}}} é numérica, mas o template usa variáveis nomeadas. Troque por um nome (ex.: {{nome_cliente}})`
+        : `A variável {{${violation.key}}} é nomeada, mas o template usa variáveis numeradas. Use {{1}}, {{2}}… ou crie o template com variáveis nomeadas`,
+    )
+  }
+  if (violation?.code === 'invalid_name') {
+    throw new InvalidTemplateError(
+      `O nome da variável {{${violation.key}}} é inválido: use apenas letras minúsculas, números e _ (sem espaço nem acento)`,
+    )
+  }
+
+  if (format !== 'NAMED') return
+  const example = body?.example as
+    | { body_text_named_params?: NamedBodyExample[] }
+    | undefined
+  const missing = namedVariablesWithoutExample(
+    text,
+    example?.body_text_named_params ?? [],
+  )
+  if (missing.length > 0) {
+    throw new InvalidTemplateError(
+      `Falta o exemplo da variável {{${missing[0]}}}: a Meta exige um exemplo para cada variável`,
     )
   }
 }

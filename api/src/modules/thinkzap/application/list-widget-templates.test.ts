@@ -59,6 +59,7 @@ function template(overrides: Partial<Template> = {}): Template {
     category: 'UTILITY',
     language: 'pt_BR',
     status: 'APPROVED',
+    parameterFormat: 'POSITIONAL',
     components: [{ type: 'BODY', text: 'Olá {{1}}, seu pedido {{2}} saiu.' }],
     ...overrides,
   }

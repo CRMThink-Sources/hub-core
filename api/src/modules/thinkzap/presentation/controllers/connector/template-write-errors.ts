@@ -67,6 +67,7 @@ export const templateBodySchema = z.object({
   name: z.string().min(1),
   category: z.enum(['UTILITY', 'MARKETING', 'AUTHENTICATION']),
   language: z.string().min(1),
+  parameter_format: z.enum(['POSITIONAL', 'NAMED']).optional(),
   components: z
     .array(z.union([buttonsComponentSchema, headerSchema, componentSchema]))
     .min(1),
