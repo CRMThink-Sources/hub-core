@@ -4,6 +4,7 @@ import {
   Template,
   TemplateCategory,
   TemplateComponent,
+  TemplateParameterFormat,
 } from '@/modules/thinkzap/domain/ports/whatsapp-template-provider.port'
 import { TemplateSampleImageFetcher } from '@/modules/thinkzap/domain/ports/template-sample-image-fetcher.port'
 import type { TemplateImageStorage } from '@/modules/thinkzap/domain/ports/template-image-storage.port'
@@ -55,6 +56,11 @@ export type UpdateConnectorTemplateInput = ResolveTemplateContextInput & {
   name: string
   category: TemplateCategory
   language: string
+  /**
+   * Formato das variáveis. Só confere com o do template: o formato não muda na
+   * edição. Ausente = o do template.
+   */
+  parameterFormat?: TemplateParameterFormat
   /**
    * Cabeçalho de imagem sem `example` e sem arquivo = manter a imagem: a amostra
    * enviada é a imagem padrão do envio do template.
@@ -113,7 +119,11 @@ export class UpdateConnectorTemplateUseCase {
       components = withHeaderImageUrl(components, defaults.headerImageUrl)
     }
 
-    validateTemplateDefinition({ ...input, components })
+    validateTemplateDefinition({
+      ...input,
+      parameterFormat: current.parameterFormat,
+      components,
+    })
     const headerSampleImage = input.headerImageFile
       ? imageFromFile(input.headerImageFile.data)
       : undefined
@@ -136,6 +146,7 @@ export class UpdateConnectorTemplateUseCase {
         name: input.name,
         category: input.category,
         language: input.language,
+        parameterFormat: current.parameterFormat,
         components,
       })
     } else {
@@ -145,6 +156,7 @@ export class UpdateConnectorTemplateUseCase {
         name: input.name,
         category: input.category,
         language: input.language,
+        parameterFormat: current.parameterFormat,
         components,
         ...(headerSampleImage ? { headerSampleImage } : {}),
       })
@@ -199,6 +211,14 @@ function assertEditable(
   if (input.language !== current.language) {
     throw new TemplateNotEditableError(
       'O idioma do template não pode ser alterado',
+    )
+  }
+  if (
+    input.parameterFormat &&
+    input.parameterFormat !== current.parameterFormat
+  ) {
+    throw new TemplateNotEditableError(
+      'O formato das variáveis (numeradas ou nomeadas) não pode ser alterado: crie um novo template',
     )
   }
   if (current.status === 'APPROVED' && input.category !== current.category) {

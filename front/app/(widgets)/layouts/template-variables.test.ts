@@ -314,3 +314,34 @@ describe('mergeCrmTemplateValues', () => {
     expect(mergeCrmTemplateValues(body, current, {})).toBe(current)
   })
 })
+
+describe('template com variáveis nomeadas', () => {
+  const body =
+    'Olá {{nome_cliente}}, pedido {{codigo_pedido}}, até {{nome_cliente}}'
+
+  it('gera um campo por nome, na ordem de aparição', () => {
+    expect(extractTemplateVariables(body)).toEqual([
+      'nome_cliente',
+      'codigo_pedido',
+    ])
+  })
+
+  it('entrega os valores na ordem do corpo, não na ordem em que foram digitados', () => {
+    expect(
+      orderedTemplateParameters(body, {
+        codigo_pedido: 'A-123',
+        nome_cliente: 'Maria',
+      }),
+    ).toEqual(['Maria', 'A-123'])
+  })
+
+  it('só libera o envio com todos os nomes preenchidos', () => {
+    expect(hasAllTemplateVariables(body, { nome_cliente: 'Maria' })).toBe(false)
+    expect(
+      hasAllTemplateVariables(body, {
+        nome_cliente: 'Maria',
+        codigo_pedido: 'A-123',
+      }),
+    ).toBe(true)
+  })
+})

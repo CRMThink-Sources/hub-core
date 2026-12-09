@@ -7,6 +7,7 @@ import {
   WhatsAppTemplateProvider,
 } from '@/modules/thinkzap/domain/ports/whatsapp-template-provider.port'
 import { headerImageExampleOf } from '@/modules/thinkzap/domain/template-header'
+import { parameterFormatOf } from '@/modules/thinkzap/domain/template-variables'
 import { HubMessageClient } from '@/modules/thinkzap/infra/clients/hubmessage.client'
 import {
   CreateTemplateParams,
@@ -79,7 +80,7 @@ export class HubMessageTemplateProvider implements WhatsAppTemplateProvider {
       // e o texto usa `{{1}}`; `allow_category_change` evita rejeição quando ela
       // reclassifica a categoria por conta própria.
       allow_category_change: true,
-      parameter_format: 'POSITIONAL',
+      parameter_format: input.parameterFormat ?? 'POSITIONAL',
       components: input.components.map(component =>
         toRawComponent(component, uploadedHandle),
       ),
@@ -99,6 +100,7 @@ function toDomainTemplate(raw: HubMessageTemplate): Template {
     category: raw.category,
     language: raw.language,
     status: raw.status,
+    parameterFormat: parameterFormatOf(raw.parameter_format),
     components: raw.components.map(toDomainComponent),
   }
 }

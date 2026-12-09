@@ -30,6 +30,7 @@ const row = (
   templateName: null,
   templateLanguage: null,
   templateParameters: null,
+  templateParameterNames: null,
   templateButtonParameters: null,
   templateHeaderImageUrl: null,
   buttonPayload: null,

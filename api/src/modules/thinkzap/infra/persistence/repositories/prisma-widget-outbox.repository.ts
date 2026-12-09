@@ -61,6 +61,8 @@ export type WidgetOutboxRecord = {
   templateName: string | null
   templateLanguage: string | null
   templateParameters: string[] | null
+  /** Nome de cada valor, em template nomeado; `null` em posicional e em row antiga. */
+  templateParameterNames: string[] | null
   /** Botões dinâmicos do template; `null` em row anterior a eles. */
   templateButtonParameters: TemplateButtonParameter[] | null
   /** Imagem do cabeçalho do template; `null` = envio sem cabeçalho. */
@@ -161,6 +163,8 @@ export type CreateWidgetOutboxInput = {
   templateName?: string
   templateLanguage?: string
   templateParameters?: string[]
+  /** Só em template nomeado, na ordem de `templateParameters`; ausente = coluna nula. */
+  templateParameterNames?: string[]
   /** Vazio ou ausente = template sem botão dinâmico; a coluna fica nula. */
   templateButtonParameters?: TemplateButtonParameter[]
   /** Ausente = template sem cabeçalho de imagem; a coluna fica nula. */
@@ -284,6 +288,7 @@ type OutboxRow = {
   templateName: string | null
   templateLanguage: string | null
   templateParameters: unknown
+  templateParameterNames: unknown
   templateButtonParameters: unknown
   templateHeaderImageUrl: string | null
   buttonPayload: unknown
@@ -340,6 +345,7 @@ export function mapRow(row: OutboxRow): WidgetOutboxRecord {
     templateName: row.templateName,
     templateLanguage: row.templateLanguage,
     templateParameters: toBodyParameters(row.templateParameters),
+    templateParameterNames: toBodyParameters(row.templateParameterNames),
     templateButtonParameters: toButtonParameters(row.templateButtonParameters),
     templateHeaderImageUrl: row.templateHeaderImageUrl,
     buttonPayload: toButtonPayload(row.buttonPayload),
@@ -390,6 +396,7 @@ export function mapRow(row: OutboxRow): WidgetOutboxRecord {
 function toCreateData(input: CreateWidgetOutboxInput) {
   const {
     templateParameters,
+    templateParameterNames,
     templateButtonParameters,
     buttonPayload,
     mediaSource,
@@ -402,6 +409,7 @@ function toCreateData(input: CreateWidgetOutboxInput) {
     id: randomUUID(),
     ...rest,
     ...(templateParameters ? { templateParameters } : {}),
+    ...(templateParameterNames?.length ? { templateParameterNames } : {}),
     ...(templateButtonParameters?.length ? { templateButtonParameters } : {}),
     ...(buttonPayload ? { buttonPayload } : {}),
     ...(mediaSource ? { mediaSource: mediaSource as object } : {}),

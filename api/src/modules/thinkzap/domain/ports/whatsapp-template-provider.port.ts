@@ -9,6 +9,9 @@
  */
 
 import type { TemplateSampleImage } from './template-sample-image-fetcher.port'
+import type { TemplateParameterFormat } from '../template-variables'
+
+export type { TemplateParameterFormat }
 
 /** Categoria exigida pela Meta na criação do template. */
 export type TemplateCategory = 'UTILITY' | 'MARKETING' | 'AUTHENTICATION'
@@ -52,6 +55,8 @@ export type Template = {
   category: TemplateCategory
   language: string
   status: TemplateStatus
+  /** Formato das variáveis do corpo; template sem o campo na Meta é posicional. */
+  parameterFormat: TemplateParameterFormat
   components: TemplateComponent[]
 }
 
@@ -61,6 +66,8 @@ export type CreateTemplateInput = {
   name: string
   category: TemplateCategory
   language: string
+  /** Formato das variáveis do corpo. Ausente = posicional, como sempre foi. */
+  parameterFormat?: TemplateParameterFormat
   components: TemplateComponent[]
   /**
    * Imagem de exemplo do cabeçalho enviada como arquivo (já validada). Ausente

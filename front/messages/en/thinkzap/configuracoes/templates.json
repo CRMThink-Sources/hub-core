@@ -120,7 +120,30 @@
     "pendente": {
       "nome": "The template name is missing, in snake_case.",
       "corpo": "The message text is missing.",
-      "exemplos": "Each variable needs an example."
+      "exemplos": "Each variable needs an example.",
+      "mistura": "The text mixes variable formats. Use only one format."
+    },
+    "formatoVariaveis": {
+      "titulo": "Variable format",
+      "POSITIONAL": "Numbered (1, 2, 3…)",
+      "NAMED": "Named (customer_name)",
+      "travado": "The variable format can't be changed after creation. To change it, create another template.",
+      "dica": {
+        "POSITIONAL": "Variables are numbered in the order you insert them.",
+        "NAMED": "You name each variable, which makes the text easier to read and reorder."
+      }
+    },
+    "nomeVariavel": {
+      "rotulo": "Variable name",
+      "inserir": "Insert",
+      "dica": "Use only lowercase letters, numbers and _. E.g.: customer_name.",
+      "empty": "Type a name for the variable.",
+      "invalid": "Use only lowercase letters, numbers and _ (no spaces, accents or number-only names).",
+      "duplicate": "This variable is already in the text: inserting moves the cursor to it."
+    },
+    "mistura": {
+      "POSITIONAL": "The variable {{variavel}} is named, but this template uses numbered variables. Use only numbers (1, 2…) or create the template with named variables.",
+      "NAMED": "The variable {{variavel}} is numeric, but this template uses named variables. Replace it with a name, such as customer_name."
     }
   },
   "campanha": {

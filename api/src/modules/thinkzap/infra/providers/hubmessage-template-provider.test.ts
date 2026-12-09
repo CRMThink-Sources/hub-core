@@ -50,6 +50,7 @@ describe('HubMessageTemplateProvider', () => {
         category: 'UTILITY',
         language: 'pt_BR',
         status: 'APPROVED',
+        parameterFormat: 'POSITIONAL',
         components: [{ type: 'BODY', text: 'Olá {{1}}' }],
       },
     ])
@@ -92,6 +93,52 @@ describe('HubMessageTemplateProvider', () => {
       status: 'PENDING',
       category: 'UTILITY',
     })
+  })
+
+  it('cadastra template nomeado com parameter_format NAMED', async () => {
+    const client = makeClient()
+    const provider = new HubMessageTemplateProvider(client)
+
+    await provider.createTemplate({
+      wabaId: 'waba_1',
+      name: 'order_update',
+      category: 'UTILITY',
+      language: 'pt_BR',
+      parameterFormat: 'NAMED',
+      components: [
+        {
+          type: 'BODY',
+          text: 'Olá {{nome_cliente}}',
+          example: {
+            body_text_named_params: [
+              { param_name: 'nome_cliente', example: 'João' },
+            ],
+          },
+        },
+      ],
+    })
+
+    expect(client.createTemplate).toHaveBeenCalledWith(
+      'waba_1',
+      expect.objectContaining({ parameter_format: 'NAMED' }),
+    )
+  })
+
+  it('lista o formato das variáveis, assumindo posicional quando a Meta não informa', async () => {
+    const client = makeClient({
+      listTemplates: vi.fn().mockResolvedValue({
+        data: [
+          { ...rawTemplate(), id: 'a', parameter_format: 'NAMED' },
+          { ...rawTemplate(), id: 'b', parameter_format: undefined },
+        ],
+      }),
+    })
+
+    const result = await new HubMessageTemplateProvider(client).listTemplates(
+      'waba_1',
+    )
+
+    expect(result.map(t => t.parameterFormat)).toEqual(['NAMED', 'POSITIONAL'])
   })
 
   it('traduz o cabeçalho de imagem neutro para header_handle com o link', async () => {

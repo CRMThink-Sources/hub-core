@@ -3,6 +3,7 @@ import {
   CreatedTemplate,
   TemplateCategory,
   TemplateComponent,
+  TemplateParameterFormat,
 } from '@/modules/thinkzap/domain/ports/whatsapp-template-provider.port'
 import { GetAplicationContext } from '@/modules/application/application/get-aplication-context'
 import { headerImageExampleOf } from '@/modules/thinkzap/domain/template-header'
@@ -31,6 +32,8 @@ export type CreateConnectorTemplateInput = {
   name: string
   category: TemplateCategory
   language: string
+  /** Formato das variáveis do corpo. Ausente = posicional. */
+  parameterFormat?: TemplateParameterFormat
   components: TemplateComponent[]
   /**
    * Arquivo da imagem de exemplo, quando o operador enviou um em vez do link.
@@ -99,6 +102,7 @@ export class CreateConnectorTemplateUseCase {
         name: input.name,
         category: input.category,
         language: input.language,
+        parameterFormat: input.parameterFormat ?? 'POSITIONAL',
         components,
       })
       await this.saveDefaultImage(input, components)
@@ -110,6 +114,7 @@ export class CreateConnectorTemplateUseCase {
       name: input.name,
       category: input.category,
       language: input.language,
+      parameterFormat: input.parameterFormat ?? 'POSITIONAL',
       components: input.components,
       ...(headerSampleImage ? { headerSampleImage } : {}),
     })
