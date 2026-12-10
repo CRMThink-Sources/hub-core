@@ -124,9 +124,15 @@
       "mistura": "Há variáveis de formatos diferentes no texto. Use só um formato."
     },
     "formatoVariaveis": {
-      "titulo": "Formato das variáveis",
+      "titulo": "Tipo de variável",
       "POSITIONAL": "Numeradas (1, 2, 3…)",
       "NAMED": "Nomeadas (nome_cliente)",
+      "ajuda": {
+        "descricao": "As variáveis são espaços reservados usados para inserir dinamicamente informações ou dados específicos no seu modelo. Você pode inserir um nome ou número como uma variável.",
+        "exemplos": "Exemplos:",
+        "nome": "Nome: {{exemplo}}",
+        "numero": "Número: {{exemplo}}"
+      },
       "travado": "O formato das variáveis não pode ser alterado depois de criado. Para mudar, crie outro template.",
       "dica": {
         "POSITIONAL": "As variáveis são numeradas na ordem em que você as insere.",
