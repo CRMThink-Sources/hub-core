@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { HintTooltip } from '../../bots/hint-tooltip'
 import {
   useCreateTemplate,
   useUpdateTemplate,
@@ -456,9 +457,23 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
             </fieldset>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="template-variable-format">
-                {t('form.formatoVariaveis.titulo')}
-              </Label>
+              <div className="flex items-center gap-1.5">
+                <Label htmlFor="template-variable-format">
+                  {t('form.formatoVariaveis.titulo')}
+                </Label>
+                <HintTooltip
+                  text={[
+                    t('form.formatoVariaveis.ajuda.descricao'),
+                    t('form.formatoVariaveis.ajuda.exemplos'),
+                    t('form.formatoVariaveis.ajuda.nome', {
+                      exemplo: '{{order_id}}',
+                    }),
+                    t('form.formatoVariaveis.ajuda.numero', {
+                      exemplo: '{{1}}',
+                    }),
+                  ].join(' ')}
+                />
+              </div>
               <select
                 id="template-variable-format"
                 value={parameterFormat}

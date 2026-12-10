@@ -124,9 +124,15 @@
       "mistura": "El texto mezcla formatos de variables. Use un solo formato."
     },
     "formatoVariaveis": {
-      "titulo": "Formato de las variables",
+      "titulo": "Tipo de variable",
       "POSITIONAL": "Numeradas (1, 2, 3…)",
       "NAMED": "Con nombre (nombre_cliente)",
+      "ajuda": {
+        "descricao": "Las variables son marcadores de posición que se usan para insertar de forma dinámica información o datos específicos en tu plantilla. Puedes insertar un nombre o un número como variable.",
+        "exemplos": "Ejemplos:",
+        "nome": "Nombre: {{exemplo}}",
+        "numero": "Número: {{exemplo}}"
+      },
       "travado": "El formato de las variables no se puede cambiar después de creado. Para cambiarlo, cree otra plantilla.",
       "dica": {
         "POSITIONAL": "Las variables se numeran en el orden en que las inserta.",

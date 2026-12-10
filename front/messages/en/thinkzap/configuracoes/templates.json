@@ -124,9 +124,15 @@
       "mistura": "The text mixes variable formats. Use only one format."
     },
     "formatoVariaveis": {
-      "titulo": "Variable format",
+      "titulo": "Variable type",
       "POSITIONAL": "Numbered (1, 2, 3…)",
       "NAMED": "Named (customer_name)",
+      "ajuda": {
+        "descricao": "Variables are placeholders used to dynamically insert specific information or data into your template. You can insert a name or a number as a variable.",
+        "exemplos": "Examples:",
+        "nome": "Name: {{exemplo}}",
+        "numero": "Number: {{exemplo}}"
+      },
       "travado": "The variable format can't be changed after creation. To change it, create another template.",
       "dica": {
         "POSITIONAL": "Variables are numbered in the order you insert them.",
