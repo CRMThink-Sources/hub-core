@@ -23,11 +23,16 @@ export type TemplateMessageDescriptor = {
   /**
    * Valores das variáveis do corpo, **na ordem posicional** das variáveis.
    *
-   * Posicional cobre os dois formatos de parâmetro da Meta: template `NAMED`
-   * (`{{nome}}`) também é consumido por posição, desde que a ordem seja a de
-   * aparição no corpo. Vazio em template sem variável.
+   * Vazio em template sem variável.
    */
   bodyParameters: string[]
+  /**
+   * Nome de cada valor de `bodyParameters` (mesma ordem), em template **nomeado**
+   * (`{{nome}}`). A Meta recusa o envio de template nomeado sem `parameter_name` em
+   * cada parâmetro ("Parameter name is missing or empty", código 100). Ausente em
+   * template posicional: o envio leva só os valores, como sempre foi.
+   */
+  bodyParameterNames?: string[]
   /**
    * Valores dos botões dinâmicos, cada um amarrado à posição do botão no template.
    * Vazio ou ausente em template sem botão dinâmico — botão estático não leva

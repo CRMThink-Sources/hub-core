@@ -120,7 +120,36 @@
     "pendente": {
       "nome": "Falta o nome do template, em snake_case.",
       "corpo": "Falta o texto da mensagem.",
-      "exemplos": "Falta um exemplo para cada variável."
+      "exemplos": "Falta um exemplo para cada variável.",
+      "mistura": "Há variáveis de formatos diferentes no texto. Use só um formato."
+    },
+    "formatoVariaveis": {
+      "titulo": "Tipo de variável",
+      "POSITIONAL": "Numeradas (1, 2, 3…)",
+      "NAMED": "Nomeadas (nome_cliente)",
+      "ajuda": {
+        "descricao": "As variáveis são espaços reservados usados para inserir dinamicamente informações ou dados específicos no seu modelo. Você pode inserir um nome ou número como uma variável.",
+        "exemplos": "Exemplos:",
+        "nome": "Nome: {{exemplo}}",
+        "numero": "Número: {{exemplo}}"
+      },
+      "travado": "O formato das variáveis não pode ser alterado depois de criado. Para mudar, crie outro template.",
+      "dica": {
+        "POSITIONAL": "As variáveis são numeradas na ordem em que você as insere.",
+        "NAMED": "Você dá um nome a cada variável, o que facilita ler e reordenar o texto."
+      }
+    },
+    "nomeVariavel": {
+      "rotulo": "Nome da variável",
+      "inserir": "Inserir",
+      "dica": "Use apenas letras minúsculas, números e _. Ex.: nome_cliente.",
+      "empty": "Digite um nome para a variável.",
+      "invalid": "Use apenas letras minúsculas, números e _ (sem espaço, acento ou só número).",
+      "duplicate": "Essa variável já está no texto: ao inserir, o cursor vai até ela."
+    },
+    "mistura": {
+      "POSITIONAL": "A variável {{variavel}} tem nome, mas este template usa variáveis numeradas. Use apenas números (1, 2…) ou crie o template com variáveis nomeadas.",
+      "NAMED": "A variável {{variavel}} é numérica, mas este template usa variáveis nomeadas. Troque por um nome, como nome_cliente."
     }
   },
   "campanha": {

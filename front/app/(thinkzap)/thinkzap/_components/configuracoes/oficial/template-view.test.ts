@@ -7,6 +7,11 @@ import {
   filterTemplates,
   firstMissingKey,
   insertNextVariable,
+  insertNamedVariable,
+  extractBodyVariables,
+  mixedVariableOf,
+  variableNameProblem,
+  buildBodyExample,
   formInitialOf,
   hasActiveFilters,
   previewSegments,
@@ -187,5 +192,152 @@ describe('firstMissingKey', () => {
       'form.cabecalho.erros.file_required',
     )
     expect(firstMissingKey(ok)).toBeNull()
+  })
+})
+
+describe('variáveis nomeadas', () => {
+  describe('extractBodyVariables', () => {
+    it('posicional: números em ordem crescente, sem repetir', () => {
+      expect(
+        extractBodyVariables('{{2}} e {{1}} e {{2}}', 'POSITIONAL'),
+      ).toEqual(['1', '2'])
+    })
+
+    it('nomeado: nomes na ordem de aparição, sem repetir', () => {
+      expect(
+        extractBodyVariables('{{b}} {{a}} {{b}} {{ c }}', 'NAMED'),
+      ).toEqual(['b', 'a', 'c'])
+    })
+
+    it('ignora a variável do outro formato', () => {
+      expect(extractBodyVariables('{{1}} {{nome}}', 'POSITIONAL')).toEqual([
+        '1',
+      ])
+      expect(extractBodyVariables('{{1}} {{nome}}', 'NAMED')).toEqual(['nome'])
+    })
+  })
+
+  describe('mixedVariableOf', () => {
+    it('acusa nome em template numerado e número em template nomeado', () => {
+      expect(mixedVariableOf('Olá {{nome}}', 'POSITIONAL')).toBe('nome')
+      expect(mixedVariableOf('Olá {{1}}', 'NAMED')).toBe('1')
+    })
+
+    it('devolve null sem mistura', () => {
+      expect(mixedVariableOf('Olá {{1}}', 'POSITIONAL')).toBeNull()
+      expect(mixedVariableOf('Olá {{nome}}', 'NAMED')).toBeNull()
+      expect(mixedVariableOf('Sem variável', 'NAMED')).toBeNull()
+    })
+  })
+
+  describe('variableNameProblem', () => {
+    it.each([
+      ['nome_cliente', null],
+      ['pedido2', null],
+      ['', 'empty'],
+      ['   ', 'empty'],
+      ['Nome', 'invalid'],
+      ['nome cliente', 'invalid'],
+      ['nomé', 'invalid'],
+      ['123', 'invalid'],
+    ])('"%s" → %s', (name, expected) => {
+      expect(variableNameProblem(name, 'Olá')).toBe(expected)
+    })
+
+    it('acusa nome que já está no corpo', () => {
+      expect(variableNameProblem('nome', 'Olá {{nome}}')).toBe('duplicate')
+    })
+  })
+
+  describe('insertNamedVariable', () => {
+    it('insere {{nome}} no cursor e deixa o cursor depois dela', () => {
+      expect(insertNamedVariable('Olá !', 4, 'nome')).toEqual({
+        text: 'Olá {{nome}}!',
+        cursor: 12,
+        duplicate: false,
+      })
+    })
+
+    it('não duplica: leva o cursor para a variável que já existe', () => {
+      expect(insertNamedVariable('Olá {{nome}}, oi', 0, 'nome')).toEqual({
+        text: 'Olá {{nome}}, oi',
+        cursor: 12,
+        duplicate: true,
+      })
+    })
+  })
+
+  describe('buildBodyExample', () => {
+    it('posicional: lista de valores em ordem', () => {
+      expect(
+        buildBodyExample(
+          ['1', '2'],
+          { '1': ' Maria ', '2': 'A-1' },
+          'POSITIONAL',
+        ),
+      ).toEqual({ body_text: [['Maria', 'A-1']] })
+    })
+
+    it('nomeado: pares nome/valor', () => {
+      expect(
+        buildBodyExample(['nome_cliente'], { nome_cliente: 'Maria' }, 'NAMED'),
+      ).toEqual({
+        body_text_named_params: [
+          { param_name: 'nome_cliente', example: 'Maria' },
+        ],
+      })
+    })
+
+    it('sem variável não manda exemplo', () => {
+      expect(buildBodyExample([], {}, 'NAMED')).toBeUndefined()
+    })
+  })
+
+  describe('formInitialOf', () => {
+    it('lê formato e exemplos de um template nomeado', () => {
+      const initial = formInitialOf(
+        template({
+          parameterFormat: 'NAMED',
+          components: [
+            {
+              type: 'BODY',
+              text: 'Olá {{nome_cliente}}',
+              example: {
+                body_text_named_params: [
+                  { param_name: 'nome_cliente', example: 'Maria' },
+                ],
+              },
+            },
+          ],
+        }),
+      )
+
+      expect(initial.parameterFormat).toBe('NAMED')
+      expect(initial.examples).toEqual({ nome_cliente: 'Maria' })
+    })
+
+    it('template sem formato é posicional', () => {
+      expect(formInitialOf(template()).parameterFormat).toBe('POSITIONAL')
+    })
+  })
+
+  it('previewSegments destaca variável nomeada', () => {
+    expect(previewSegments('Olá {{nome_cliente}}!')).toEqual([
+      { text: 'Olá ', variable: false },
+      { text: '{{nome_cliente}}', variable: true },
+      { text: '!', variable: false },
+    ])
+  })
+
+  it('firstMissingKey acusa variáveis misturadas depois do corpo', () => {
+    expect(
+      firstMissingKey({
+        nameValid: true,
+        body: 'Olá {{nome}}',
+        examplesFilled: true,
+        headerViolation: null,
+        mixedVariable: 'nome',
+      }),
+    ).toBe('form.pendente.mistura')
   })
 })

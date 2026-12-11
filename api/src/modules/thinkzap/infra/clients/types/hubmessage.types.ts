@@ -186,6 +186,8 @@ export type SendHubMessageResponse = {
 export type HubMessageTemplateSendParameter = {
   type: 'text'
   text: string
+  /** Só em template com variáveis nomeadas: o nome da variável do corpo. */
+  parameter_name?: string
 }
 
 export type HubMessageTemplateCouponParameter = {
@@ -397,6 +399,15 @@ export type HubMessageTemplate = {
 /** `GET /whatsapp/businesses/{wabaId}/templates`. */
 export type ListTemplatesResponse = {
   data: HubMessageTemplate[]
+}
+
+/**
+ * Exemplo de variável nomeada no corpo (`parameter_format: 'NAMED'`): a Meta lê
+ * `example.body_text_named_params`, e não `body_text`. FORMATO A CONFIRMAR na Omni com um
+ * template real (tarefa 1 da change `template-variaveis-nomeadas`).
+ */
+export type HubMessageNamedBodyExample = {
+  body_text_named_params: { param_name: string; example: string }[]
 }
 
 /**

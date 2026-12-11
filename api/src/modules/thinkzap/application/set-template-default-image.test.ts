@@ -38,6 +38,7 @@ const imageTemplate: Template = {
   category: 'MARKETING',
   language: 'pt_BR',
   status: 'APPROVED',
+  parameterFormat: 'POSITIONAL',
   components: [
     { type: 'HEADER', format: 'IMAGE' },
     { type: 'BODY', text: 'Oferta' },

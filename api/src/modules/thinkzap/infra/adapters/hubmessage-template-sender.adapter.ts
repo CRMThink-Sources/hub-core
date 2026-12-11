@@ -76,10 +76,14 @@ export class HubMessageTemplateSender implements TemplateMessageSender {
         ? [
             {
               type: 'BODY' as const,
-              parameters: descriptor.bodyParameters.map(text => ({
-                type: 'text' as const,
-                text,
-              })),
+              parameters: descriptor.bodyParameters.map((text, i) => {
+                const parameterName = descriptor.bodyParameterNames?.[i]
+                return {
+                  type: 'text' as const,
+                  text,
+                  ...(parameterName ? { parameter_name: parameterName } : {}),
+                }
+              }),
             },
           ]
         : []),
@@ -146,6 +150,7 @@ export class HubMessageTemplateSender implements TemplateMessageSender {
         templateName: descriptor.templateName,
         language: descriptor.language,
         parameterCount: descriptor.bodyParameters.length,
+        namedParameters: Boolean(descriptor.bodyParameterNames),
         buttonParameterCount: descriptor.buttonParameters?.length ?? 0,
         hasHeaderImage: Boolean(descriptor.headerImageUrl),
         messageId,

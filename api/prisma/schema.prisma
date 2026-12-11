@@ -476,6 +476,10 @@ model ThinkzapMessage {
   /// `ONIMCONNECTORMESSAGEADD`); em row `ZAPI` espelhada do aparelho, o operador como
   /// quem a cópia foi postada (`null` = postada como o contato).
   bitrixUserId      String?               @map("bitrix_user_id")
+  /// Último código de reação (`like`, `redHeart`…) que o bot aplicou nesta mensagem no
+  /// Bitrix quando o contato reagiu no WhatsApp. `Reaction.delete` exige o código aplicado
+  /// e o evento da Z-API traz só o valor atual. `null` = nenhuma reação aplicada.
+  bitrixReaction    String?               @map("bitrix_reaction")
   createdAt         DateTime              @default(now()) @map("created_at")
   updatedAt         DateTime              @updatedAt @map("updated_at")
 
@@ -594,6 +598,10 @@ model ThinkzapWidgetOutbox {
   templateName             String? @map("template_name")
   templateLanguage         String? @map("template_language")
   templateParameters       Json?   @map("template_parameters")
+  /// Nome de cada variável do corpo, na ordem de `templateParameters`, em template com
+  /// variáveis nomeadas (`{{nome}}`): a Meta recusa o envio sem `parameter_name`. `NULL`
+  /// em template posicional e em row anterior à coluna: envia só os valores, como antes.
+  templateParameterNames   Json?   @map("template_parameter_names")
   /// Valores dos botões dinâmicos do template (link com variável e copiar código),
   /// como `{ index, subType, value }[]` — `index` é a posição do botão entre todos
   /// os botões do template. `NULL` em row anterior aos botões: envia sem botão.

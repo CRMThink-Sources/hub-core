@@ -34,6 +34,7 @@ const template = (overrides: Partial<Template> = {}): Template => ({
   category: 'MARKETING',
   language: 'pt_BR',
   status: 'REJECTED',
+  parameterFormat: 'POSITIONAL',
   components: [{ type: 'BODY', text: 'Oferta' }],
   ...overrides,
 })
@@ -102,6 +103,7 @@ const base = {
 
 const imageTemplate = template({
   status: 'APPROVED',
+  parameterFormat: 'POSITIONAL',
   components: [
     { type: 'HEADER', format: 'IMAGE' },
     { type: 'BODY', text: 'Oferta' },
@@ -120,8 +122,41 @@ describe('UpdateConnectorTemplateUseCase', () => {
       name: 'promo',
       category: 'MARKETING',
       language: 'pt_BR',
+      parameterFormat: 'POSITIONAL',
       components: base.components,
     })
+  })
+
+  it('mantém o formato nomeado do template ao reenviar', async () => {
+    const sut = makeSut({ current: template({ parameterFormat: 'NAMED' }) })
+
+    await sut.useCase.execute({
+      ...base,
+      components: [
+        {
+          type: 'BODY',
+          text: 'Olá {{nome_cliente}}',
+          example: {
+            body_text_named_params: [
+              { param_name: 'nome_cliente', example: 'Maria' },
+            ],
+          },
+        },
+      ],
+    })
+
+    expect(sut.provider.updateTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({ parameterFormat: 'NAMED' }),
+    )
+  })
+
+  it('recusa trocar o formato das variáveis na edição', async () => {
+    const sut = makeSut({ current: template({ parameterFormat: 'NAMED' }) })
+
+    await expect(
+      sut.useCase.execute({ ...base, parameterFormat: 'POSITIONAL' }),
+    ).rejects.toThrow(/formato das variáveis/)
+    expect(sut.provider.updateTemplate).not.toHaveBeenCalled()
   })
 
   it.each([

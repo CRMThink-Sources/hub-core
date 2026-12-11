@@ -6,12 +6,14 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { HintTooltip } from '../../bots/hint-tooltip'
 import {
   useCreateTemplate,
   useUpdateTemplate,
   type ConnectorTemplate,
   type TemplateButton,
   type TemplateCategory,
+  type TemplateParameterFormat,
 } from '@/app/hooks/use-connector-templates'
 import { TemplateButtonsEditor } from './template-buttons-editor'
 import {
@@ -32,11 +34,16 @@ import {
 } from './template-header'
 import { TemplatePreview } from './template-preview'
 import {
+  buildBodyExample,
   categoryLocked,
+  extractBodyVariables,
   firstMissingKey,
   formInitialOf,
+  insertNamedVariable,
   insertNextVariable,
+  mixedVariableOf,
   TEMPLATE_TEXT_LIMITS,
+  variableNameProblem,
 } from './template-view'
 
 const CATEGORIES: TemplateCategory[] = [
@@ -46,23 +53,10 @@ const CATEGORIES: TemplateCategory[] = [
 ]
 const LANGUAGES = ['pt_BR', 'en_US', 'es_ES']
 const NAME_REGEX = /^[a-z0-9_]+$/
-const VAR_REGEX = /\{\{\s*(\d+)\s*\}\}/g
+const FORMATS: TemplateParameterFormat[] = ['POSITIONAL', 'NAMED']
 
 const SELECT_CLASS =
   'h-9 w-full rounded-md border border-input bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-70'
-
-/**
- * Extrai os índices de variáveis `{{n}}` do texto, sem repetição e em ordem
- * crescente. A Meta exige um exemplo para cada variável, senão o template é
- * reprovado automaticamente.
- */
-function extractVariables(text: string): number[] {
-  const found = new Set<number>()
-  for (const match of text.matchAll(VAR_REGEX)) {
-    found.add(Number(match[1]))
-  }
-  return [...found].sort((a, b) => a - b)
-}
 
 type Props = {
   itemId: string
@@ -118,9 +112,18 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
   )
   const [headerImageFile, setHeaderImageFile] = useState<File | null>(null)
   const [headerFilePreview, setHeaderFilePreview] = useState('')
-  const [examples, setExamples] = useState<Record<number, string>>(
+  /**
+   * Formato das variáveis: escolhido na criação e fixo depois (a Meta não deixa
+   * misturar nem trocar). Posicional é o padrão, como sempre foi.
+   */
+  const [parameterFormat, setParameterFormat] =
+    useState<TemplateParameterFormat>(initial?.parameterFormat ?? 'POSITIONAL')
+  const [examples, setExamples] = useState<Record<string, string>>(
     initial?.examples ?? {},
   )
+  /** Nome da próxima variável nomeada, enquanto o operador a digita. */
+  const [namingVariable, setNamingVariable] = useState(false)
+  const [variableName, setVariableName] = useState('')
   const [buttons, setButtons] = useState<TemplateButton[]>(
     initial?.buttons ?? [],
   )
@@ -185,8 +188,18 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
         ? headerImageFile !== null
         : headerImageUrl.trim() !== ''
 
-  const variables = useMemo(() => extractVariables(body), [body])
+  const variables = useMemo(
+    () => extractBodyVariables(body, parameterFormat),
+    [body, parameterFormat],
+  )
+  const mixedVariable = useMemo(
+    () => mixedVariableOf(body, parameterFormat),
+    [body, parameterFormat],
+  )
   const examplesFilled = variables.every(v => (examples[v] ?? '').trim())
+  const namingProblem = namingVariable
+    ? variableNameProblem(variableName, body)
+    : null
 
   const nameValid = NAME_REGEX.test(name)
   const missingKey = firstMissingKey({
@@ -194,19 +207,49 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
     body,
     examplesFilled,
     headerViolation,
+    mixedVariable,
   })
   const canSubmit = missingKey === null && !saving
 
-  /** Insere a próxima variável onde está o cursor e devolve o foco ao corpo. */
-  const addVariable = () => {
-    const field = bodyRef.current
-    const next = insertNextVariable(body, field?.selectionStart ?? body.length)
+  /** Coloca o texto novo no corpo e devolve o foco, com o cursor depois da variável. */
+  const applyBody = (next: { text: string; cursor: number }) => {
     if (next.text.length > TEMPLATE_TEXT_LIMITS.body) return
+    const field = bodyRef.current
     setBody(next.text)
     requestAnimationFrame(() => {
       field?.focus()
       field?.setSelectionRange(next.cursor, next.cursor)
     })
+  }
+
+  /**
+   * Posicional: insere a próxima variável onde está o cursor. Nomeado: abre o campo
+   * do nome, porque quem dá o nome é o operador.
+   */
+  const addVariable = () => {
+    if (parameterFormat === 'NAMED') {
+      setNamingVariable(true)
+      return
+    }
+    applyBody(
+      insertNextVariable(body, bodyRef.current?.selectionStart ?? body.length),
+    )
+  }
+
+  const confirmVariableName = () => {
+    const name = variableName.trim()
+    const problem = variableNameProblem(name, body)
+    // Nome repetido não duplica: o cursor vai para a variável que já existe.
+    if (problem && problem !== 'duplicate') return
+    applyBody(
+      insertNamedVariable(
+        body,
+        bodyRef.current?.selectionStart ?? body.length,
+        name,
+      ),
+    )
+    setVariableName('')
+    setNamingVariable(false)
   }
 
   const handleSubmit = async () => {
@@ -224,18 +267,13 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
       return
     }
 
-    // A Meta exige `example.body_text` com um valor por variável, na ordem em
-    // que aparecem no texto. Sem isso o template é reprovado na revisão.
+    // A Meta exige um exemplo por variável (`body_text` no posicional, em ordem;
+    // `body_text_named_params` no nomeado). Sem isso o template é reprovado.
+    const bodyExample = buildBodyExample(variables, examples, parameterFormat)
     const bodyComponent = {
       type: 'BODY' as const,
       text: body.trim(),
-      ...(variables.length
-        ? {
-            example: {
-              body_text: [variables.map(v => examples[v].trim())],
-            },
-          }
-        : {}),
+      ...(bodyExample ? { example: bodyExample } : {}),
     }
 
     const buttonsComponent = buildButtonsComponent(buttons)
@@ -257,7 +295,14 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
       header === 'IMAGE' && headerSource === 'FILE' && headerImageFile
         ? headerImageFile
         : undefined
-    const payload = { name, category, language, components }
+    // Na edição o formato é o do template e não vai no pedido: a API o mantém.
+    const payload = {
+      name,
+      category,
+      language,
+      ...(editing ? {} : { parameter_format: parameterFormat }),
+      components,
+    }
 
     const ok = template
       ? await update.updateTemplate(itemId, template.id, payload, file)
@@ -410,6 +455,52 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
                 </span>
               )}
             </fieldset>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-1.5">
+                <Label htmlFor="template-variable-format">
+                  {t('form.formatoVariaveis.titulo')}
+                </Label>
+                <HintTooltip
+                  text={[
+                    t('form.formatoVariaveis.ajuda.descricao'),
+                    t('form.formatoVariaveis.ajuda.exemplos'),
+                    t('form.formatoVariaveis.ajuda.nome', {
+                      exemplo: '{{order_id}}',
+                    }),
+                    t('form.formatoVariaveis.ajuda.numero', {
+                      exemplo: '{{1}}',
+                    }),
+                  ].join(' ')}
+                />
+              </div>
+              <select
+                id="template-variable-format"
+                value={parameterFormat}
+                disabled={editing}
+                onChange={e => {
+                  setParameterFormat(e.target.value as TemplateParameterFormat)
+                  setNamingVariable(false)
+                  setVariableName('')
+                }}
+                aria-describedby="template-variable-format-hint"
+                className={SELECT_CLASS}
+              >
+                {FORMATS.map(format => (
+                  <option key={format} value={format}>
+                    {t(`form.formatoVariaveis.${format}`)}
+                  </option>
+                ))}
+              </select>
+              <span
+                id="template-variable-format-hint"
+                className="text-xs text-muted-foreground"
+              >
+                {editing
+                  ? t('form.formatoVariaveis.travado')
+                  : t(`form.formatoVariaveis.dica.${parameterFormat}`)}
+              </span>
+            </div>
           </Panel>
 
           <Panel
@@ -524,6 +615,54 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
                   {t('form.inserirVariavel')}
                 </Button>
               </div>
+              {namingVariable && (
+                <div className="flex flex-col gap-1.5 rounded-md bg-muted/60 p-3">
+                  <Label htmlFor="template-variable-name">
+                    {t('form.nomeVariavel.rotulo')}
+                  </Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="template-variable-name"
+                      type="text"
+                      autoFocus
+                      value={variableName}
+                      placeholder="nome_cliente"
+                      maxLength={64}
+                      className="bg-background"
+                      aria-invalid={namingProblem === 'invalid'}
+                      aria-describedby="template-variable-name-hint"
+                      onChange={e => setVariableName(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          confirmVariableName()
+                        }
+                        if (e.key === 'Escape') setNamingVariable(false)
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={
+                        namingProblem === 'empty' || namingProblem === 'invalid'
+                      }
+                      onClick={confirmVariableName}
+                    >
+                      {t('form.nomeVariavel.inserir')}
+                    </Button>
+                  </div>
+                  <span
+                    id="template-variable-name-hint"
+                    className={`text-xs ${
+                      namingProblem === 'invalid'
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {t(`form.nomeVariavel.${namingProblem ?? 'dica'}`)}
+                  </span>
+                </div>
+              )}
               <textarea
                 id="template-body"
                 ref={bodyRef}
@@ -539,6 +678,13 @@ export function TemplateForm({ itemId, template, onSaved, onCancel }: Props) {
                 <span id="template-body-hint">{t('form.bodyHint')}</span>
                 <Counter value={body.length} max={TEMPLATE_TEXT_LIMITS.body} />
               </div>
+              {mixedVariable && (
+                <span role="alert" className="text-xs text-destructive">
+                  {t(`form.mistura.${parameterFormat}`, {
+                    variavel: `{{${mixedVariable}}}`,
+                  })}
+                </span>
+              )}
             </div>
 
             {variables.length > 0 && (

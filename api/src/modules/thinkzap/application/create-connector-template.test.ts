@@ -135,6 +135,71 @@ const validInput = {
 }
 
 describe('CreateConnectorTemplateUseCase', () => {
+  describe('variáveis nomeadas', () => {
+    const named = (
+      text: string,
+      examples = [{ param_name: 'nome_cliente', example: 'Maria' }],
+    ) => ({
+      ...validInput,
+      parameterFormat: 'NAMED' as const,
+      components: [
+        {
+          type: 'BODY' as const,
+          text,
+          example: { body_text_named_params: examples },
+        },
+      ],
+    })
+
+    it('cria template nomeado repassando o formato ao provider', async () => {
+      const sut = makeSut()
+
+      await sut.useCase.execute(named('Olá {{nome_cliente}}'))
+
+      expect(sut.provider.createTemplate).toHaveBeenCalledWith(
+        expect.objectContaining({ parameterFormat: 'NAMED' }),
+      )
+    })
+
+    it('recusa número em template nomeado', async () => {
+      const sut = makeSut()
+
+      await expect(
+        sut.useCase.execute(named('Olá {{1}}')),
+      ).rejects.toBeInstanceOf(InvalidTemplateError)
+      expect(sut.provider.createTemplate).not.toHaveBeenCalled()
+    })
+
+    it('recusa nome em template posicional', async () => {
+      const sut = makeSut()
+
+      await expect(
+        sut.useCase.execute({
+          ...validInput,
+          components: [{ type: 'BODY', text: 'Olá {{nome}}' }],
+        }),
+      ).rejects.toBeInstanceOf(InvalidTemplateError)
+      expect(sut.provider.createTemplate).not.toHaveBeenCalled()
+    })
+
+    it('recusa nome com maiúscula ou espaço, dizendo como corrigir', async () => {
+      const sut = makeSut()
+
+      await expect(
+        sut.useCase.execute(named('Olá {{Nome Cliente}}')),
+      ).rejects.toThrow(/letras minúsculas, números e _/)
+    })
+
+    it('recusa variável nomeada sem exemplo', async () => {
+      const sut = makeSut()
+
+      await expect(
+        sut.useCase.execute(named('Olá {{nome_cliente}} {{pedido}}')),
+      ).rejects.toThrow(/Falta o exemplo da variável \{\{pedido\}\}/)
+      expect(sut.provider.createTemplate).not.toHaveBeenCalled()
+    })
+  })
+
   it('cria template com o wabaId do item da linha', async () => {
     const sut = makeSut()
 
@@ -145,6 +210,7 @@ describe('CreateConnectorTemplateUseCase', () => {
       name: 'order_update',
       category: 'UTILITY',
       language: 'pt_BR',
+      parameterFormat: 'POSITIONAL',
       components: [{ type: 'BODY', text: 'Olá {{1}}' }],
     })
     expect(result.status).toBe('PENDING')

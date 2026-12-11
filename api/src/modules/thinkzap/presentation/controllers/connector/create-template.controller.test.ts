@@ -55,6 +55,42 @@ describe('CreateTemplateController', () => {
     })
   })
 
+  it('repassa o formato nomeado ao use case', async () => {
+    const { controller, useCase } = makeController(() =>
+      Promise.resolve({ id: 'tpl_1', status: 'PENDING', category: 'UTILITY' }),
+    )
+
+    await controller.perform(
+      makeReq({ ...validBody, parameter_format: 'NAMED' }),
+    )
+
+    expect(useCase.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ parameterFormat: 'NAMED' }),
+    )
+  })
+
+  it('não manda parameterFormat quando o pedido não declara formato', async () => {
+    const { controller, useCase } = makeController(() =>
+      Promise.resolve({ id: 'tpl_1', status: 'PENDING', category: 'UTILITY' }),
+    )
+
+    await controller.perform(makeReq(validBody))
+
+    const sent = vi.mocked(useCase.execute).mock.calls[0]?.[0]
+    expect(sent).not.toHaveProperty('parameterFormat')
+  })
+
+  it('400 com formato de variável desconhecido', async () => {
+    const { controller, useCase } = makeController(() => Promise.resolve({}))
+
+    const res = await controller.perform(
+      makeReq({ ...validBody, parameter_format: 'OUTRO' }),
+    )
+
+    expect(res.status).toBe(400)
+    expect(useCase.execute).not.toHaveBeenCalled()
+  })
+
   it('400 quando body inválido (categoria fora do enum)', async () => {
     const { controller, useCase } = makeController(() => Promise.resolve({}))
 

@@ -75,6 +75,40 @@ describe('HubMessageTemplateSender', () => {
     ])
   })
 
+  it('leva parameter_name em cada parâmetro de template nomeado', async () => {
+    const client = makeClient()
+
+    await makeSender(client).send({
+      templateName: 'order_update',
+      language: 'pt_BR',
+      bodyParameters: ['Maria', 'A-123'],
+      bodyParameterNames: ['nome', 'codigo_pedido'],
+    })
+
+    const params = vi.mocked(client.sendTemplateMessage).mock.calls[0]?.[1]
+    expect(
+      params?.content.attachments[0]?.template.components?.[0]?.parameters,
+    ).toEqual([
+      { type: 'text', text: 'Maria', parameter_name: 'nome' },
+      { type: 'text', text: 'A-123', parameter_name: 'codigo_pedido' },
+    ])
+  })
+
+  it('não leva parameter_name em template posicional', async () => {
+    const client = makeClient()
+
+    await makeSender(client).send({
+      templateName: 'order_update',
+      language: 'pt_BR',
+      bodyParameters: ['Maria'],
+    })
+
+    const params = vi.mocked(client.sendTemplateMessage).mock.calls[0]?.[1]
+    expect(
+      params?.content.attachments[0]?.template.components?.[0]?.parameters?.[0],
+    ).not.toHaveProperty('parameter_name')
+  })
+
   it('omite components quando o template não tem variável', async () => {
     const client = makeClient()
 

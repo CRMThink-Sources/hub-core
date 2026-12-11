@@ -111,3 +111,28 @@ describe('missingFieldVariables', () => {
     ).toEqual(['2'])
   })
 })
+
+describe('variáveis nomeadas', () => {
+  const named = withBody('Olá {{nome_cliente}}, pedido {{codigo_pedido}}')
+
+  it('lista as variáveis pelo nome, na ordem em que aparecem', () => {
+    expect(templateVariablesOf(named)).toEqual([
+      'nome_cliente',
+      'codigo_pedido',
+    ])
+    expect(hasTemplateVariables(named)).toBe(true)
+  })
+
+  it('guarda e relê a escolha pelo nome da variável', () => {
+    const mappings = mappingsFromSelection(['nome_cliente', 'codigo_pedido'], {
+      nome_cliente: 'contact:name',
+    })
+
+    expect(mappings).toEqual({
+      nome_cliente: { source: 'contact', fieldId: 'name' },
+    })
+    expect(selectionFromMappings(mappings)).toEqual({
+      nome_cliente: 'contact:name',
+    })
+  })
+})

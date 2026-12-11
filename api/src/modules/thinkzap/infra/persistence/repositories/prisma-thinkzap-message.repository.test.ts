@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { upsertMock, createMock, updateMock, findFirstMock } = vi.hoisted(
-  () => ({
+const { upsertMock, createMock, updateMock, findFirstMock, findUniqueMock } =
+  vi.hoisted(() => ({
     upsertMock: vi.fn(),
     createMock: vi.fn(),
     updateMock: vi.fn(),
     findFirstMock: vi.fn(),
-  }),
-)
+    findUniqueMock: vi.fn(),
+  }))
 
 vi.mock('@/config/prisma.js', () => ({
   prisma: {
@@ -16,6 +16,7 @@ vi.mock('@/config/prisma.js', () => ({
       create: createMock,
       update: updateMock,
       findFirst: findFirstMock,
+      findUnique: findUniqueMock,
     },
   },
 }))
@@ -291,5 +292,72 @@ describe('PrismaThinkzapMessageRepository.create — autor no Bitrix', () => {
 
     expect(upsertArgs().create).toMatchObject({ bitrixUserId: '27' })
     expect(updatePayload()).toMatchObject({ bitrixUserId: '27' })
+  })
+})
+
+describe('PrismaThinkzapMessageRepository — código da reação', () => {
+  beforeEach(() => {
+    updateMock.mockReset()
+    findUniqueMock.mockReset()
+  })
+
+  it('grava o código aplicado na linha da mensagem', async () => {
+    await sut().updateBitrixReaction('msg-1', 'redHeart')
+
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: 'msg-1' },
+      data: { bitrixReaction: 'redHeart' },
+    })
+  })
+
+  it('limpa o código com `null` explícito', async () => {
+    await sut().updateBitrixReaction('msg-1', null)
+
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: 'msg-1' },
+      data: { bitrixReaction: null },
+    })
+  })
+
+  it('devolve o código gravado ao buscar pelo id do provider', async () => {
+    findUniqueMock.mockResolvedValueOnce({
+      id: 'msg-1',
+      instanceId: 'inst-1',
+      source: 'BITRIX',
+      providerMessageId: 'Z-1',
+      bitrixMessageId: '900',
+      bitrixChatId: '55',
+      type: 'TEXT',
+      text: 'oi',
+      fileName: null,
+      chatId: null,
+      bitrixUserId: null,
+      bitrixReaction: 'like',
+      createdAt: new Date('2026-12-08T12:00:00Z'),
+    })
+
+    const record = await sut().findByProviderMessageId('inst-1', 'Z-1')
+
+    expect(record?.bitrixReaction).toBe('like')
+  })
+
+  it('trata linha sem reação como `null`', async () => {
+    findUniqueMock.mockResolvedValueOnce({
+      id: 'msg-1',
+      instanceId: 'inst-1',
+      source: 'ZAPI',
+      providerMessageId: 'Z-1',
+      bitrixMessageId: null,
+      bitrixChatId: null,
+      type: 'TEXT',
+      text: null,
+      fileName: null,
+      chatId: null,
+      createdAt: new Date('2026-12-08T12:00:00Z'),
+    })
+
+    const record = await sut().findByProviderMessageId('inst-1', 'Z-1')
+
+    expect(record?.bitrixReaction).toBeNull()
   })
 })

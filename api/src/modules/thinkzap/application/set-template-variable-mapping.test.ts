@@ -30,10 +30,11 @@ const template: Template = {
   category: 'UTILITY',
   language: 'pt_BR',
   status: 'APPROVED',
+  parameterFormat: 'POSITIONAL',
   components: [{ type: 'BODY', text: 'Olá {{1}}, seu pedido {{2}} saiu' }],
 }
 
-function makeSut() {
+function makeSut(current: Template = template) {
   const getAplicationContext = {
     execute: vi.fn().mockResolvedValue({
       customer: { id: 'domain_1' },
@@ -43,7 +44,7 @@ function makeSut() {
   } as unknown as GetAplicationContext
   const provider = {
     supportsTemplates: true,
-    listTemplates: vi.fn().mockResolvedValue([template]),
+    listTemplates: vi.fn().mockResolvedValue([current]),
   }
   const resolver = {
     resolve: vi.fn().mockReturnValue(provider),
@@ -134,6 +135,60 @@ describe('SetTemplateVariableMappingUseCase', () => {
       }),
     ).rejects.toThrow(InvalidTemplateError)
     expect(repository.upsert).not.toHaveBeenCalled()
+  })
+
+  describe('template com variáveis nomeadas', () => {
+    const named: Template = {
+      ...template,
+      parameterFormat: 'NAMED',
+      components: [
+        {
+          type: 'BODY',
+          text: 'Olá {{nome_cliente}}, pedido {{codigo_pedido}}',
+        },
+      ],
+    }
+
+    it('guarda a ligação pelo nome da variável', async () => {
+      const { sut, repository } = makeSut(named)
+      const mappings = {
+        nome_cliente: { source: 'contact' as const, fieldId: 'name' },
+      }
+
+      const result = await sut.execute({ ...base, mappings })
+
+      expect(repository.upsert).toHaveBeenCalledWith(
+        { domainId: 'domain_1', subscriptionItemId: 'item_1' },
+        { name: 'pedido', language: 'pt_BR' },
+        2,
+        mappings,
+      )
+      expect(result).toEqual({ mappings })
+    })
+
+    it('recusa nome que não existe no corpo, sem guardar nada', async () => {
+      const { sut, repository } = makeSut(named)
+
+      await expect(
+        sut.execute({
+          ...base,
+          mappings: { telefone: { source: 'self', fieldId: 'title' } },
+        }),
+      ).rejects.toThrow(InvalidTemplateError)
+      expect(repository.upsert).not.toHaveBeenCalled()
+    })
+
+    it('recusa número em template nomeado', async () => {
+      const { sut, repository } = makeSut(named)
+
+      await expect(
+        sut.execute({
+          ...base,
+          mappings: { '1': { source: 'self', fieldId: 'title' } },
+        }),
+      ).rejects.toThrow(InvalidTemplateError)
+      expect(repository.upsert).not.toHaveBeenCalled()
+    })
   })
 
   it('recusa origem não permitida para o tipo, sem chamar o provider', async () => {
