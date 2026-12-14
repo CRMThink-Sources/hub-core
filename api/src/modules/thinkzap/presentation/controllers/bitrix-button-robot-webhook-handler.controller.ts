@@ -14,6 +14,7 @@ import { Controller } from '@/shared/presentation/controller'
 import { SendNotification } from '@/shared/data/contracts/send-notification'
 import { BitrixClient } from '@/shared/infra/clients/bitrix.client'
 import { apiLogger } from '@/shared/infra/logger'
+import { setLogContext } from '@/shared/infra/log-context'
 import { ConnectorProvider } from '@/modules/thinkzap/domain/entities/connector'
 import { ButtonAction } from '@/modules/thinkzap/domain/ports/interactive-button-sender.port'
 import { assertValidButtonsForProvider } from '@/modules/thinkzap/domain/ports/interactive-button-validation'
@@ -56,6 +57,7 @@ export class BitrixButtonRobotWebhookHandlerController extends Controller {
 
   async perform(req: Request, _res: Response): Promise<httpResponse> {
     const data = req.body as BitrixButtonRobotWebhookRequest
+    setLogContext({ domain: data.auth.domain })
 
     const domain = await this.getDomain.getDomain(data.auth.domain)
     if (!domain) {

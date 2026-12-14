@@ -37,9 +37,14 @@ import {
 } from '../../application/related-destinations.resolver'
 import { apiLogger } from '@/shared/infra/logger'
 import { logThinkzapError } from '../../errors/catalog'
+import { setLogContext } from '@/shared/infra/log-context'
+import { LineBlockedError } from '../../domain/errors/line-blocked.error'
+import { LineNotFoundError } from '../../domain/errors/line-not-found.error'
+import { LineProviderNotSupportedError } from '../../domain/errors/line-provider-not-supported.error'
 import type {
   SendRobotFileFailure,
   SendRobotFilesResult,
+  TimelineNotices,
 } from '@/modules/thinkzap/domain/notices/timeline-notices'
 import type { OutboundMessageDescriptor } from '@/modules/thinkzap/domain/ports/outbound-message-sender.port'
 import { buildCaptionedParts } from '../../application/helpers/build-captioned-parts'
@@ -86,6 +91,8 @@ export class BitrixRobotWebhookHandlerController extends Controller {
 
   async perform(req: Request, res: Response): Promise<httpResponse> {
     const data = req.body as BitrixRobotWebhookHandlerRequest
+    // Sem o domínio no log não dá para saber de qual portal é o disparo que falhou.
+    setLogContext({ domain: data.auth.domain })
     const domain = await this.getDomain.getDomain(data.auth.domain)
     if (!domain) {
       logThinkzapError(apiLogger, 'thinkzap.app.not_found', {
@@ -120,15 +127,6 @@ export class BitrixRobotWebhookHandlerController extends Controller {
       appCode: app.appCodeId,
     })
 
-    /**
-     * Recusa antes de resolver recipients e credencial: um robô apontando para linha
-     * bloqueada não deve disparar nada, e o erro tem que aparecer no log do workflow
-     * em vez de virar envio silenciosamente perdido.
-     */
-    assertLineEnabled(context, data.properties.connector, new Date())
-
-    const line = findLineInContext(context, data.properties.connector)
-
     const documentId = data.document_id[2]
     if (!documentId) {
       return this.badRequest(new Error('Document ID not found'))
@@ -144,6 +142,21 @@ export class BitrixRobotWebhookHandlerController extends Controller {
       (await this.locales?.byAppId(app.id)) ?? DEFAULT_NOTICE_LOCALE
     const notices = timelineNotices(locale)
     this.author = robotTimelineAuthor(data.auth.user_id, locale)
+
+    /**
+     * Recusa antes de resolver recipients e credencial: um robô apontando para linha
+     * bloqueada não deve disparar nada. O motivo vai para a timeline — um 500 não
+     * aparece para o cliente, e o envio se perdia em silêncio.
+     */
+    let line: ReturnType<typeof findLineInContext>
+    try {
+      assertLineEnabled(context, data.properties.connector, new Date())
+      line = findLineInContext(context, data.properties.connector)
+    } catch (error) {
+      const notice = this.refuseLine(error, notices.sendRobot)
+      await this.commentOnCrmTimeline(crmDocument, notice)
+      return this.ok({ received: true, sent: 0 })
+    }
 
     // Mensagem só de espaços conta como vazia: com arquivo, eles vão sem legenda.
     const message = data.properties.message?.trim()
@@ -296,6 +309,39 @@ export class BitrixRobotWebhookHandlerController extends Controller {
         refusedByDailyLimit: refusedByLimit.length,
       }),
     })
+  }
+
+  /** Registra a recusa e devolve o aviso; erro que não é de linha segue adiante. */
+  private refuseLine(
+    error: unknown,
+    notices: TimelineNotices['sendRobot'],
+  ): string {
+    const refused = (
+      code: Parameters<typeof logThinkzapError>[1],
+      notice: string,
+    ): string => {
+      logThinkzapError(
+        apiLogger,
+        code,
+        { app: 'thinkzap', source: 'bitrix', err: error },
+        { level: 'warn' },
+      )
+      return notice
+    }
+
+    if (error instanceof LineNotFoundError) {
+      return refused(
+        'thinkzap.subscription.line_not_found_for_item',
+        notices.lineNotFound,
+      )
+    }
+    if (error instanceof LineProviderNotSupportedError) {
+      return refused('thinkzap.line.provider_unsupported', notices.officialLine)
+    }
+    if (error instanceof LineBlockedError) {
+      return refused('thinkzap.line.blocked', notices.lineBlocked)
+    }
+    throw error
   }
 
   private fileDeps(): RobotFileDeps {

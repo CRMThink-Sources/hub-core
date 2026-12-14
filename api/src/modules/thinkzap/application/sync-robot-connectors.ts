@@ -65,7 +65,8 @@ export async function syncThinkzapRobotConnectorOptions(
   for (const item of context.subscriptions.flatMap(
     subscription => subscription.items,
   )) {
-    if (item.metadata.provider === 'NONE') continue
+    // O robô de envio livre só envia por Z-API: linha oficial oferecida aqui falha no disparo.
+    if (item.metadata.provider !== 'ZAPI') continue
     options[item.id] = await lineLabel(item, zApiClient)
   }
 

@@ -891,3 +891,62 @@ describe('BitrixRobotWebhookHandlerController — caminho unificado (fila)', () 
     expect(sendMessageMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('BitrixRobotWebhookHandlerController linha inutilizável', () => {
+  /** O mock devolve sempre o mesmo objeto: alterá-lo muda o que o controller lê. */
+  const contextOf = (deps: ReturnType<typeof makeDeps>) =>
+    deps.getAplicationContext.execute() as Promise<{
+      subscriptions: [{ status: string; items: [object] }]
+    }>
+
+  const run = async (
+    connector: string,
+    mutate: (deps: ReturnType<typeof makeDeps>) => Promise<void> | void,
+  ) => {
+    const deps = makeDeps()
+    await mutate(deps)
+    const result = await makeController(deps).perform(
+      makeReq({ connector, destination: '5511999', message: 'oi' }),
+      res,
+    )
+    const comment = deps.sendNotification.execute.mock.calls[0]?.[0] as
+      | { message: string }
+      | undefined
+    return { result, comment: comment?.message }
+  }
+
+  const patchItem =
+    (patch: Record<string, unknown>) =>
+    async (deps: ReturnType<typeof makeDeps>) => {
+      const context = await contextOf(deps)
+      Object.assign(context.subscriptions[0].items[0], patch)
+    }
+
+  it.each([
+    ['sem linha escolhida', '', () => {}, /nenhuma linha/i],
+    [
+      'linha do WhatsApp Oficial',
+      'conn',
+      patchItem({ metadata: { provider: 'HUBMESSAGE' } }),
+      /WhatsApp Oficial/,
+    ],
+    [
+      'linha sem assinatura ativa',
+      'conn',
+      async (deps: ReturnType<typeof makeDeps>) => {
+        const context = await contextOf(deps)
+        context.subscriptions[0].status = 'canceled'
+      },
+      /assinatura/i,
+    ],
+  ])(
+    '%s → comenta na timeline e não envia',
+    async (_, connector, mutate, expected) => {
+      const { result, comment } = await run(connector, mutate)
+
+      expect(sendMessageMock).not.toHaveBeenCalled()
+      expect(result.status).toBe(200)
+      expect(comment).toMatch(expected)
+    },
+  )
+})
