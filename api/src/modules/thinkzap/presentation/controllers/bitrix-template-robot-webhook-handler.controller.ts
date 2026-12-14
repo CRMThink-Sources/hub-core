@@ -14,6 +14,7 @@ import { Controller } from '@/shared/presentation/controller'
 import { SendNotification } from '@/shared/data/contracts/send-notification'
 import { BitrixClient } from '@/shared/infra/clients/bitrix.client'
 import { apiLogger } from '@/shared/infra/logger'
+import { setLogContext } from '@/shared/infra/log-context'
 import { EnqueueTemplateSendService } from '@/modules/thinkzap/application/enqueue-template-send.service'
 import { ListWidgetTemplatesUseCase } from '@/modules/thinkzap/application/list-widget-templates'
 import { resolveRobotTemplateBody } from '@/modules/thinkzap/application/resolve-robot-template-body'
@@ -56,6 +57,7 @@ export class BitrixTemplateRobotWebhookHandlerController extends Controller {
 
   async perform(req: Request, _res: Response): Promise<httpResponse> {
     const data = req.body as BitrixTemplateRobotWebhookRequest
+    setLogContext({ domain: data.auth.domain })
 
     const domain = await this.getDomain.getDomain(data.auth.domain)
     if (!domain) {

@@ -30,6 +30,11 @@ export type TimelineNotices = {
     noRecipients: (fromPhone: string) => string
     /** Disparo sem mensagem e sem arquivo. */
     noContent: string
+    /** Robô sem linha, ou com uma que não existe mais. */
+    lineNotFound: string
+    /** Linha do WhatsApp Oficial: este robô só envia por Z-API. */
+    officialLine: string
+    lineBlocked: string
     /** Sem `files`, o texto é o de antes desta mudança. */
     result: (input: {
       fromPhone: string
@@ -329,6 +334,12 @@ const NOTICES: Record<NoticeLocale, TimelineNotices> = {
         ]),
       noContent:
         'A automação não tem mensagem nem arquivo para enviar. Abra a configuração do robô e preencha a mensagem ou o arquivo.',
+      lineNotFound:
+        'Mensagem não enviada: nenhuma linha válida está selecionada na automação. Abra a configuração do robô e escolha a linha.',
+      officialLine:
+        'Mensagem não enviada: este robô não envia por linha do WhatsApp Oficial. Na automação, use o robô de template ou o robô de botões.',
+      lineBlocked:
+        'Mensagem não enviada: a linha escolhida na automação não tem assinatura ativa. Regularize a assinatura ou escolha outra linha.',
       result: ({ fromPhone, sent, ...rest }) =>
         sendRobotResult(LABELS.pt, fromPhone, sent, rest),
     },
@@ -379,6 +390,12 @@ const NOTICES: Record<NoticeLocale, TimelineNotices> = {
         ]),
       noContent:
         'The automation has no message and no file to send. Open the robot settings and fill in the message or the file.',
+      lineNotFound:
+        'Message not sent: no valid line is selected in the automation. Open the robot settings and choose the line.',
+      officialLine:
+        'Message not sent: this robot does not send through an Official WhatsApp line. In the automation, use the template robot or the button robot.',
+      lineBlocked:
+        'Message not sent: the line chosen in the automation has no active subscription. Renew the subscription or choose another line.',
       result: ({ fromPhone, sent, ...rest }) =>
         sendRobotResult(LABELS.en, fromPhone, sent, rest),
     },
@@ -427,6 +444,12 @@ const NOTICES: Record<NoticeLocale, TimelineNotices> = {
         ]),
       noContent:
         'La automatización no tiene mensaje ni archivo para enviar. Abra la configuración del robot y complete el mensaje o el archivo.',
+      lineNotFound:
+        'Mensaje no enviado: no hay ninguna línea válida seleccionada en la automatización. Abra la configuración del robot y elija la línea.',
+      officialLine:
+        'Mensaje no enviado: este robot no envía por una línea de WhatsApp Oficial. En la automatización, use el robot de plantilla o el de botones.',
+      lineBlocked:
+        'Mensaje no enviado: la línea elegida en la automatización no tiene suscripción activa. Regularice la suscripción o elija otra línea.',
       result: ({ fromPhone, sent, ...rest }) =>
         sendRobotResult(LABELS.es, fromPhone, sent, rest),
     },

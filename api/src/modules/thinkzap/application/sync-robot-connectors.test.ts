@@ -144,6 +144,20 @@ describe('syncThinkzapRobotConnectorOptions', () => {
     expect(optionsFromLastCall()).toEqual({ i1: 'Comercial' })
   })
 
+  /** Oferecer a linha oficial aqui fazia o disparo falhar: este robô só envia por Z-API. */
+  it('não oferece linha do WhatsApp Oficial', async () => {
+    execute.mockResolvedValue(
+      contextWith([
+        { ...zapiItem('oficial'), metadata: { provider: 'HUBMESSAGE' } },
+        zapiItem('i1'),
+      ]),
+    )
+
+    await syncThinkzapRobotConnectorOptions('app-1')
+
+    expect(optionsFromLastCall()).toEqual({ i1: 'Comercial' })
+  })
+
   it('devolve opções vazias quando a instalação não tem linha', async () => {
     execute.mockResolvedValue(contextWith([]))
 
