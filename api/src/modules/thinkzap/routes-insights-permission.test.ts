@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
  * por isso a fiação é conferida pelo texto. O comportamento do guard em si
  * (403 para quem só tem finance/thinkbot, passe livre para admin) é coberto em
  * `thinkzap-access.middleware.test.ts`. Aqui só se garante que as leituras do
- * Insights usam o mesmo gate (`connectors.read`) que o front.
+ * Insights são só do administrador (`requireThinkzapAdmin`), como no front: o
+ * painel expõe o desempenho de toda a equipe.
  */
 describe('rotas GET do Insights', () => {
   // Espaços e quebras colapsados: a formatação não pode quebrar o teste.
@@ -17,10 +18,10 @@ describe('rotas GET do Insights', () => {
   )
 
   it.each(['status', 'dashboard', 'today', 'config'])(
-    'GET /insights/%s exige connectors.read',
+    'GET /insights/%s exige administrador',
     name => {
       expect(source).toContain(
-        `router.get( '/insights/${name}', requireThinkzapPermission('connectors', 'read'),`,
+        `router.get( '/insights/${name}', requireThinkzapAdmin,`,
       )
     },
   )
