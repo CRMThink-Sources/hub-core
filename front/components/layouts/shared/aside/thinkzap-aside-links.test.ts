@@ -85,6 +85,40 @@ describe('filterThinkzapAsideLinks', () => {
     })
   })
 
+  describe('Insights', () => {
+    const insights = '/thinkzap/insights'
+
+    it('administrador com acesso vê Insights', () => {
+      expect(
+        hrefs({
+          canManageAccess: true,
+          thinkzapAccess: { canAccess: true },
+          thinkbotMenuEnabled: true,
+        }),
+      ).toContain(insights)
+    })
+
+    it('usuário sem papel de administrador não vê Insights, mesmo com acesso', () => {
+      expect(
+        hrefs({
+          canManageAccess: false,
+          thinkzapAccess: { canAccess: true },
+          thinkbotMenuEnabled: true,
+        }),
+      ).not.toContain(insights)
+    })
+
+    it('administrador sem acesso ao ThinkZap em si não vê Insights', () => {
+      expect(
+        hrefs({
+          canManageAccess: true,
+          thinkzapAccess: { canAccess: false },
+          thinkbotMenuEnabled: true,
+        }),
+      ).not.toContain(insights)
+    })
+  })
+
   it('administrador também vê Envios', () => {
     expect(
       hrefs({

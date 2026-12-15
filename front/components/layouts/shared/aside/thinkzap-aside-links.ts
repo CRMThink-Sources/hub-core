@@ -24,6 +24,9 @@ export const THINKZAP_CAN_ACCESS_HREFS = [
 /** Rota da aba Campanhas: exclusiva do administrador (menu e bloqueio de rota). */
 export const THINKZAP_CAMPANHAS_HREF = '/thinkzap/campanhas'
 
+/** Rota do Insights: exclusiva do administrador (menu e bloqueio de rota). */
+export const THINKZAP_INSIGHTS_HREF = '/thinkzap/insights'
+
 /**
  * Decide quais links do menu lateral aparecem. Extraído do layout para ser
  * testável: o item `envios` não pode cair no gate de administração nem no de
@@ -39,6 +42,10 @@ export function filterThinkzapAsideLinks<T extends { href: string }>(
     if (link.href === '/thinkzap/administracao') return canManageAccess
     // Campanhas: só administrador, e ainda assim só com acesso ao ThinkZap em si.
     if (link.href === THINKZAP_CAMPANHAS_HREF) {
+      return canManageAccess && thinkzapAccess?.canAccess !== false
+    }
+    // Insights: mesmo critério de Campanhas. Mostra métricas de toda a equipe.
+    if (link.href === THINKZAP_INSIGHTS_HREF) {
       return canManageAccess && thinkzapAccess?.canAccess !== false
     }
     if (link.href === '/thinkzap/bots') {
