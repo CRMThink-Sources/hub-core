@@ -397,25 +397,25 @@ export const createThinkerszapRoutes = (): Router => {
     adaptControllerFactory(makeListPortalDepartmentsController),
   )
 
-  // Insights: o status serve a qualquer usuário com acesso; a chave Vibecode é só do admin.
+  // Insights: leituras e escritas só do administrador (o painel expõe o desempenho de toda a equipe).
   router.get(
     '/insights/status',
-    requireThinkzapPermission('connectors', 'read'),
+    requireThinkzapAdmin,
     adaptControllerFactory(makeGetInsightsStatusController),
   )
   router.get(
     '/insights/dashboard',
-    requireThinkzapPermission('connectors', 'read'),
+    requireThinkzapAdmin,
     adaptControllerFactory(makeGetInsightsDashboardController),
   )
   router.get(
     '/insights/today',
-    requireThinkzapPermission('connectors', 'read'),
+    requireThinkzapAdmin,
     adaptControllerFactory(makeGetInsightsTodayController),
   )
   router.get(
     '/insights/config',
-    requireThinkzapPermission('connectors', 'read'),
+    requireThinkzapAdmin,
     adaptControllerFactory(makeGetInsightsConfigController),
   )
   router.put(

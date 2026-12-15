@@ -5,6 +5,7 @@ import { THINKZAP_ASIDE_CONFIG } from '@/components/layouts/shared/aside/thinkza
 import {
   THINKZAP_CAMPANHAS_HREF,
   THINKZAP_CAN_ACCESS_HREFS,
+  THINKZAP_INSIGHTS_HREF,
   filterThinkzapAsideLinks,
 } from '@/components/layouts/shared/aside/thinkzap-aside-links'
 import { SessionProvider } from '@/providers/session-provider'
@@ -81,6 +82,10 @@ function ThinkzapContent({ children }: { children: React.ReactNode }) {
     }
     // Campanhas expõe telefone de contato: só o administrador abre a rota.
     if (pathname.startsWith(THINKZAP_CAMPANHAS_HREF) && !canManageAccess) {
+      return true
+    }
+    // Insights mostra o desempenho de toda a equipe: só o administrador abre a rota.
+    if (pathname.startsWith(THINKZAP_INSIGHTS_HREF) && !canManageAccess) {
       return true
     }
     return false
