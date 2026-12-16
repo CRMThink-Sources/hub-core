@@ -4,7 +4,10 @@ import { Controller } from '@/shared/presentation/controller'
 import { GetAvailableAppRepository } from '@/shared/domain/repositories/get-available-app.repository'
 import { UpsertDomain } from '@/shared/application/upsert-domain'
 import { GenerateTokenRepository } from '@/shared/data/contracts/generate-token'
-import { resolveBitrixUserAtLogin } from '../../application/resolve-bitrix-user-at-login'
+import {
+  BitrixUserUnavailableError,
+  resolveBitrixUserAtLogin,
+} from '../../application/resolve-bitrix-user-at-login'
 import { SyncOperatorDisplayNamePort } from '../../domain/ports/sync-operator-display-name.port'
 import { apiLogger } from '@/shared/infra/logger'
 import z from 'zod'
@@ -51,8 +54,6 @@ export class LoginController extends Controller {
       app_code,
       member_id,
       access_token,
-      bitrix_user_id,
-      is_bitrix_admin,
       bitrix_user_name,
       bitrix_user_email,
       bitrix_department_ids,
@@ -83,13 +84,12 @@ export class LoginController extends Controller {
       bitrixUser = await resolveBitrixUserAtLogin({
         domain,
         accessToken: access_token,
-        bitrixUserIdFallback: bitrix_user_id,
         bitrixUserNameFallback: bitrix_user_name,
         bitrixUserEmailFallback: bitrix_user_email,
-        isBitrixAdminFallback: is_bitrix_admin,
         bitrixDepartmentIdsFallback: bitrix_department_ids,
       })
     } catch (err) {
+      if (err instanceof BitrixUserUnavailableError) return this.badGateway(err)
       return this.badRequest(
         err instanceof Error ? err : new Error('Failed to resolve Bitrix user'),
       )

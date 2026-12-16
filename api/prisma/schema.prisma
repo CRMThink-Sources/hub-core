@@ -74,6 +74,10 @@ model App {
   importSheetAuthToken               ImportSheetAuthToken?
   importSheetImports                 ImportSheetImport[]
   clickSignSettings                  ClickSignSettings?
+  genesysOrgConfig                   GenesysOrgConfig?
+  genesysIdentitySources             GenesysIdentitySource[]
+  genesysIdentityIndex               GenesysIdentityIndex[]
+  genesysWhatsappDispatches          GenesysWhatsappDispatch[]
   clickSignDocuments                 ClickSignDocument[]
 
   @@unique([domainId, appCodeId])
@@ -1067,6 +1071,160 @@ model ClickSignSettings {
   app App @relation(fields: [appId], references: [id], onDelete: Cascade)
 
   @@map("core_clicksign_settings")
+}
+
+/// Credencial da org do Genesys. Nao mora em env: dois portais, duas orgs.
+model GenesysOrgConfig {
+  id    String @id @default(uuid())
+  appId String @unique @map("app_id")
+
+  /// Define o host do PEF e de toda chamada (`sae1.pure.cloud` no Brasil).
+  region String @map("region")
+
+  /// `name` declarado no framework.js da integracao PEF.
+  pefAppName String? @map("pef_app_name")
+
+  /// Client credentials da org. Nulos no modo PEF: la quem autentica e o agente,
+  /// pelo proprio Genesys, e nao existe segredo no browser.
+  clientId String? @map("client_id")
+
+  /// Cifrado at-rest por `token-cipher`. Nunca sai da API em claro.
+  clientSecret String? @map("client_secret") @db.Text
+
+  /// Devolvidos por `organizations/me` na validacao.
+  orgId   String? @map("org_id")
+  orgName String? @map("org_name")
+
+  /// Direcao inversa: o Genesys usa este token para chamar a nossa API.
+  inboundToken String @map("inbound_token") @db.Text
+
+  /// `null` = gravada e nunca confirmada contra o Genesys.
+  verifiedAt DateTime? @map("verified_at")
+
+  /// Integracao de WhatsApp do Genesys que remete os templates (`fromAddress`).
+  /// Nulo = aba de WhatsApp desabilitada.
+  whatsappIntegrationId   String? @map("whatsapp_integration_id")
+  whatsappIntegrationName String? @map("whatsapp_integration_name")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@map("core_genesys_org_config")
+}
+
+/// Um disparo de template de WhatsApp feito pela aba do card. Existe para responder
+/// "por que a mensagem nao chegou" sem depender do log.
+model GenesysWhatsappDispatch {
+  id    String @id @default(uuid())
+  appId String @map("app_id")
+
+  /// Gerada pelo front a cada tentativa: duplo clique nao dispara duas vezes.
+  idempotencyKey String @map("idempotency_key")
+
+  /// `id` devolvido pelo envio. Liga a resposta do cliente ao disparo.
+  messageId      String? @unique @map("message_id")
+  conversationId String? @map("conversation_id")
+
+  responseId   String @map("response_id")
+  templateName String @map("template_name")
+  toAddress    String @map("to_address")
+  /// Texto final, com as variaveis substituidas.
+  body         String @db.Text
+
+  ownerTypeId  Int     @map("owner_type_id")
+  ownerId      String  @map("owner_id")
+  bitrixUserId String? @map("bitrix_user_id")
+  activityId   String? @map("activity_id")
+
+  /// `pending` antes do envio, `send_failed` se o Genesys recusou, `send_unknown`
+  /// se não respondeu (pode ter saído); depois, o `status` da mensagem no Genesys
+  /// (`sent`, `delivery-success`, `read`...).
+  status            String    @map("status")
+  errorMessage      String?   @map("error_message") @db.Text
+  /// Chaves `hsm_*` gravadas no participante do Genesys. Guardadas para reenviar.
+  attributes        Json      @map("attributes")
+  attributesSavedAt DateTime? @map("attributes_saved_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@unique([appId, idempotencyKey], map: "genesys_whatsapp_dispatch_idem_unique")
+  @@index([appId, ownerTypeId, ownerId], map: "genesys_whatsapp_dispatch_owner_idx")
+  @@map("core_genesys_whatsapp_dispatches")
+}
+
+/// Onde o CPF/CNPJ mora no portal. Lista, nao valor unico: e comum ter requisito na
+/// Empresa e campo custom no Contato ao mesmo tempo.
+model GenesysIdentitySource {
+  id    String @id @default(uuid())
+  appId String @map("app_id")
+
+  /// `requisite` (preset) ou `userfield` (UF_CRM_* no card).
+  kind GenesysIdentitySourceKind
+
+  /// Preenchido so quando `kind = requisite`.
+  presetId Int? @map("preset_id")
+
+  /// `RQ_INN` no requisito, `UF_CRM_*` no campo custom. Varia por portal.
+  fieldCode String @map("field_code")
+
+  /// Preenchido so quando `kind = userfield`: qual entidade tem o campo.
+  entityTypeId Int? @map("entity_type_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@unique([appId, kind, presetId, fieldCode, entityTypeId], map: "genesys_identity_source_unique")
+  @@index([appId], map: "genesys_identity_source_app_idx")
+  @@map("core_genesys_identity_sources")
+}
+
+enum GenesysIdentitySourceKind {
+  REQUISITE
+  USERFIELD
+}
+
+/// Indice local de documento -> entidade do CRM.
+///
+/// Nao e cache: o Data Action roda com o cliente na linha, e consultar o Bitrix ali
+/// esbarra no rate limit de ~2 req/s no pico.
+model GenesysIdentityIndex {
+  id    String @id @default(uuid())
+  appId String @map("app_id")
+
+  /// So digitos. O Bitrix grava com a mascara que o usuario digitou.
+  docNormalized String              @map("doc_normalized")
+  docType       GenesysDocumentType @map("doc_type")
+
+  /// 1=Lead, 3=Contato, 4=Empresa (`crm.enum.ownertype`).
+  entityTypeId Int    @map("entity_type_id")
+  entityId     String @map("entity_id")
+  displayName  String @map("display_name")
+
+  /// De onde este par veio, para auditar match errado.
+  source String @map("source")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  /// Permite o mesmo documento em Contato e Lead — acontece, e o resolver decide
+  /// a precedencia.
+  @@unique([appId, docNormalized, entityTypeId, entityId], map: "genesys_identity_index_unique")
+  @@index([appId, docNormalized], map: "genesys_identity_index_doc_idx")
+  @@map("core_genesys_identity_index")
+}
+
+enum GenesysDocumentType {
+  CPF
+  CNPJ
 }
 
 /// Documento enviado para assinatura (envelope ativado na Clicksign). Conta a cota

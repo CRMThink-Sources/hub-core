@@ -26,6 +26,18 @@ type LoginState =
   | { status: 'redirecting' }
   | { status: 'error'; message: string }
 
+/**
+ * Link `openRestApp` de um card da timeline abre este handler com o
+ * `actionParams` em `placement.info().options`; `route` aponta a tela. Só aceita
+ * rota de widget do próprio app.
+ */
+function actionRoute(slug: string): string | null {
+  const { route, ...params } = window.BX24?.placement?.info?.()?.options ?? {}
+  if (!route?.startsWith(`/widgets/${slug}/`)) return null
+
+  return `${route}?${new URLSearchParams(params).toString()}`
+}
+
 export default function BitrixLoginPage() {
   const [scriptLoaded, setScriptLoaded] = useState(false)
   const { ready: bx24Ready } = useBX24(scriptLoaded)
@@ -81,7 +93,7 @@ export default function BitrixLoginPage() {
       if (cancelled) return
 
       setState({ status: 'redirecting' })
-      router.push(appRoute(app.slug))
+      router.push(actionRoute(app.slug) ?? appRoute(app.slug))
     }
 
     void runAuthAndRedirect()

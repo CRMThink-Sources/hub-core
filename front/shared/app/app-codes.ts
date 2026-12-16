@@ -16,6 +16,7 @@ export const APP_CODES = {
   importsheet: 'crmthink.importsheet',
   clicksign: 'crmthink.clicksign2',
   gptmaker: 'crmthink.gptmaker',
+  genesys: 'crmthink.genesys',
 } as const
 
 export type AppCode = (typeof APP_CODES)[keyof typeof APP_CODES]

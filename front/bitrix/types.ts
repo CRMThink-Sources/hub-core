@@ -6,6 +6,7 @@
 export interface BX24Auth {
   access_token: string
   domain: string
+  /** Momento do vencimento em ms (compare com `Date.now()`), não duração. */
   expires_in: number
   member_id: string
   refresh_token: string
