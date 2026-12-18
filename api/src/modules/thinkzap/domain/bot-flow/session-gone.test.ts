@@ -4,6 +4,7 @@ import {
   isBotSessionGoneError,
   isSessionGoneCode,
   sessionErrorCode,
+  sessionErrorCodeFromError,
 } from './session-gone'
 
 describe('sessionErrorCode', () => {
@@ -31,6 +32,37 @@ describe('sessionErrorCode', () => {
     expect(sessionErrorCode(undefined)).toBe('')
     expect(sessionErrorCode('CANCELED')).toBe('')
     expect(sessionErrorCode({ error: { code: 'CANCELED' } })).toBe('')
+  })
+})
+
+describe('sessionErrorCodeFromError', () => {
+  const bitrixError = (message: string) => {
+    const err = new Error(message)
+    err.name = 'BitrixError'
+    return err
+  }
+
+  it('lê o código do corpo de um HTTP de erro embrulhado pelo cliente', () => {
+    expect(
+      sessionErrorCodeFromError(
+        bitrixError(
+          'Bitrix error: 403 - {"error":"ACCESS_DENIED","error_description":"x"}',
+        ),
+      ),
+    ).toBe('ACCESS_DENIED')
+  })
+
+  it('erro sem corpo JSON, ou de outro tipo, não tem código', () => {
+    expect(
+      sessionErrorCodeFromError(bitrixError('Failed to call Bitrix method: x')),
+    ).toBe('')
+    expect(
+      sessionErrorCodeFromError(bitrixError('Bitrix error: 403 - {')),
+    ).toBe('')
+    expect(
+      sessionErrorCodeFromError(new Error('{"error":"ACCESS_DENIED"}')),
+    ).toBe('')
+    expect(sessionErrorCodeFromError('ACCESS_DENIED')).toBe('')
   })
 })
 

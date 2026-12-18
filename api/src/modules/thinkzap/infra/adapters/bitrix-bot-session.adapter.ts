@@ -11,6 +11,7 @@ import {
   isBotSessionGoneError,
   isSessionGoneCode,
   sessionErrorCode,
+  sessionErrorCodeFromError,
 } from '@/modules/thinkzap/domain/bot-flow/session-gone'
 import { logThinkzapError } from '../../errors/catalog'
 
@@ -166,15 +167,65 @@ export class BitrixBotSessionAdapter implements BotSessionPort {
        */
       this.recusarSeForaDaSessao(method, chatId, response)
     } catch (err) {
+      // A recusa por HTTP 403 chega como exceção e não passa por `recusarSeForaDaSessao`.
+      const codigo = sessionErrorCodeFromError(err)
+      const erro =
+        codigo && isSessionGoneCode(codigo)
+          ? new BotSessionGoneError(method, codigo, chatId)
+          : err
+
       logThinkzapError(
         log,
         'thinkzap.bot.handoff_failed',
-        { chatId, targetType: target.type, err },
+        { chatId, targetType: target.type, err: erro },
         // Bot já fora da conversa é desfecho normal — quem assumiu está com ela, e quem
         // chama encerra a sessão em vez de retentar.
-        { level: isBotSessionGoneError(err) ? 'warn' : 'error' },
+        { level: isBotSessionGoneError(erro) ? 'warn' : 'error' },
       )
-      throw err
+      throw erro
+    }
+
+    // Só chega aqui com a transferência aceita: o `catch` acima sempre relança.
+    await this.sairDoChat(chatId)
+  }
+
+  /**
+   * Tira o bot do chat depois do handoff, pelo `imbot.v2.Chat.User.delete` com o próprio
+   * bot como alvo.
+   *
+   * Existe porque o `LEAVE: 'Y'` do `transfer` deixou de ser honrado (medido em produção,
+   * 2026-12-16, portal `passalacquacolchoes`): até as ~17h UTC o redirecionamento saía como
+   * o usuário da instalação e o bot deixava o chat; depois passou a sair como o próprio bot
+   * (`CLIENT_ID`) e ele ficou, recebendo as mensagens do contato com o atendimento humano
+   * aberto. O silêncio do bot (`runBotTurn`) já impede o menu repetido; sair do chat tira a
+   * causa e o ruído de eventos.
+   *
+   * Melhor esforço: a transferência já foi feita, então falhar aqui nunca sobe — subir faria
+   * o job ser refeito e transferiria a conversa de novo. A doc exige que o bot seja
+   * administrador do chat; nos chats medidos ele consta em `manager_list`. Se o Bitrix
+   * recusar, o código `thinkzap.bot.leave_failed` aparece nomeado no log.
+   */
+  private async sairDoChat(chatId: string): Promise<void> {
+    const method = 'imbot.v2.Chat.User.delete'
+
+    try {
+      const response = await this.bitrixClient.callMethod(method, {
+        botId: this.bitrixBotId,
+        botToken: this.botToken,
+        dialogId: `chat${chatId}`,
+        userId: this.bitrixBotId,
+      })
+
+      // Recusa por HTTP 200 com `error` no corpo não passa pelo `catch`.
+      const code = sessionErrorCode(response)
+      if (code) throw new Error(`Bitrix ${method}: recusou com ${code}`)
+    } catch (err) {
+      logThinkzapError(
+        log,
+        'thinkzap.bot.leave_failed',
+        { chatId, err },
+        { level: 'warn' },
+      )
     }
   }
 
