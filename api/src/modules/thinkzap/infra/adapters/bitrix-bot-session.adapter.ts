@@ -11,6 +11,7 @@ import {
   isBotSessionGoneError,
   isSessionGoneCode,
   sessionErrorCode,
+  sessionErrorCodeFromError,
 } from '@/modules/thinkzap/domain/bot-flow/session-gone'
 import { logThinkzapError } from '../../errors/catalog'
 
@@ -166,15 +167,22 @@ export class BitrixBotSessionAdapter implements BotSessionPort {
        */
       this.recusarSeForaDaSessao(method, chatId, response)
     } catch (err) {
+      // A recusa por HTTP 403 chega como exceção e não passa por `recusarSeForaDaSessao`.
+      const codigo = sessionErrorCodeFromError(err)
+      const erro =
+        codigo && isSessionGoneCode(codigo)
+          ? new BotSessionGoneError(method, codigo, chatId)
+          : err
+
       logThinkzapError(
         log,
         'thinkzap.bot.handoff_failed',
-        { chatId, targetType: target.type, err },
+        { chatId, targetType: target.type, err: erro },
         // Bot já fora da conversa é desfecho normal — quem assumiu está com ela, e quem
         // chama encerra a sessão em vez de retentar.
-        { level: isBotSessionGoneError(err) ? 'warn' : 'error' },
+        { level: isBotSessionGoneError(erro) ? 'warn' : 'error' },
       )
-      throw err
+      throw erro
     }
   }
 

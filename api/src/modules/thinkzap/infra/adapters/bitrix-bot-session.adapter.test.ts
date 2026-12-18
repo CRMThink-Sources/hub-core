@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { BitrixClient } from '@/shared/infra/clients/bitrix.client'
+import { BitrixError } from '@/shared/infra/clients/errors/bitrix-client.error'
 import {
   BotSessionGoneError,
   isBotSessionGoneError,
@@ -8,6 +9,11 @@ import { BitrixBotSessionAdapter } from './bitrix-bot-session.adapter'
 
 const TOKEN = 'bot-token-1'
 const BOT_ID = 2088
+
+/** Mesma forma que `BitrixClient.callMethod` lança num HTTP de erro. */
+function bitrixError(status: number, body: string) {
+  return new BitrixError(`Bitrix error: ${status} - ${body}`)
+}
 
 function makeAdapter(callMethod = vi.fn().mockResolvedValue({ result: true })) {
   const client = { callMethod } as unknown as BitrixClient
@@ -153,6 +159,38 @@ describe('BitrixBotSessionAdapter', () => {
     await expect(
       adapter.handoff('112', { type: 'queue' }),
     ).rejects.toBeInstanceOf(BotSessionGoneError)
+  })
+
+  it('transferência recusada com HTTP 403 vira sessão perdida', async () => {
+    // Medido em produção (2026-12-18): o 403 chega como exceção do cliente, não no corpo.
+    const { adapter } = makeAdapter(
+      vi
+        .fn()
+        .mockRejectedValue(
+          bitrixError(
+            403,
+            '{"error":"ACCESS_DENIED","error_description":"Access denied! Bot of the application is not a member of the chat."}',
+          ),
+        ),
+    )
+
+    const erro = await adapter
+      .handoff('112', { type: 'queue' })
+      .catch((e: unknown) => e)
+
+    expect(erro).toBeInstanceOf(BotSessionGoneError)
+    expect((erro as BotSessionGoneError).code).toBe('ACCESS_DENIED')
+  })
+
+  it('HTTP de erro sem código de sessão perdida continua sendo falha', async () => {
+    const original = bitrixError(500, '{"error":"INTERNAL_SERVER_ERROR"}')
+    const { adapter } = makeAdapter(vi.fn().mockRejectedValue(original))
+
+    const erro = await adapter
+      .handoff('112', { type: 'queue' })
+      .catch((e: unknown) => e)
+
+    expect(erro).toBe(original)
   })
 
   it('recusa desconhecida na transferência sobe como falha', async () => {

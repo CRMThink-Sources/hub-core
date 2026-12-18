@@ -426,16 +426,72 @@ describe('runBotTurn', () => {
     expect(close).toHaveBeenLastCalledWith('sess-1', 'ABORTED')
   })
 
-  it('handoff antigo não cala o bot para sempre', async () => {
-    const { deps, say } = makeDeps({
-      // Passada a janela, a mensagem é atendimento novo no mesmo chat.
-      entregueEm: new Date('2026-08-30T12:00:00Z'),
+  it('handoff de dias atrás continua calando a mensagem avulsa', async () => {
+    // Bug (portal passalacquacolchoes): o contato voltou 17 h depois, com o atendimento
+    // da loja ainda aberto, e o menu inicial reapareceu.
+    const { deps, say, create } = makeDeps({
+      entregueEm: new Date('2026-08-29T12:00:00Z'),
     })
 
     const out = await runBotTurn(evento({ text: 'oi' }), LINE, APP, deps)
 
+    expect(out.kind).toBe('entregue')
+    expect(say).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('atendimento novo no mesmo chat traz join e recomeça o fluxo', async () => {
+    const { deps, say } = makeDeps({
+      entregueEm: new Date('2026-08-29T12:00:00Z'),
+    })
+
+    const out = await runBotTurn(
+      evento({ kind: 'join', text: '' }),
+      LINE,
+      APP,
+      deps,
+    )
+
     expect(out.kind).toBe('ran')
     expect(say).toHaveBeenCalled()
+  })
+
+  it('transferência recusada com bot fora do chat não reabre o fluxo', async () => {
+    // O 403 do `transfer` virava erro comum: o retry recomeçava em n1 e repetia o menu.
+    const sessao: BotSession = {
+      id: 'sess-1',
+      appId: APP,
+      bitrixChatId: CHAT,
+      flowId: 'flow-1',
+      flowVersion: 3,
+      graph,
+      bindingId: 'bind-1',
+      currentNodeId: 'ask',
+      vars: {},
+      attempts: 0,
+      status: 'ACTIVE',
+      createdAt: new Date('2026-08-31T10:00:00Z'),
+    }
+    const { deps, close, handoff } = makeDeps({ sessaoAtiva: sessao })
+    handoff.mockRejectedValueOnce(
+      new BotSessionGoneError(
+        'imopenlines.bot.session.transfer',
+        'ACCESS_DENIED',
+        CHAT,
+      ),
+    )
+
+    const out = await runBotTurn(
+      evento({ text: 'gustavo@crmthink.com.br' }),
+      LINE,
+      APP,
+      deps,
+    )
+
+    expect(out).toEqual({ kind: 'gone', code: 'ACCESS_DENIED' })
+    // Fica `HANDED_OFF`: `ABORTED` faria a próxima mensagem abrir o menu de novo.
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(close).toHaveBeenCalledWith('sess-1', 'HANDED_OFF')
   })
 
   it('join recomeça mesmo com handoff recente: o bot foi recolocado', async () => {

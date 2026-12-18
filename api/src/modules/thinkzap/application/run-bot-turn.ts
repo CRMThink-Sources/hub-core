@@ -27,8 +27,14 @@ const SESSION_TTL_SECONDS = 3600
 const JOIN_ECHO_WINDOW_MS = 30_000
 
 // Bot calado após handoff: sem isto, a próxima mensagem abria sessão nova por cima do
-// atendente. Só `join` reabre antes do prazo.
-const HANDOFF_MUTE_MS = 12 * 60 * 60 * 1000
+// atendente. Só `join` reabre — e sem prazo.
+//
+// Havia um prazo de 12 h, e ele reabria o fluxo por cima de atendimento que ainda estava
+// aberto: medido em produção (2026-12-18, portal `passalacquacolchoes`), contatos que
+// voltaram 17–19 h depois do handoff do dia anterior, com a sessão do operador da loja
+// ainda aberta, viam o menu inicial de novo — o bot segue no chat após a transferência
+// e recebe a mensagem. Atendimento novo no mesmo chat traz `join` (a abertura da sessão
+// manda `JOINCHAT` junto de `MESSAGEADD`), então o prazo não era necessário para reabrir.
 
 export type BotTurnOutcome =
   | { kind: 'ran'; effects: BotEffect[] }
@@ -85,12 +91,7 @@ export async function runBotTurn(
       event.chatId,
     )
 
-    if (
-      entregueEm &&
-      agora.getTime() - entregueEm.getTime() < HANDOFF_MUTE_MS
-    ) {
-      return { kind: 'entregue', desde: entregueEm }
-    }
+    if (entregueEm) return { kind: 'entregue', desde: entregueEm }
   }
 
   // Sessão viva roda o snapshot dela: termina no fluxo em que começou.
