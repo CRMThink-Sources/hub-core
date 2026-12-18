@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { BitrixClient } from '@/shared/infra/clients/bitrix.client'
+import { BitrixError } from '@/shared/infra/clients/errors/bitrix-client.error'
 import {
   BotSessionGoneError,
   isBotSessionGoneError,
@@ -8,6 +9,11 @@ import { BitrixBotSessionAdapter } from './bitrix-bot-session.adapter'
 
 const TOKEN = 'bot-token-1'
 const BOT_ID = 2088
+
+/** Mesma forma que `BitrixClient.callMethod` lança num HTTP de erro. */
+function bitrixError(status: number, body: string) {
+  return new BitrixError(`Bitrix error: ${status} - ${body}`)
+}
 
 function makeAdapter(callMethod = vi.fn().mockResolvedValue({ result: true })) {
   const client = { callMethod } as unknown as BitrixClient
@@ -60,10 +66,12 @@ describe('BitrixBotSessionAdapter', () => {
       [string, Record<string, unknown>]
     >
 
-    expect(chamadas).toHaveLength(3)
+    // say, transfer, saída do bot (imbot.v2, `botToken`) e finish.
+    expect(chamadas).toHaveLength(4)
     expect(chamadas[0]?.[1].botToken).toBe(TOKEN)
     expect(chamadas[1]?.[1].CLIENT_ID).toBe(TOKEN)
-    expect(chamadas[2]?.[1].CLIENT_ID).toBe(TOKEN)
+    expect(chamadas[2]?.[1].botToken).toBe(TOKEN)
+    expect(chamadas[3]?.[1].CLIENT_ID).toBe(TOKEN)
   })
 
   it('fala que falha sobe: o cliente ficou sem a pergunta', async () => {
@@ -115,8 +123,10 @@ describe('BitrixBotSessionAdapter', () => {
     // Atendente que saiu do portal depois de o fluxo ser publicado.
     await adapter.handoff('112', { type: 'evenly', bitrixUserIds: [''] })
 
-    expect(callMethod).toHaveBeenCalledTimes(1)
-    expect(callMethod).toHaveBeenCalledWith(
+    // Transfer para a fila e, depois dele, a saída do bot.
+    expect(callMethod).toHaveBeenCalledTimes(2)
+    expect(callMethod).toHaveBeenNthCalledWith(
+      1,
       'imopenlines.bot.session.transfer',
       { CHAT_ID: '112', LEAVE: 'Y', CLIENT_ID: TOKEN, TRANSFER_ID: 'queue' },
     )
@@ -153,6 +163,92 @@ describe('BitrixBotSessionAdapter', () => {
     await expect(
       adapter.handoff('112', { type: 'queue' }),
     ).rejects.toBeInstanceOf(BotSessionGoneError)
+  })
+
+  it('transferência recusada com HTTP 403 vira sessão perdida', async () => {
+    // Medido em produção (2026-12-18): o 403 chega como exceção do cliente, não no corpo.
+    const { adapter } = makeAdapter(
+      vi
+        .fn()
+        .mockRejectedValue(
+          bitrixError(
+            403,
+            '{"error":"ACCESS_DENIED","error_description":"Access denied! Bot of the application is not a member of the chat."}',
+          ),
+        ),
+    )
+
+    const erro = await adapter
+      .handoff('112', { type: 'queue' })
+      .catch((e: unknown) => e)
+
+    expect(erro).toBeInstanceOf(BotSessionGoneError)
+    expect((erro as BotSessionGoneError).code).toBe('ACCESS_DENIED')
+  })
+
+  describe('saída do bot depois da transferência', () => {
+    it('tira o próprio bot do chat depois do transfer aceito', async () => {
+      const { adapter, callMethod } = makeAdapter()
+
+      await adapter.handoff('112', { type: 'queue' })
+
+      expect(callMethod).toHaveBeenCalledTimes(2)
+      expect(callMethod.mock.calls[0]?.[0]).toBe(
+        'imopenlines.bot.session.transfer',
+      )
+      expect(callMethod).toHaveBeenLastCalledWith('imbot.v2.Chat.User.delete', {
+        botId: BOT_ID,
+        botToken: TOKEN,
+        dialogId: 'chat112',
+        userId: BOT_ID,
+      })
+    })
+
+    it('não sai do chat quando o transfer falha', async () => {
+      const { adapter, callMethod } = makeAdapter(
+        vi.fn().mockRejectedValue(new Error('TRANSFER_ID_EMPTY')),
+      )
+
+      await adapter.handoff('112', { type: 'queue' }).catch(() => undefined)
+
+      expect(callMethod).toHaveBeenCalledTimes(1)
+    })
+
+    it('saída recusada não derruba o handoff: a transferência já foi feita', async () => {
+      // Subir refaria o job e transferiria a conversa de novo.
+      const callMethod = vi
+        .fn()
+        .mockResolvedValueOnce({ result: true })
+        .mockRejectedValueOnce(bitrixError(403, '{"error":"ACCESS_DENIED"}'))
+      const { adapter } = makeAdapter(callMethod)
+
+      await expect(
+        adapter.handoff('112', { type: 'queue' }),
+      ).resolves.toBeUndefined()
+    })
+
+    it('saída recusada com HTTP 200 também não sobe', async () => {
+      const callMethod = vi
+        .fn()
+        .mockResolvedValueOnce({ result: true })
+        .mockResolvedValueOnce({ error: 'ACCESS_DENIED' })
+      const { adapter } = makeAdapter(callMethod)
+
+      await expect(
+        adapter.handoff('112', { type: 'queue' }),
+      ).resolves.toBeUndefined()
+    })
+  })
+
+  it('HTTP de erro sem código de sessão perdida continua sendo falha', async () => {
+    const original = bitrixError(500, '{"error":"INTERNAL_SERVER_ERROR"}')
+    const { adapter } = makeAdapter(vi.fn().mockRejectedValue(original))
+
+    const erro = await adapter
+      .handoff('112', { type: 'queue' })
+      .catch((e: unknown) => e)
+
+    expect(erro).toBe(original)
   })
 
   it('recusa desconhecida na transferência sobe como falha', async () => {

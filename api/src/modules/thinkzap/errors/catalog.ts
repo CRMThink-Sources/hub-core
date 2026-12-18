@@ -462,6 +462,14 @@ export const THINKZAP_ERRORS = {
       'Abrir o fluxo, escolher de novo o destino do bloco de entrega e publicar.',
     retriable: false,
   },
+  'thinkzap.bot.leave_failed': {
+    category: 'integration',
+    userCause:
+      'O bot não conseguiu sair do chat depois de transferir a conversa para o atendimento humano. A transferência foi feita.',
+    remediation:
+      'Nenhuma ação imediata: o bot segue calado no chat e o atendimento humano não é afetado.',
+    retriable: false,
+  },
   'thinkzap.bot.finish_failed': {
     category: 'integration',
     userCause: 'O bot não conseguiu encerrar a sessão do canal aberto.',

@@ -55,6 +55,31 @@ export function sessionErrorCode(response: unknown): string {
   return codeOf((response as BotSessionResponse).error)
 }
 
+/**
+ * O código da recusa quando ela chegou como **exceção**: `BitrixClient.callMethod` embrulha
+ * o HTTP de erro em `BitrixError` com a mensagem `Bitrix error: <status> - <corpo JSON>`.
+ *
+ * Existe porque o `imopenlines.bot.session.transfer` recusa com HTTP 403 (medido em
+ * produção, 2026-12-18, portal `passalacquacolchoes`: `403 { error: 'ACCESS_DENIED' }`),
+ * e `sessionErrorCode` só lê o corpo de respostas 200. Sem isto o 403 subia como falha
+ * comum, o BullMQ refazia o job e o retry recomeçava o fluxo do zero — o contato via o
+ * menu inicial de novo a cada tentativa.
+ *
+ * Lê o `error` do JSON e nunca a descrição: ela muda com o idioma do portal.
+ */
+export function sessionErrorCodeFromError(error: unknown): string {
+  if (!(error instanceof Error) || error.name !== 'BitrixError') return ''
+
+  const inicio = error.message.indexOf('{')
+  if (inicio === -1) return ''
+
+  try {
+    return sessionErrorCode(JSON.parse(error.message.slice(inicio)))
+  } catch {
+    return ''
+  }
+}
+
 export function isSessionGoneCode(code: string): boolean {
   return SESSION_GONE_CODES.has(codeOf(code))
 }
