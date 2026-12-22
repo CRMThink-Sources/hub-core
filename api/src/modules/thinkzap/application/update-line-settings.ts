@@ -26,6 +26,8 @@ export type UpdateLineSettingsInput = {
    * outbox). Ausente = indisponível.
    */
   cadenceAvailable?: boolean
+  /** Se o ambiente habilita ligações. Ausente = indisponível. */
+  callsAvailable?: boolean
 }
 
 const CADENCE_KEYS = [
@@ -114,6 +116,37 @@ function assertDailyLimitPatch(
 }
 
 /**
+ * Ligações só existem na linha não oficial (Z-API) e, ligadas, exigem ao menos um
+ * atendente: sem nenhum, a chamada recebida não tocaria para ninguém.
+ *
+ * Como nos limites, valida o resultado do merge. Ativar depende da flag do
+ * ambiente; desligar continua permitido sem ela.
+ */
+function assertCallsPatch(
+  item: SubscriptionItem,
+  patch: Partial<ConnectorSettings> | undefined,
+  callsAvailable: boolean,
+): void {
+  if (!patch) return
+  if (!('callsEnabled' in patch || 'callAgentUserIds' in patch)) return
+
+  if (item.metadata.provider !== 'ZAPI') {
+    throw thinkzapError('thinkzap.line.provider_unsupported')
+  }
+
+  const merged = { ...item.settings, ...patch }
+  if (!merged.callsEnabled) return
+
+  if (merged.callAgentUserIds.length === 0) {
+    throw thinkzapError('thinkzap.line.calls_without_agent')
+  }
+
+  if (!callsAvailable) {
+    throw thinkzapError('thinkzap.line.calls_unavailable')
+  }
+}
+
+/**
  * Liga/desliga, na Z-API, a notificação das mensagens enviadas pelo próprio número.
  * Porta estreita para o teste não precisar do client inteiro.
  */
@@ -140,6 +173,7 @@ export class UpdateLineSettings {
       input.settings,
       input.cadenceAvailable === true,
     )
+    assertCallsPatch(input.item, input.settings, input.callsAvailable === true)
 
     /**
      * Também antes de qualquer escrita, e **estrito** — o oposto do rename. Toggle

@@ -38,6 +38,8 @@ const connectorSettingsSchema = z.object({
   cadencePauseEnabled: z.boolean().optional().catch(undefined),
   cadencePauseMinutes: positiveIntOrNull(),
   cadenceCountDeviceMessages: z.boolean().optional().catch(undefined),
+  callsEnabled: z.boolean().optional().catch(undefined),
+  callAgentUserIds: z.array(z.string().min(1)).optional().catch(undefined),
 })
 
 /**

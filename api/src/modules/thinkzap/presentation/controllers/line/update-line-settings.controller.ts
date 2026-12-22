@@ -35,6 +35,9 @@ const bodySchema = z
         cadencePauseEnabled: z.boolean().optional(),
         cadencePauseMinutes: z.number().int().positive().nullable().optional(),
         cadenceCountDeviceMessages: z.boolean().optional(),
+        // Só Z-API; provider, atendentes e ambiente são checados no caso de uso.
+        callsEnabled: z.boolean().optional(),
+        callAgentUserIds: z.array(z.string().min(1)).max(50).optional(),
       })
       .strict()
       .optional(),

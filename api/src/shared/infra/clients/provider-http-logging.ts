@@ -43,6 +43,11 @@ export function redactProviderUrl(url: string | undefined): string {
   return url.replace(/\/token\/[^/]+/gi, '/token/***')
 }
 
+/** Respostas que são elas próprias credencial. */
+function isSecretResponse(url: string | undefined): boolean {
+  return /\/call-token(\?|$)/.test(url ?? '')
+}
+
 function describeBody(body: unknown): unknown {
   if (body === undefined || body === null) return undefined
 
@@ -101,7 +106,9 @@ export function attachProviderHttpLogging(
           status: response.status,
           durationMs: meta.startedAt ? Date.now() - meta.startedAt : undefined,
           requestBytes: requestBodySize(response.config.data),
-          response: describeBody(response.data),
+          response: isSecretResponse(response.config.url)
+            ? '[omitido]'
+            : describeBody(response.data),
         },
         'Provider respondeu',
       )

@@ -667,13 +667,13 @@ describe('mapSubscriptionItemInputToBitrixFields', () => {
       widgetOpenChannelEnabled: true,
     }
 
-    it('serializa o objeto completo: os toggles, o limite diário e a cadência', () => {
+    it('serializa o objeto completo: os toggles, o limite diário, a cadência e as ligações', () => {
       const fields = mapSubscriptionItemInputToBitrixFields({ settings })
 
       expect(fields).toEqual({ ufCrm93Settings: JSON.stringify(settings) })
       expect(
         Object.keys(JSON.parse(String(fields.ufCrm93Settings)) as object),
-      ).toHaveLength(11)
+      ).toHaveLength(13)
     })
 
     it('não toca nos campos de credencial', () => {

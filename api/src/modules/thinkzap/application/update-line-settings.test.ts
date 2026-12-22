@@ -465,3 +465,63 @@ describe('UpdateLineSettings (espelhamento do aparelho)', () => {
     expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
   })
 })
+
+describe('UpdateLineSettings: ligações', () => {
+  const ativar = { callsEnabled: true, callAgentUserIds: ['7'] }
+
+  it('grava as ligações ativadas com os atendentes', async () => {
+    const sut = makeSut()
+
+    await sut.execute({ settings: ativar, callsAvailable: true })
+
+    expect(sut.updateSubscriptionItem).toHaveBeenCalledWith('i1', {
+      settings: { ...DEFAULT_CONNECTOR_SETTINGS, ...ativar },
+    })
+  })
+
+  it('recusa ativar sem atendente', async () => {
+    const sut = makeSut()
+
+    await expect(
+      sut.execute({ settings: { callsEnabled: true }, callsAvailable: true }),
+    ).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.calls_without_agent',
+    })
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+
+  it('recusa linha oficial', async () => {
+    const sut = makeSut()
+
+    await expect(
+      sut.execute({
+        item: oficial(),
+        settings: ativar,
+        callsAvailable: true,
+      }),
+    ).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.provider_unsupported',
+    })
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+
+  it('sem o ambiente habilitado, recusa ativar', async () => {
+    const sut = makeSut()
+
+    await expect(sut.execute({ settings: ativar })).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.calls_unavailable',
+    })
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+
+  it('sem o ambiente habilitado, desligar continua permitido', async () => {
+    const current = { ...DEFAULT_CONNECTOR_SETTINGS, ...ativar }
+    const sut = makeSut(current)
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.updateSubscriptionItem).toHaveBeenCalledWith('i1', {
+      settings: { ...current, callsEnabled: false },
+    })
+  })
+})

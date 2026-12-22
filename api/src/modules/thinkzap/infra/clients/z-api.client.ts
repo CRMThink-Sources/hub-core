@@ -209,6 +209,23 @@ export class ZApiClient {
     }
   }
 
+  /**
+   * Token efêmero do SDK de ligações: vale para uma conexão. A resposta fica fora
+   * do log (ver `provider-http-logging`).
+   */
+  async getCallToken(instanceId: string, token: string): Promise<string> {
+    try {
+      const { data } = await this.http.get<{ token?: string }>(
+        `${this.instanceBaseUrl(instanceId, token)}/call-token`,
+        { headers: { 'Client-Token': this.clientToken } },
+      )
+      if (!data?.token) throw new Error('Z-API respondeu sem token')
+      return data.token
+    } catch (error) {
+      throw thinkzapError('thinkzap.zapi.call_token_failed', error)
+    }
+  }
+
   async listInstances(): Promise<ListZApiInstancesResponse> {
     try {
       const { data } = await this.http.get<ListZApiInstancesResponse>(

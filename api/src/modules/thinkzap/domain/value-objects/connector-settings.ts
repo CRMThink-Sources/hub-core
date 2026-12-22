@@ -45,6 +45,10 @@ export type ConnectorSettings = {
    * por padrão: só o que sai pela integração conta, a não ser que o cliente peça.
    */
   cadenceCountDeviceMessages: boolean
+  /** Ligações de voz, só para linha não oficial (Z-API). Desligado por padrão. */
+  callsEnabled: boolean
+  /** Ids de usuário do Bitrix que fazem e atendem ligações da linha. */
+  callAgentUserIds: string[]
 }
 
 export const DEFAULT_CONNECTOR_SETTINGS: ConnectorSettings = {
@@ -59,4 +63,6 @@ export const DEFAULT_CONNECTOR_SETTINGS: ConnectorSettings = {
   cadencePauseEnabled: false,
   cadencePauseMinutes: null,
   cadenceCountDeviceMessages: false,
+  callsEnabled: false,
+  callAgentUserIds: [],
 }

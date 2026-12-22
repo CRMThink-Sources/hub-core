@@ -436,6 +436,8 @@ export const env = {
     process.env.THINKZAP_UNIFIED_OUTBOX_DOMAINS ?? '',
   thinkzapCadenceOffFifoPerDestination:
     process.env.THINKZAP_CADENCE_OFF_FIFO_PER_DESTINATION === 'true',
+  /** Ligações de voz (Z-API). Desligado por padrão: altera assinatura e portal reais. */
+  thinkzapCallsEnabled: process.env.THINKZAP_CALLS_ENABLED === 'true',
 
   // GPT Maker
   gptMaker: {
