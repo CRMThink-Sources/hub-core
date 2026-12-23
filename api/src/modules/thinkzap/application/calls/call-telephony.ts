@@ -117,6 +117,10 @@ export class CallTelephony {
       bitrixUserId: agent.bitrixUserId,
       phone: callPhoneVariants(event.phone)[0]!,
     })
+    // O `CALL_ID` vem do navegador: pode apontar para a chamada de outro portal.
+    if (call.appId !== agent.appId) {
+      throw thinkzapError('thinkzap.call.line_denied')
+    }
     await this.calls.attachZapiCallId(call.id, event.zapiCallId)
 
     return { callId: call.id, bitrixCallId: event.bitrixCallId }

@@ -176,6 +176,17 @@ describe('CallTelephony — efetuada', () => {
   })
 })
 
+describe('CallTelephony — CALL_ID alheio', () => {
+  it('não anota chamada de outra instalação', async () => {
+    const { sut, calls } = makeSut({ call: record({ appId: 'outro' }) })
+
+    await expect(
+      sut.outgoing(agent, { ...incoming, bitrixCallId: 'BX' }),
+    ).rejects.toMatchObject({ errorCode: 'thinkzap.call.line_denied' })
+    expect(calls.attachZapiCallId).not.toHaveBeenCalled()
+  })
+})
+
 describe('CallTelephony — atendimento', () => {
   it('esconde o cartão dos outros atendentes', async () => {
     const { sut, calls, telephony } = makeSut()

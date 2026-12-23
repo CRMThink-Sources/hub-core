@@ -83,9 +83,13 @@ informa) e a varredura das chamadas sem encerramento. `STATUS_CODE` vem de ter
 havido `active` (200) ou não (304; 603 quando o atendente recusa), nunca do
 `reason`.
 
-**6. Entrega do clique para o navegador.** O evento chega no servidor, que valida o
-`application_token`, confere atendente e linha e publica numa sala Socket.IO
-autenticada por usuário. As salas atuais não têm autenticação e não são usadas.
+**6. Entrega do clique para o navegador.** O evento chega no servidor, que
+confirma com `user.current` que o access token do evento é de quem o evento diz
+que clicou, confere atendente e linha, abre a chamada e publica num namespace
+Socket.IO autenticado, numa sala por usuário. O namespace padrão não serve: nele
+qualquer conexão entra na sala que pedir. Alternativa: validar o
+`application_token`, descartada porque o ThinkZap não o guarda e os portais já
+instalados não teriam como fornecê-lo.
 
 **7. Linha externa por linha do ThinkZap.** `telephony.externalLine.add` na
 ativação; `LINE_NUMBER` derivado do id do item da SPA identifica a linha no

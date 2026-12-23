@@ -6,6 +6,9 @@ import {
   prismaCallInstallationReader,
 } from '@/modules/thinkzap/infra/calls/call-identity.readers'
 import { CallTelephony } from '@/modules/thinkzap/application/calls/call-telephony'
+import { StartOutboundCall } from '@/modules/thinkzap/application/calls/start-outbound-call'
+import { socketCallPublisher } from '@/modules/thinkzap/infra/calls/call-socket'
+import { ExternalCallStartController } from '@/modules/thinkzap/presentation/controllers/calls/external-call-start.controller'
 import { BitrixTelephonyGateway } from '@/modules/thinkzap/infra/calls/bitrix-telephony.gateway'
 import { PrismaCallRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-call.repository'
 import { BitrixRestClient } from '@/shared/infra/clients/bitrix-rest.client'
@@ -34,6 +37,10 @@ function makeAccess() {
     ),
   }
 }
+
+/** Identidade para o canal em tempo real, a mesma das rotas. */
+export const authenticateCallAgent: CallAgentAccess['authenticate'] =
+  credentials => makeAccess().access.authenticate(credentials)
 
 function eventController<T>(
   Controller: new (
@@ -94,4 +101,18 @@ thinkzapCallRoutes.post(
 thinkzapCallRoutes.post(
   '/calls/:callId/end',
   adaptControllerFactory(eventController(EndCallController)),
+)
+
+thinkzapCallRoutes.post(
+  '/events/external-call-start',
+  adaptControllerFactory(() => {
+    const { access } = makeAccess()
+    return new ExternalCallStartController(
+      new StartOutboundCall(
+        access,
+        new PrismaCallRepository(),
+        socketCallPublisher,
+      ),
+    )
+  }),
 )

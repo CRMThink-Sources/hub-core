@@ -14,7 +14,17 @@ export function callPhoneVariants(raw: string): string[] {
   return mobile ? [`+${full}`, `+55${mobile[1]}${mobile[2]}`] : [`+${full}`]
 }
 
+const LINE_PREFIX = 'THINKZAP-'
+
 /** `LINE_NUMBER` da linha externa no Bitrix; é ele que volta no evento do clique. */
 export function externalLineNumber(subscriptionItemId: string): string {
-  return `THINKZAP-${subscriptionItemId}`
+  return `${LINE_PREFIX}${subscriptionItemId}`
+}
+
+/** `null` = o número de saída não é de uma linha do ThinkZap. */
+export function subscriptionItemIdFromLineNumber(
+  lineNumber: string,
+): string | null {
+  if (!lineNumber.startsWith(LINE_PREFIX)) return null
+  return lineNumber.slice(LINE_PREFIX.length) || null
 }

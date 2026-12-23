@@ -2,6 +2,8 @@ import { env } from './config/env.js'
 import { app } from './app.js'
 import { createServer } from 'http'
 import { initSocket } from './shared/infra/socket.js'
+import { registerCallNamespace } from './modules/thinkzap/infra/calls/call-socket.js'
+import { authenticateCallAgent } from './modules/thinkzap/main/calls/call-routes.js'
 import { apiLogger } from './shared/infra/logger.js'
 import { assertInstallConfig } from './config/assert-install-config.js'
 import { installBitrixLimits } from './shared/infra/bitrix-limits/install-bitrix-limits.js'
@@ -18,6 +20,7 @@ const httpServer = createServer(app)
 
 const io = initSocket(httpServer)
 apiLogger.info('[socket] initialized')
+registerCallNamespace(io, authenticateCallAgent)
 io.on('connection', socket => {
   apiLogger.info({ socketId: socket.id }, '[socket] connected')
   socket.on('join', (instanceId: string) => {
