@@ -1,0 +1,24 @@
+{
+  "titulo": "Voice calls",
+  "carregando": "Loading...",
+  "erroLeitura": "Could not load the calls of this line",
+  "erroSalvar": "Could not save",
+  "salvo": "Calls updated",
+  "ativar": "Calls enabled on this line",
+  "ativarHint": "Make and receive WhatsApp calls inside Bitrix24.",
+  "desativarHint": "Turning this off stops outgoing and incoming calls on this line.",
+  "atendentes": "Agents",
+  "atendentesHint": "Who can call and answer through this line.",
+  "buscar": "Search user...",
+  "semAtendentes": "No agent selected.",
+  "atendenteObrigatorio": "Choose at least one agent to enable calls.",
+  "remover": "Remove",
+  "removerNome": "Remove {{nome}}",
+  "comoUsar": "How to use",
+  "passos": {
+    "numeroSaida": "Each agent selects this line as the outgoing number in Bitrix telephony.",
+    "ligar": "To call, click the contact phone number in the CRM.",
+    "microfone": "Allow the microphone when the browser asks.",
+    "receber": "To receive calls, keep Bitrix open."
+  }
+}

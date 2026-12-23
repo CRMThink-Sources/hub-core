@@ -14,6 +14,7 @@ import { ensureSubscriptionItemDeletionFields } from '@/modules/application/infr
 import { enqueueSpaItemCleanupJob } from '@/queue/spa-item-resource-sync.queue'
 import { Controller } from '@/shared/presentation/controller'
 import { BitrixClient } from '@/shared/infra/clients/bitrix.client'
+import { BitrixExternalLineGateway } from '@/modules/thinkzap/infra/calls/bitrix-external-line.gateway'
 import {
   makeBitrixClient,
   makeBitrixClientByDomainAndAppCoode,
@@ -162,6 +163,7 @@ export const makeGetLineSettingsController = (): Controller => {
       makeDailySendQuota(),
       makeSendCadence(),
     ),
+    env.thinkzapCallsEnabled,
   )
 }
 
@@ -173,13 +175,14 @@ export const makeReleaseDailyLimitExtraController = (): Controller => {
   )
 }
 
-export const makeUpdateLineSettingsController = (): Controller => {
+export const makeUpdateLineSettingsController = (req: Request): Controller => {
   const { getAplicationContext, subscriptionItems, zApiClient } = makeLineDeps()
 
   const updateLineSettings = new UpdateLineSettings(
     new RenameLineOnProviderUseCase(new ZApiInstanceGateway(zApiClient)),
     subscriptionItems,
     zApiClient,
+    new BitrixExternalLineGateway(() => makeBitrixClient(req)),
   )
 
   return new UpdateLineSettingsController(

@@ -173,6 +173,20 @@ describe('GetLineSettings (limite diário)', () => {
   })
 })
 
+describe('mapLineSettingsToView (ligações)', () => {
+  it.each([
+    ['ZAPI', true, true],
+    ['ZAPI', false, false],
+    ['HUBMESSAGE', true, false],
+  ])('%s com ambiente %s: aba %s', (provider, callsAvailable, esperado) => {
+    const reading = { provider, settings: {} } as never
+
+    expect(
+      mapLineSettingsToView(reading, { callsAvailable }).callsAvailable,
+    ).toBe(esperado)
+  })
+})
+
 describe('mapLineSettingsToView (espelhamento do aparelho)', () => {
   it('expõe o toggle gravado na view', async () => {
     const mirrored: SubscriptionItem = {

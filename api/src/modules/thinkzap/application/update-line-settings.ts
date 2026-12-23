@@ -8,6 +8,7 @@ import {
   isValidCadenceAmount,
   isValidCadenceConfig,
 } from '@/modules/thinkzap/domain/send-cadence'
+import { externalLineNumber } from '@/modules/thinkzap/domain/value-objects/call-phone'
 import {
   logThinkzapError,
   thinkzapError,
@@ -158,11 +159,17 @@ export type NotifySentByMeGateway = {
   ): Promise<void>
 }
 
+/** Faz a linha aparecer no Bitrix como número de saída. Repetir não é erro. */
+export type CallLineRegistrar = {
+  register(number: string, name: string): Promise<void>
+}
+
 export class UpdateLineSettings {
   constructor(
     private readonly renameLineOnProvider: RenameLineOnProviderUseCase,
     private readonly items: SubscriptionItemRepository,
     private readonly notifySentByMe: NotifySentByMeGateway,
+    private readonly callLines: CallLineRegistrar,
   ) {}
 
   async execute(input: UpdateLineSettingsInput): Promise<void> {
@@ -181,6 +188,9 @@ export class UpdateLineSettings {
      * funciona; falhar aqui deixa tudo como estava, nome incluso.
      */
     await this.syncDeviceMessageMirror(input.item, input.settings)
+
+    // Também estrito: ligação ativada sem número de saída não teria como ser feita.
+    await this.registerCallLine(input)
 
     // O item é a fonte do nome para todo provider; o provider só recebe espelho.
     if (input.name !== undefined) {
@@ -224,6 +234,30 @@ export class UpdateLineSettings {
     await this.items.updateSubscriptionItem(input.item.id, {
       settings: mergeConnectorSettings(input.item.settings, patch),
     })
+  }
+
+  private async registerCallLine(
+    input: UpdateLineSettingsInput,
+  ): Promise<void> {
+    const patch = input.settings
+    if (!patch) return
+    if (!('callsEnabled' in patch || 'callAgentUserIds' in patch)) return
+    if (!{ ...input.item.settings, ...patch }.callsEnabled) return
+
+    try {
+      await this.callLines.register(
+        externalLineNumber(input.item.id),
+        input.name ?? input.item.name,
+      )
+    } catch (error) {
+      logThinkzapError(
+        apiLogger,
+        'thinkzap.line.calls_registration_failed',
+        { app: 'thinkzap', subscriptionItemId: input.item.id, err: error },
+        { msg: 'Linha não registrada na telefonia — nada foi gravado' },
+      )
+      throw thinkzapError('thinkzap.line.calls_registration_failed')
+    }
   }
 
   private async syncDeviceMessageMirror(

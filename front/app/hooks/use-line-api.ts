@@ -63,6 +63,9 @@ export type LineSettingsToggles = {
   cadencePauseMinutes: number | null
   /** Se as mensagens enviadas pelo aparelho contam na janela. Desligado por padrão. */
   cadenceCountDeviceMessages: boolean
+  /** Ligações de voz — só a linha não oficial. */
+  callsEnabled: boolean
+  callAgentUserIds: string[]
 }
 
 /** De onde veio uma mensagem da fila de saída. */
@@ -151,6 +154,8 @@ export type LineSettings = {
   dailyLimit?: DailyLimitUsage | null
   /** Estado da cadência. Ausente na linha oficial; `null` quando não pôde ser lido. */
   cadence?: CadenceState | null
+  /** O ambiente habilita ligações nesta linha: mostra a aba. */
+  callsAvailable?: boolean
 }
 
 export type SmsProviderResult = 'created' | 'updated' | 'skipped' | 'deleted'

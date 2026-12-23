@@ -35,11 +35,15 @@ export type LineSettingsView = {
    * não pôde ser lido.
    */
   cadence?: LineCadenceState | null
+  /** O ambiente habilita ligações e a linha é Z-API: a tela mostra a aba. */
+  callsAvailable: boolean
 }
 
 export const mapLineSettingsToView = (
   reading: LineSettingsReading,
+  env: { callsAvailable: boolean } = { callsAvailable: false },
 ): LineSettingsView => ({
+  callsAvailable: env.callsAvailable && reading.provider === 'ZAPI',
   name: reading.name,
   vinculatedChannel: reading.vinculatedChannel,
   entitlement: reading.entitlement,

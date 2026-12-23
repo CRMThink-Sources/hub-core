@@ -1,0 +1,24 @@
+{
+  "titulo": "Ligações de voz",
+  "carregando": "Carregando...",
+  "erroLeitura": "Não foi possível carregar as ligações desta linha",
+  "erroSalvar": "Não foi possível salvar",
+  "salvo": "Ligações atualizadas",
+  "ativar": "Ligações ativas nesta linha",
+  "ativarHint": "Faça e receba ligações do WhatsApp dentro do Bitrix24.",
+  "desativarHint": "Desligar interrompe as ligações feitas e recebidas por esta linha.",
+  "atendentes": "Atendentes",
+  "atendentesHint": "Quem pode ligar e atender por esta linha.",
+  "buscar": "Buscar usuário...",
+  "semAtendentes": "Nenhum atendente escolhido.",
+  "atendenteObrigatorio": "Escolha ao menos um atendente para ativar.",
+  "remover": "Remover",
+  "removerNome": "Remover {{nome}}",
+  "comoUsar": "Como usar",
+  "passos": {
+    "numeroSaida": "Cada atendente escolhe esta linha como número de saída na telefonia do Bitrix.",
+    "ligar": "Para ligar, clique no telefone do contato no CRM.",
+    "microfone": "Permita o microfone quando o navegador pedir.",
+    "receber": "Para receber, mantenha o Bitrix aberto."
+  }
+}

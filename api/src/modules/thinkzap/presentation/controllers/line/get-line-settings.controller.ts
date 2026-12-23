@@ -8,7 +8,10 @@ import { parseLineRequest } from './line-request'
 
 /** `GET /api/thinkzap/lines/:itemId/settings` — ajustes persistidos da linha. */
 export class GetLineSettingsController extends Controller {
-  constructor(private readonly getLineSettings: GetLineSettings) {
+  constructor(
+    private readonly getLineSettings: GetLineSettings,
+    private readonly callsAvailable = false,
+  ) {
     super()
   }
 
@@ -17,7 +20,11 @@ export class GetLineSettingsController extends Controller {
 
     try {
       const reading = await this.getLineSettings.execute(input)
-      return this.ok(mapLineSettingsToView(reading))
+      return this.ok(
+        mapLineSettingsToView(reading, {
+          callsAvailable: this.callsAvailable,
+        }),
+      )
     } catch (error) {
       return mapLineError(error, 'Falha ao ler os ajustes da linha')
     }

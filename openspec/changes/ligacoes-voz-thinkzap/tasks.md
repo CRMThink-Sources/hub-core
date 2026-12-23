@@ -10,8 +10,8 @@
 
 - [x] 2.1 Criar `THINKZAP_CALLS_ENABLED` em `config/env.ts` e `.env.example`; verificar com `yarn check-types`
 - [x] 2.2 Adicionar `callsEnabled` e `callAgentUserIds` às configurações do conector, recusando HubMessage e lista vazia; testes do schema e de `update-line-settings` passam
-- [ ] 2.3 Registrar a linha externa no Bitrix na ativação, sem gravar se falhar; testes cobrem sucesso, falha e flag desligada
-- [ ] 2.4 Adicionar o bloco Ligações na aba de ajustes, com seleção de atendentes e textos pt/en/es; testes do front e `yarn lint` passam
+- [x] 2.3 Registrar a linha externa no Bitrix na ativação, sem gravar se falhar; testes cobrem sucesso, falha e flag desligada
+- [x] 2.4 Criar a aba Ligações da linha, com seleção de atendentes e textos pt/en/es; testes do front e `yarn lint` passam
 
 ## 3. Servidor de chamadas
 

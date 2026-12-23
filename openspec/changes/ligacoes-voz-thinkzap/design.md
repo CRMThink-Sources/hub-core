@@ -99,6 +99,10 @@ instalados não teriam como fornecê-lo.
 ativação; `LINE_NUMBER` derivado do id do item da SPA identifica a linha no
 evento. O usuário escolhe o número de saída nas configurações do próprio Bitrix.
 
+A tela é uma aba própria, **Ligações**, com atendentes e um "Como usar";
+escolhida em 23/12/2026 entre três mockups. Só aparece em linha Z-API e com o
+ambiente habilitado.
+
 **8. Configuração em `ufCrm93Settings`.** `callsEnabled` e `callAgentUserIds`, sem
 migration. Alternativa: grupos de acesso do widget, que têm outra finalidade.
 
