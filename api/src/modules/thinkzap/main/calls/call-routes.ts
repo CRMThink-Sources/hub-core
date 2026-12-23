@@ -5,10 +5,18 @@ import {
   bitrixIdentityReader,
   prismaCallInstallationReader,
 } from '@/modules/thinkzap/infra/calls/call-identity.readers'
+import { CallTelephony } from '@/modules/thinkzap/application/calls/call-telephony'
+import { BitrixTelephonyGateway } from '@/modules/thinkzap/infra/calls/bitrix-telephony.gateway'
+import { PrismaCallRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-call.repository'
+import { BitrixRestClient } from '@/shared/infra/clients/bitrix-rest.client'
 import { makeLineDeps } from '@/modules/thinkzap/main/line/make-line-deps'
 import {
+  ActiveCallController,
   CreateCallTokenController,
+  EndCallController,
+  IncomingCallController,
   ListCallLinesController,
+  OutgoingCallController,
 } from '@/modules/thinkzap/presentation/controllers/calls/call-controllers'
 import { adaptControllerFactory } from '@/shared/main/adapt-controller'
 
@@ -24,6 +32,26 @@ function makeAccess() {
       env.appCodes.thinkzap,
       env.thinkzapCallsEnabled,
     ),
+  }
+}
+
+function eventController<T>(
+  Controller: new (
+    access: CallAgentAccess,
+    telephonyFor: (accessToken: string, domain: string) => CallTelephony,
+  ) => T,
+): () => T {
+  return () => {
+    const { access } = makeAccess()
+    return new Controller(
+      access,
+      (accessToken, domain) =>
+        new CallTelephony(
+          access,
+          new PrismaCallRepository(),
+          new BitrixTelephonyGateway(new BitrixRestClient(domain, accessToken)),
+        ),
+    )
   }
 }
 
@@ -46,4 +74,24 @@ thinkzapCallRoutes.post(
     const { access, zApiClient } = makeAccess()
     return new CreateCallTokenController(access, zApiClient)
   }),
+)
+
+thinkzapCallRoutes.post(
+  '/calls/incoming',
+  adaptControllerFactory(eventController(IncomingCallController)),
+)
+
+thinkzapCallRoutes.post(
+  '/calls/outgoing',
+  adaptControllerFactory(eventController(OutgoingCallController)),
+)
+
+thinkzapCallRoutes.post(
+  '/calls/:callId/active',
+  adaptControllerFactory(eventController(ActiveCallController)),
+)
+
+thinkzapCallRoutes.post(
+  '/calls/:callId/end',
+  adaptControllerFactory(eventController(EndCallController)),
 )

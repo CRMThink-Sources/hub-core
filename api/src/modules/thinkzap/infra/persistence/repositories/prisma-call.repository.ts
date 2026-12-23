@@ -45,6 +45,14 @@ export class PrismaCallRepository implements CallRepository {
     }
   }
 
+  async findById(id: string): Promise<ThinkzapCallRecord | null> {
+    return prisma.thinkzapCall.findUnique({ where: { id } })
+  }
+
+  async discard(id: string): Promise<void> {
+    await prisma.thinkzapCall.deleteMany({ where: { id, bitrixCallId: null } })
+  }
+
   async attachBitrixCallId(id: string, bitrixCallId: string): Promise<void> {
     await prisma.thinkzapCall.update({
       where: { id },

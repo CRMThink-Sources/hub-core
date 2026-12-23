@@ -28,6 +28,8 @@ export type CallLine = {
   name: string
   instanceId: string
   instanceToken: string
+  /** Todos os atendentes, para esconder o cartão de quem não atendeu. */
+  agentUserIds: string[]
 }
 
 /**
@@ -108,6 +110,7 @@ function toCallLine(item: SubscriptionItem, bitrixUserId: string): CallLine[] {
       name: item.name,
       instanceId: item.metadata.zApiInstanceId,
       instanceToken: item.metadata.zApiInstanceToken,
+      agentUserIds: item.settings.callAgentUserIds,
     },
   ]
 }

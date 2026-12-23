@@ -18,7 +18,7 @@
 - [x] 3.1 Criar migration e repositório de `ThinkzapCall` com as chaves únicas; `yarn prisma:generate` e testes de idempotência passam
 - [x] 3.2 Autenticar as rotas de chamada pelo access token do Bitrix; testes recusam identidade não confirmada e não atendente
 - [x] 3.3 Criar a rota do token de chamada, com o corpo fora do log; teste verifica que o token não aparece no log
-- [ ] 3.4 Registrar, mostrar, esconder e finalizar chamadas na telefonia a partir dos eventos; testes cobrem duplicados, nono dígito, atendida e não atendida
+- [x] 3.4 Registrar, mostrar, esconder e finalizar chamadas na telefonia a partir dos eventos; testes cobrem duplicados, nono dígito, atendida e não atendida
 - [ ] 3.5 Tratar `ONEXTERNALCALLSTART` com validação do `application_token` e publicar na sala autenticada do usuário; testes cobrem token inválido e usuário sem permissão
 - [ ] 3.6 Finalizar chamadas sem encerramento em até 4 horas; teste com relógio simulado passa
 

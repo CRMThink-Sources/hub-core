@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { httpResponse } from '@/shared/helpers/http'
 import { Controller } from '@/shared/presentation/controller'
 import type { CallAgentAccess } from '@/modules/thinkzap/application/calls/call-agent-access'
+import type { CallTelephony } from '@/modules/thinkzap/application/calls/call-telephony'
 
 const credentialsSchema = z.object({
   domain: z.string().min(1),
@@ -58,5 +59,74 @@ export class CreateCallTokenController extends Controller {
     )
 
     return this.ok({ token })
+  }
+}
+
+const callEventSchema = credentialsSchema.extend({
+  subscriptionItemId: z.string().min(1),
+  zapiCallId: z.string().min(1),
+  phone: z.string().regex(/\d{8}/),
+})
+const outgoingSchema = callEventSchema.extend({
+  bitrixCallId: z.string().min(1),
+})
+const endSchema = credentialsSchema.extend({
+  refused: z.boolean().default(false),
+})
+
+type TelephonyFactory = (accessToken: string, domain: string) => CallTelephony
+
+/** Base das rotas de evento: a identidade vem antes de qualquer efeito. */
+abstract class CallEventController extends Controller {
+  constructor(
+    private readonly access: CallAgentAccess,
+    private readonly telephonyFor: TelephonyFactory,
+  ) {
+    super()
+  }
+
+  protected async context(body: z.infer<typeof credentialsSchema>) {
+    const agent = await this.access.authenticate(body)
+    return {
+      agent,
+      telephony: this.telephonyFor(body.accessToken, agent.domain),
+    }
+  }
+}
+
+/** `POST /api/thinkzap-calls/calls/incoming` */
+export class IncomingCallController extends CallEventController {
+  async perform(req: Request): Promise<httpResponse> {
+    const body = callEventSchema.parse(req.body)
+    const { agent, telephony } = await this.context(body)
+    return this.ok(await telephony.incoming(agent, body))
+  }
+}
+
+/** `POST /api/thinkzap-calls/calls/outgoing` */
+export class OutgoingCallController extends CallEventController {
+  async perform(req: Request): Promise<httpResponse> {
+    const body = outgoingSchema.parse(req.body)
+    const { agent, telephony } = await this.context(body)
+    return this.ok(await telephony.outgoing(agent, body))
+  }
+}
+
+/** `POST /api/thinkzap-calls/calls/:callId/active` */
+export class ActiveCallController extends CallEventController {
+  async perform(req: Request): Promise<httpResponse> {
+    const body = credentialsSchema.parse(req.body)
+    const { agent, telephony } = await this.context(body)
+    await telephony.active(agent, String(req.params.callId))
+    return this.ok({})
+  }
+}
+
+/** `POST /api/thinkzap-calls/calls/:callId/end` */
+export class EndCallController extends CallEventController {
+  async perform(req: Request): Promise<httpResponse> {
+    const body = endSchema.parse(req.body)
+    const { agent, telephony } = await this.context(body)
+    return this.ok(await telephony.end(agent, String(req.params.callId), body))
   }
 }

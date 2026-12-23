@@ -1003,6 +1003,14 @@ export const THINKZAP_ERRORS = {
     retriable: false,
     httpStatus: 409,
   },
+  'thinkzap.call.telephony_failed': {
+    category: 'integration',
+    userCause: 'O Bitrix não aceitou o registro da ligação na telefonia.',
+    remediation:
+      'Reautorizar o app no portal para conceder a permissão de telefonia e tentar de novo.',
+    retriable: true,
+    httpStatus: 502,
+  },
   'thinkzap.line.calls_without_agent': {
     category: 'validation',
     userCause:
