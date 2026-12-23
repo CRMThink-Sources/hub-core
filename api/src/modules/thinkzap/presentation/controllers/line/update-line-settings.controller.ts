@@ -1,5 +1,6 @@
 import { Request } from 'express'
 import { z } from 'zod'
+import { env } from '@/config/env'
 import { httpResponse } from '@/shared/helpers/http'
 import { Controller } from '@/shared/presentation/controller'
 import { GetAplicationContext } from '@/modules/application/application/get-aplication-context'
@@ -35,6 +36,9 @@ const bodySchema = z
         cadencePauseEnabled: z.boolean().optional(),
         cadencePauseMinutes: z.number().int().positive().nullable().optional(),
         cadenceCountDeviceMessages: z.boolean().optional(),
+        // Só Z-API; provider, atendentes e ambiente são checados no caso de uso.
+        callsEnabled: z.boolean().optional(),
+        callAgentUserIds: z.array(z.string().min(1)).max(50).optional(),
       })
       .strict()
       .optional(),
@@ -102,6 +106,7 @@ export class UpdateLineSettingsController extends Controller {
         name: body.data.name,
         settings: body.data.settings,
         cadenceAvailable: isUnifiedOutboxEnabled(context.customer.memberId),
+        callsAvailable: env.thinkzapCallsEnabled,
       })
 
       return this.ok({ saved: true })

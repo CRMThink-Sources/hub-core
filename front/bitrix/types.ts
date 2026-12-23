@@ -41,6 +41,7 @@ export interface BX24Api {
   resizeWindow?: (width: number, height: number) => void
   placement?: {
     info: () => BX24PlacementInfo
+    bindEvent: (event: string, handler: (data: unknown) => void) => void
     getInterface: (
       callback: (result: { command: string[]; event: string[] }) => void,
     ) => void

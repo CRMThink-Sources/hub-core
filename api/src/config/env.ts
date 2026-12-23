@@ -337,6 +337,11 @@ export const env = {
 
   // Bitrix24
   bitrix: {
+    /** Ligações de voz. Sem as duas URLs o instalador não registra nada. */
+    calls: {
+      pageUrl: process.env.THINKZAP_CALLS_PAGE_URL ?? '',
+      apiUrl: trimTrailingSlash(process.env.THINKZAP_CALLS_API_URL),
+    },
     webhookUrl:
       process.env.BITRIX_WEBHOOK_URL ??
       (process.env.API_URL ? `${process.env.API_URL}/api/webhooks/bitrix` : ''),
@@ -436,6 +441,8 @@ export const env = {
     process.env.THINKZAP_UNIFIED_OUTBOX_DOMAINS ?? '',
   thinkzapCadenceOffFifoPerDestination:
     process.env.THINKZAP_CADENCE_OFF_FIFO_PER_DESTINATION === 'true',
+  /** Ligações de voz (Z-API). Desligado por padrão: altera assinatura e portal reais. */
+  thinkzapCallsEnabled: process.env.THINKZAP_CALLS_ENABLED === 'true',
 
   // GPT Maker
   gptMaker: {

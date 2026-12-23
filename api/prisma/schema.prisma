@@ -62,6 +62,7 @@ model App {
   thinkAnaliseAuthTokens             ThinkAnaliseAuthToken[]
   thinkzapAllowedUsers               ThinkzapAllowedUser[]
   thinkzapConnectionNotifyRecipients ThinkzapConnectionNotifyRecipient[]
+  thinkzapCalls                      ThinkzapCall[]
   thinkzapAllowedDepartments         ThinkzapAllowedDepartment[]
   thinkzapAccessGroups               ThinkzapAccessGroup[]
   thinkzapOperatorOAuth              ThinkzapOperatorOAuth[]
@@ -307,6 +308,42 @@ model ThinkzapConnectionNotifyRecipient {
   @@map("thinkzap_connection_notify_recipients")
 }
 
+enum ThinkzapCallDirection {
+  INBOUND
+  OUTBOUND
+}
+
+/// Uma ligação de voz de uma linha Z-API. As chaves únicas são a idempotência: a
+/// operadora e várias abas informam o mesmo evento, e a telefonia do Bitrix só pode
+/// ganhar um registro por chamada.
+model ThinkzapCall {
+  id                 String                @id @default(uuid())
+  appId              String                @map("app_id")
+  subscriptionItemId String                @map("subscription_item_id")
+  zapiInstanceId     String                @map("zapi_instance_id")
+  /// Nulo na efetuada até a operadora devolver o id dela.
+  zapiCallId         String?               @map("zapi_call_id")
+  /// Nulo na recebida até o registro na telefonia responder.
+  bitrixCallId       String?               @unique @map("bitrix_call_id")
+  bitrixUserId       String?               @map("bitrix_user_id")
+  direction          ThinkzapCallDirection
+  phone              String
+  /// Início da conversa; nulo = nunca atendida.
+  activeAt           DateTime?             @map("active_at")
+  endedAt            DateTime?             @map("ended_at")
+  /// Quando o encerramento foi reivindicado para envio à telefonia.
+  finishedAt         DateTime?             @map("finished_at")
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          DateTime              @updatedAt @map("updated_at")
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@unique([zapiInstanceId, zapiCallId])
+  @@index([appId])
+  @@index([finishedAt, createdAt])
+  @@map("thinkzap_calls")
+}
+
 model ThinkzapAllowedDepartment {
   id                 String   @id @default(uuid())
   appId              String   @map("app_id")
@@ -333,7 +370,7 @@ model ThinkzapAccessGroup {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  app         App                              @relation(fields: [appId], references: [id], onDelete: Cascade)
+  app         App                             @relation(fields: [appId], references: [id], onDelete: Cascade)
   members     ThinkzapAccessGroupMember[]
   lines       ThinkzapAccessGroupLine[]
   departments ThinkzapAccessGroupDepartment[]

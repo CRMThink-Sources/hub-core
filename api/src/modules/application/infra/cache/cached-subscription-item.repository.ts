@@ -48,6 +48,8 @@ const settingsSchema = z.object({
   cadencePauseEnabled: z.boolean(),
   cadencePauseMinutes: z.number().nullable(),
   cadenceCountDeviceMessages: z.boolean(),
+  callsEnabled: z.boolean(),
+  callAgentUserIds: z.array(z.string()),
 })
 
 const subscriptionItemSchema = z.object({

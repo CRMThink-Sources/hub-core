@@ -63,6 +63,32 @@ export const THINKZAP_ERRORS = {
     retriable: true,
     httpStatus: 502,
   },
+  'thinkzap.zapi.call_token_failed': {
+    category: 'integration',
+    userCause:
+      'Não foi possível preparar as ligações desta linha agora: a z-api não entregou a autorização de chamada.',
+    remediation:
+      'Conferir se a linha está conectada e com ligações liberadas; tentar de novo em instantes.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.call.identity_unconfirmed': {
+    category: 'validation',
+    userCause:
+      'O Bitrix24 não confirmou o usuário desta sessão, então as ligações não foram liberadas.',
+    remediation: 'Recarregar o Bitrix24; se persistir, sair e entrar de novo.',
+    retriable: true,
+    httpStatus: 401,
+  },
+  'thinkzap.call.line_denied': {
+    category: 'validation',
+    userCause:
+      'Este usuário não atende ligações desta linha, ou a linha não está com ligações ativas.',
+    remediation:
+      'Conferir nas configurações da linha se as ligações estão ativas e se o usuário está entre os atendentes.',
+    retriable: false,
+    httpStatus: 403,
+  },
   'thinkzap.zapi.instance_list_failed': {
     category: 'integration',
     userCause: 'A z-api não respondeu à listagem de linhas.',
@@ -974,6 +1000,68 @@ export const THINKZAP_ERRORS = {
       'O Cadenciador ainda não está liberado para esta instalação. Nada foi gravado.',
     remediation:
       'Aguardar a liberação do recurso para a instalação; enquanto isso, o limite diário continua disponível.',
+    retriable: false,
+    httpStatus: 409,
+  },
+  'thinkzap.call.telephony_failed': {
+    category: 'integration',
+    userCause: 'O Bitrix não aceitou o registro da ligação na telefonia.',
+    remediation:
+      'Reautorizar o app no portal para conceder a permissão de telefonia e tentar de novo.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.line.calls_without_agent': {
+    category: 'validation',
+    userCause:
+      'Para ativar as ligações é preciso escolher ao menos um usuário que atende a linha. Nada foi gravado.',
+    remediation:
+      'Selecionar ao menos um atendente nas configurações de ligações da linha e salvar de novo.',
+    retriable: false,
+    httpStatus: 400,
+  },
+  'thinkzap.line.calls_registration_failed': {
+    category: 'integration',
+    userCause:
+      'O Bitrix não aceitou registrar a linha como número de saída. Nada foi gravado.',
+    remediation:
+      'Reautorizar o app no portal para conceder a permissão de telefonia e salvar de novo.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.line.calls_unregistration_failed': {
+    category: 'integration',
+    userCause:
+      'As ligações foram desativadas, mas a linha continua na lista de números de saída do Bitrix.',
+    remediation:
+      'Ativar e desativar as ligações da linha de novo quando o Bitrix estiver respondendo.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.install.calls_bind_failed': {
+    category: 'integration',
+    userCause:
+      'O app foi instalado, mas o Bitrix não aceitou o registro das ligações.',
+    remediation:
+      'Reautorizar o app no portal para conceder a permissão de telefonia e reinstalar.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.call.worker_unhealthy': {
+    category: 'integration',
+    userCause:
+      'O Bitrix relatou falha na página que recebe as ligações e pode desativá-la.',
+    remediation:
+      'Conferir se o front está no ar e respondendo rápido; se o Bitrix já removeu a página, registrar de novo.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.line.calls_unavailable': {
+    category: 'validation',
+    userCause:
+      'As ligações ainda não estão liberadas neste ambiente. Nada foi gravado.',
+    remediation:
+      'Aguardar a liberação do recurso; o restante dos ajustes da linha continua disponível.',
     retriable: false,
     httpStatus: 409,
   },

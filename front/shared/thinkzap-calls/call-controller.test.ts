@@ -1,0 +1,206 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  createCallController,
+  type CallClient,
+  type CallsApi,
+} from './call-controller'
+
+const texts = {
+  micDenied: 'libere o microfone',
+  callFailed: 'não foi possível ligar',
+  lineDenied: 'sem permissão na linha',
+}
+
+function makeSut({ mic = true }: { mic?: boolean } = {}) {
+  const api = {
+    incoming: vi
+      .fn<CallsApi['incoming']>()
+      .mockResolvedValue({ callId: 'c1', bitrixCallId: 'BX' }),
+    outgoing: vi
+      .fn<CallsApi['outgoing']>()
+      .mockResolvedValue({ callId: 'c2', bitrixCallId: 'BX' }),
+    active: vi.fn<CallsApi['active']>().mockResolvedValue(undefined),
+    end: vi.fn<CallsApi['end']>().mockResolvedValue({ finished: true }),
+  }
+  const client = {
+    accept: vi.fn<CallClient['accept']>(),
+    reject: vi.fn<CallClient['reject']>(),
+    mute: vi.fn<CallClient['mute']>(),
+    makeCall: vi.fn<CallClient['makeCall']>(),
+  }
+  const card = vi.fn()
+  const controller = createCallController({
+    api,
+    card,
+    client: lineId => (lineId === 'i1' ? client : undefined),
+    mic: () => Promise.resolve(mic),
+    texts,
+    wait: () => Promise.resolve(),
+  })
+  return { controller, api, client, card }
+}
+
+const ringing = { callId: 'Z1', from: '554388092447@s.whatsapp.net' }
+const click = {
+  subscriptionItemId: 'i1',
+  bitrixCallId: 'BX',
+  phone: '+5543988092447',
+}
+const state = (uiState: string) => ['CallCardSetUiState', { uiState }]
+
+describe('estado do cartão', () => {
+  it.each([
+    ['incoming', 'incoming'],
+    ['outgoing', 'outgoing'],
+  ])('cartão %s abre como %s', async (direction, uiState) => {
+    const { controller, card } = makeSut()
+
+    await controller.cardEvent('initialized', { CALL_DIRECTION: direction })
+
+    expect(card.mock.calls).toEqual([state(uiState)])
+  })
+})
+
+describe('recebida', () => {
+  it('atende quando há microfone', async () => {
+    const { controller, client, api } = makeSut()
+    await controller.incoming('i1', ringing)
+
+    await controller.cardEvent('answerButtonClick')
+
+    expect(client.accept).toHaveBeenCalledWith('Z1')
+    expect(api.incoming).toHaveBeenCalledWith({
+      subscriptionItemId: 'i1',
+      zapiCallId: 'Z1',
+      phone: '554388092447@s.whatsapp.net',
+    })
+  })
+
+  it('não atende muda quando o microfone é negado', async () => {
+    const { controller, client, card } = makeSut({ mic: false })
+    await controller.incoming('i1', ringing)
+
+    await controller.cardEvent('answerButtonClick')
+
+    expect(client.accept).not.toHaveBeenCalled()
+    expect(card).toHaveBeenCalledWith('CallCardSetCardTitle', {
+      title: texts.micDenied,
+    })
+  })
+
+  it('repete enquanto o registro não voltou', async () => {
+    const { controller, api } = makeSut()
+    api.incoming.mockResolvedValueOnce({ callId: 'c1', bitrixCallId: null })
+
+    await controller.incoming('i1', ringing)
+
+    expect(api.incoming).toHaveBeenCalledTimes(2)
+  })
+
+  it('conversa e encerramento, uma vez cada, com eventos em dobro', async () => {
+    const { controller, api, card } = makeSut()
+    await controller.incoming('i1', ringing)
+    await controller.cardEvent('answerButtonClick')
+
+    await controller.state('i1', 'Z1', 'active')
+    await controller.state('i1', 'Z1', 'active')
+    await controller.terminated('i1', 'Z1')
+    await controller.terminated('i1', 'Z1')
+
+    expect(api.active).toHaveBeenCalledTimes(1)
+    expect(api.end).toHaveBeenCalledTimes(1)
+    expect(api.end).toHaveBeenCalledWith('c1', { refused: false })
+    expect(card).toHaveBeenCalledWith(...state('connected'))
+    expect(card).toHaveBeenLastCalledWith(...state('idle'))
+  })
+
+  it('recusa vai como recusada', async () => {
+    const { controller, client, api } = makeSut()
+    await controller.incoming('i1', ringing)
+
+    await controller.cardEvent('skipButtonClick')
+    await controller.terminated('i1', 'Z1')
+
+    expect(client.reject).toHaveBeenCalledWith('Z1')
+    expect(api.end).toHaveBeenCalledWith('c1', { refused: true })
+  })
+
+  it('atendida por outro some sem encerrar o registro', async () => {
+    const { controller, api, card } = makeSut()
+    await controller.incoming('i1', ringing)
+
+    controller.claimed('i1', 'Z1')
+    await controller.terminated('i1', 'Z1')
+
+    expect(api.end).not.toHaveBeenCalled()
+    expect(card).toHaveBeenCalledWith('CallCardClose', {})
+  })
+
+  it('repete o encerramento enquanto o servidor não conseguiu finalizar', async () => {
+    const { controller, api } = makeSut()
+    api.end.mockResolvedValueOnce({ finished: false })
+    await controller.incoming('i1', ringing)
+
+    await controller.terminated('i1', 'Z1')
+
+    expect(api.end).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('efetuada', () => {
+  it('disca só com dígitos e anota o id da operadora', async () => {
+    const { controller, client, api } = makeSut()
+
+    await controller.start(click)
+    await controller.outgoing('i1', { callId: 'Z2' })
+
+    expect(client.makeCall).toHaveBeenCalledWith('5543988092447')
+    expect(api.outgoing).toHaveBeenLastCalledWith({
+      ...click,
+      zapiCallId: 'Z2',
+    })
+  })
+
+  it('número sem WhatsApp: informa e finaliza como não completada', async () => {
+    const { controller, api, card } = makeSut()
+    await controller.start(click)
+
+    await controller.makeError('i1')
+
+    expect(card).toHaveBeenCalledWith(...state('error'))
+    expect(card).toHaveBeenCalledWith('CallCardSetCardTitle', {
+      title: texts.callFailed,
+    })
+    expect(api.end).toHaveBeenCalledWith('c2', { refused: false })
+  })
+
+  it('microfone negado não disca e finaliza', async () => {
+    const { controller, client, api } = makeSut({ mic: false })
+
+    await controller.start(click)
+
+    expect(client.makeCall).not.toHaveBeenCalled()
+    expect(api.end).toHaveBeenCalledWith('c2', { refused: false })
+  })
+
+  it('desligar antes do id da operadora encerra e derruba a discagem', async () => {
+    const { controller, client, api } = makeSut()
+    await controller.start(click)
+
+    await controller.cardEvent('hangupButtonClick')
+    await controller.outgoing('i1', { callId: 'Z2' })
+
+    expect(api.end).toHaveBeenCalledWith('c2', { refused: false })
+    expect(client.reject).toHaveBeenCalledWith('Z2')
+  })
+
+  it('avisa quem clicou sem permissão na linha', () => {
+    const { controller, card } = makeSut()
+
+    controller.denied()
+
+    expect(card).toHaveBeenCalledWith('CallCardSetCardTitle', {
+      title: texts.lineDenied,
+    })
+  })
+})

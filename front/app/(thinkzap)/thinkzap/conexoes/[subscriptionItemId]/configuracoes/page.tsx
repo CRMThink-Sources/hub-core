@@ -14,6 +14,8 @@ import { GruposTab } from '../../../_components/configuracoes/grupos-tab'
 import { ConexaoOficialTab } from '../../../_components/configuracoes/oficial/conexao-oficial-tab'
 import { TemplatesTab } from '../../../_components/configuracoes/oficial/templates-tab'
 import { CampanhaSmsTab } from '../../../_components/configuracoes/campanha-sms-tab'
+import { LigacoesTab } from '../../../_components/configuracoes/ligacoes-tab'
+import { useCallsAvailable } from '../../../_components/configuracoes/use-calls-available'
 import { ConfirmModal } from '../../../_components/configuracoes/confirm-modal'
 
 type TabId =
@@ -21,11 +23,16 @@ type TabId =
   | 'grupos'
   | 'ajustes'
   | 'limites'
+  | 'ligacoes'
   | 'templates'
   | 'campanha'
 
 /** Abas com barra de salvamento: trocar de aba com pendência pede confirmação. */
-const ABAS_COM_SALVAMENTO: ReadonlySet<TabId> = new Set(['ajustes', 'limites'])
+const ABAS_COM_SALVAMENTO: ReadonlySet<TabId> = new Set([
+  'ajustes',
+  'limites',
+  'ligacoes',
+])
 
 /**
  * Configuração de uma linha, identificada pelo **id do item de assinatura**.
@@ -46,7 +53,7 @@ export default function ConfiguracoesLinhaPage() {
   const router = useRouter()
 
   /**
-   * Alteração não salva na aba aberta (Ajustes ou Limites de envio). Trocar de aba
+   * Alteração não salva na aba aberta (Ajustes, Limites de envio ou Ligações). Trocar de aba
    * desmonta a aba — e o que foi digitado some sem aviso —, então a troca passa por
    * aqui antes. Uma flag basta: só a aba aberta pode ter pendência.
    */
@@ -104,6 +111,11 @@ export default function ConfiguracoesLinhaPage() {
       null
     )
   }, [state, itemId])
+
+  const comLigacoes = useCallsAvailable(
+    itemId,
+    linha !== null && linha.provider === 'ZAPI',
+  )
 
   if (state.status === 'loading') {
     return (
@@ -230,6 +242,9 @@ export default function ConfiguracoesLinhaPage() {
     { id: 'grupos', label: t('tabs.grupos') },
     { id: 'ajustes', label: t('tabs.ajustes') },
     { id: 'limites', label: t('tabs.limites') },
+    ...(comLigacoes
+      ? [{ id: 'ligacoes' as const, label: t('tabs.ligacoes') }]
+      : []),
     { id: 'campanha', label: t('tabs.campanha') },
   ]
 
@@ -294,6 +309,9 @@ export default function ConfiguracoesLinhaPage() {
           <LimitesEnvioTab itemId={linha.id} onDirtyChange={setAbaDirty} />
         )}
         {activeTab === 'campanha' && <CampanhaSmsTab itemId={linha.id} />}
+        {activeTab === 'ligacoes' && comLigacoes && (
+          <LigacoesTab itemId={linha.id} onDirtyChange={setAbaDirty} />
+        )}
       </div>
 
       {confirmacaoSaida}
