@@ -65,6 +65,10 @@ e carrega o SDK só depois de saber que o usuário atende alguma linha.
 **2. Uma conexão por linha e por usuário.** `navigator.locks` elege uma aba líder.
 Alternativa: deixar todas conectarem, que multiplica toques e tokens.
 
+O clique pode cair no cartão de uma aba que não conectou, então os eventos do
+cartão são repassados à líder por `BroadcastChannel`, e os comandos voltam para
+todas. Não verificado no Bitrix.
+
 **3. Autenticação própria nas rotas de chamada.** A página envia o access token do
 BX24 e o servidor confirma o usuário com `user.current` antes de entregar o token
 de chamada ou registrar. Não usar o JWT atual: ele não expira e o login aceita o

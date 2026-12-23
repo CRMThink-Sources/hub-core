@@ -25,8 +25,8 @@
 ## 4. Página de fundo
 
 - [ ] 4.1 Criar a página leve, que sai em silêncio para quem não atende linha; verificar na aba de rede que o SDK não é carregado nesse caso
-- [ ] 4.2 Eleger uma aba líder e conectar uma vez por linha, com token novo a cada reconexão; testes da eleição e da reconexão passam
-- [ ] 4.3 Ligar o SDK (versão fixa) ao cartão: atender, desligar, microfone, cronômetro e erros de número e de microfone; testes do mapeamento de estados passam
+- [x] 4.2 Eleger uma aba líder e conectar uma vez por linha, com token novo a cada reconexão; testes da eleição e da reconexão passam
+- [x] 4.3 Ligar o SDK (versão fixa) ao cartão: atender, desligar, microfone, cronômetro e erros de número e de microfone; testes do mapeamento de estados passam
 
 ## 5. Instalação
 

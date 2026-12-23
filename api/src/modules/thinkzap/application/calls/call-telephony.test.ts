@@ -176,6 +176,21 @@ describe('CallTelephony — efetuada', () => {
   })
 })
 
+describe('CallTelephony — discagem que não começou', () => {
+  it('abre a chamada sem o id da operadora', async () => {
+    const { sut, calls } = makeSut()
+
+    await sut.outgoing(agent, {
+      subscriptionItemId: 'i1',
+      phone: '+5543988092447',
+      bitrixCallId: 'BX',
+    })
+
+    expect(calls.claimOutbound).toHaveBeenCalled()
+    expect(calls.attachZapiCallId).not.toHaveBeenCalled()
+  })
+})
+
 describe('CallTelephony — CALL_ID alheio', () => {
   it('não anota chamada de outra instalação', async () => {
     const { sut, calls } = makeSut({ call: record({ appId: 'outro' }) })

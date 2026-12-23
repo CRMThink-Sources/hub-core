@@ -69,6 +69,7 @@ const callEventSchema = credentialsSchema.extend({
 })
 const outgoingSchema = callEventSchema.extend({
   bitrixCallId: z.string().min(1),
+  zapiCallId: z.string().min(1).optional(),
 })
 const endSchema = credentialsSchema.extend({
   refused: z.boolean().default(false),

@@ -19,6 +19,7 @@
     "@tailwindcss/node": "4.2.4",
     "@tailwindcss/oxide": "4.2.4",
     "@xyflow/react": "^12.11.3",
+    "@z-api/call": "1.1.0",
     "axios": "^1.13.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

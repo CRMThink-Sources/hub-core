@@ -1,0 +1,249 @@
+export type CallDirection = 'in' | 'out'
+
+export type CallClient = {
+  accept(callId: string): void
+  reject(callId: string): void
+  mute(muted: boolean): void
+  makeCall(number: string): void
+}
+
+export type OutboundClick = {
+  subscriptionItemId: string
+  bitrixCallId: string
+  phone: string
+}
+
+export type CallsApi = {
+  incoming(event: {
+    subscriptionItemId: string
+    zapiCallId: string
+    phone: string
+  }): Promise<{ callId: string; bitrixCallId: string | null }>
+  outgoing(
+    event: OutboundClick & { zapiCallId?: string },
+  ): Promise<{ callId: string; bitrixCallId?: string }>
+  active(callId: string): Promise<unknown>
+  end(
+    callId: string,
+    body: { refused: boolean },
+  ): Promise<{ finished: boolean }>
+}
+
+export type CardCommand = (
+  command: string,
+  params: Record<string, unknown>,
+) => void
+
+export type CallTexts = {
+  micDenied: string
+  callFailed: string
+  lineDenied: string
+}
+
+const RETRIES = 5
+const RETRY_MS = 1000
+
+type Current = {
+  lineId: string
+  direction: CallDirection
+  zapId?: string
+  click?: OutboundClick
+  /** Id no servidor; `null` quando ele não respondeu. */
+  callId: Promise<string | null>
+  answered: boolean
+  active: boolean
+  refused: boolean
+}
+
+/**
+ * Uma chamada por vez: liga o SDK da Z-API ao cartão nativo do Bitrix e avisa o
+ * servidor. O SDK manda os eventos em dobro, por isso cada efeito confere o
+ * estado antes.
+ */
+export function createCallController(deps: {
+  api: CallsApi
+  card: CardCommand
+  client: (lineId: string) => CallClient | undefined
+  /** `false` = sem permissão de microfone. */
+  mic: () => Promise<boolean>
+  texts: CallTexts
+  wait?: (ms: number) => Promise<unknown>
+}) {
+  const { api, card, client, mic, texts } = deps
+  const wait =
+    deps.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
+  let current: Current | null = null
+
+  const uiState = (value: string) =>
+    card('CallCardSetUiState', { uiState: value })
+  const title = (value: string) =>
+    card('CallCardSetCardTitle', { title: value })
+
+  const isCurrent = (lineId: string, zapId: string) =>
+    current?.lineId === lineId && current.zapId === zapId
+
+  async function finish(call: Current) {
+    const callId = await call.callId
+    if (!callId) return
+
+    for (let attempt = 0; attempt < RETRIES; attempt++) {
+      const { finished } = await api.end(callId, { refused: call.refused })
+      if (finished) return
+      await wait(RETRY_MS)
+    }
+  }
+
+  /** Mantém o cartão aberto com o motivo, em vez de voltar a `idle`. */
+  async function fail(call: Current, reason: string) {
+    current = null
+    uiState('error')
+    title(reason)
+    await finish(call)
+  }
+
+  async function registerIncoming(
+    event: Parameters<CallsApi['incoming']>[0],
+  ): Promise<string | null> {
+    try {
+      let result = await api.incoming(event)
+      for (let i = 0; !result.bitrixCallId && i < RETRIES; i++) {
+        await wait(RETRY_MS)
+        result = await api.incoming(event)
+      }
+      return result.callId
+    } catch {
+      return null
+    }
+  }
+
+  async function hangUp() {
+    const call = current
+    if (!call) return
+    if (call.zapId) {
+      client(call.lineId)?.reject(call.zapId)
+      return
+    }
+    // Ainda discando: o `outgoing` derruba quando o id chegar.
+    current = null
+    uiState('idle')
+    await finish(call)
+  }
+
+  return {
+    async incoming(lineId: string, info: { callId: string; from: string }) {
+      if (current) return
+      const call: Current = {
+        lineId,
+        direction: 'in',
+        zapId: info.callId,
+        callId: registerIncoming({
+          subscriptionItemId: lineId,
+          zapiCallId: info.callId,
+          phone: info.from,
+        }),
+        answered: false,
+        active: false,
+        refused: false,
+      }
+      current = call
+      await call.callId
+    },
+
+    async start(click: OutboundClick) {
+      if (current) return
+      const call: Current = {
+        lineId: click.subscriptionItemId,
+        direction: 'out',
+        click,
+        callId: api.outgoing(click).then(
+          result => result.callId,
+          () => null,
+        ),
+        answered: true,
+        active: false,
+        refused: false,
+      }
+      current = call
+
+      const line = client(call.lineId)
+      if (!line) return fail(call, texts.callFailed)
+      if (!(await mic())) return fail(call, texts.micDenied)
+      line.makeCall(click.phone.replace(/\D/g, ''))
+    },
+
+    async outgoing(lineId: string, info: { callId: string }) {
+      const call = current
+      // Desligaram enquanto discava.
+      if (!call || call.lineId !== lineId) {
+        client(lineId)?.reject(info.callId)
+        return
+      }
+      if (call.zapId || !call.click) return
+      call.zapId = info.callId
+      await api.outgoing({ ...call.click, zapiCallId: info.callId })
+    },
+
+    denied() {
+      uiState('error')
+      title(texts.lineDenied)
+    },
+
+    async state(lineId: string, zapId: string, state: string) {
+      if (state !== 'active' || !isCurrent(lineId, zapId)) return
+      const call = current!
+      if (call.active) return
+      call.active = true
+      uiState('connected')
+      const callId = await call.callId
+      if (callId) await api.active(callId)
+    },
+
+    async terminated(lineId: string, zapId: string) {
+      if (!isCurrent(lineId, zapId)) return
+      const call = current!
+      current = null
+      uiState('idle')
+      await finish(call)
+    },
+
+    /** Outro atendente pegou a chamada: some daqui sem encerrar o registro. */
+    claimed(lineId: string, zapId: string) {
+      if (!isCurrent(lineId, zapId) || current!.answered) return
+      current = null
+      card('CallCardClose', {})
+    },
+
+    async makeError(lineId: string) {
+      if (current?.lineId !== lineId) return
+      await fail(current, texts.callFailed)
+    },
+
+    async cardEvent(name: string, data?: unknown) {
+      if (name === 'initialized') {
+        const direction = (data as { CALL_DIRECTION?: string } | undefined)
+          ?.CALL_DIRECTION
+        // Sem isto a recebida abre como se já estivesse atendida.
+        uiState(direction === 'outgoing' ? 'outgoing' : 'incoming')
+        return
+      }
+      const call = current
+      if (!call?.lineId) return
+
+      if (name === 'answerButtonClick') {
+        if (call.direction !== 'in' || !call.zapId) return
+        if (!(await mic())) return title(texts.micDenied)
+        call.answered = true
+        client(call.lineId)?.accept(call.zapId)
+      } else if (name === 'skipButtonClick') {
+        call.refused = true
+        await hangUp()
+      } else if (name === 'hangupButtonClick') {
+        await hangUp()
+      } else if (name === 'muteButtonClick') {
+        client(call.lineId)?.mute(Boolean(data))
+      }
+    },
+  }
+}
+
+export type CallController = ReturnType<typeof createCallController>

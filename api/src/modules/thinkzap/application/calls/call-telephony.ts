@@ -106,7 +106,12 @@ export class CallTelephony {
   /** O `CALL_ID` da efetuada já vem registrado pelo clique no CRM. */
   async outgoing(
     agent: CallAgent,
-    event: CallEvent & { bitrixCallId: string },
+    // Sem `zapiCallId` quando a discagem nem começou: a chamada ainda precisa
+    // de um id nosso para ser finalizada.
+    event: Omit<CallEvent, 'zapiCallId'> & {
+      bitrixCallId: string
+      zapiCallId?: string
+    },
   ) {
     const line = await this.access.assertLine(agent, event.subscriptionItemId)
     const { call } = await this.calls.claimOutbound({
@@ -121,7 +126,9 @@ export class CallTelephony {
     if (call.appId !== agent.appId) {
       throw thinkzapError('thinkzap.call.line_denied')
     }
-    await this.calls.attachZapiCallId(call.id, event.zapiCallId)
+    if (event.zapiCallId) {
+      await this.calls.attachZapiCallId(call.id, event.zapiCallId)
+    }
 
     return { callId: call.id, bitrixCallId: event.bitrixCallId }
   }
