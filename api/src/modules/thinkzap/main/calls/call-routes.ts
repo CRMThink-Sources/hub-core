@@ -8,6 +8,7 @@ import {
 import { CallTelephony } from '@/modules/thinkzap/application/calls/call-telephony'
 import { StartOutboundCall } from '@/modules/thinkzap/application/calls/start-outbound-call'
 import { socketCallPublisher } from '@/modules/thinkzap/infra/calls/call-socket'
+import { WorkerErrorController } from '@/modules/thinkzap/presentation/controllers/calls/worker-error.controller'
 import { ExternalCallStartController } from '@/modules/thinkzap/presentation/controllers/calls/external-call-start.controller'
 import { BitrixTelephonyGateway } from '@/modules/thinkzap/infra/calls/bitrix-telephony.gateway'
 import { PrismaCallRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-call.repository'
@@ -67,6 +68,11 @@ function eventController<T>(
  * access token do Bitrix em vez do JWT do app (ver `CallAgentAccess`).
  */
 export const thinkzapCallRoutes: Router = Router()
+
+thinkzapCallRoutes.post(
+  '/events/worker-error',
+  adaptControllerFactory(() => new WorkerErrorController()),
+)
 
 thinkzapCallRoutes.post(
   '/lines',

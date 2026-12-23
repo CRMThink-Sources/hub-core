@@ -26,7 +26,8 @@ vir desligadas por padrão e MUST NOT ser oferecidas em linhas HubMessage.
 
 #### Scenario: Desativação
 - **WHEN** o administrador desliga as ligações da linha
-- **THEN** ninguém consegue ligar nem atender por ela
+- **THEN** ninguém consegue ligar nem atender por ela, e ela deixa de aparecer no
+  Bitrix como número de saída
 
 ### Requirement: Só atendentes da linha usam o telefone dela
 O sistema SHALL entregar credencial de chamada somente a usuário do Bitrix com

@@ -30,7 +30,7 @@
 
 ## 5. Instalação
 
-- [ ] 5.1 Registrar placement (com `errorHandlerUrl`) e evento no instalador, sob a flag; testes do instalador passam
+- [x] 5.1 Registrar placement (com `errorHandlerUrl`) e evento no instalador, sob a flag; testes do instalador passam
 - [ ] 5.2 Criar ação no backoffice para registrar em portais instalados e documentar a reautorização no `DEPLOY.md`; verificar a ação em homologação
 
 ## 6. Validação integrada

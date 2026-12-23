@@ -36,7 +36,10 @@ function makeSut(current = DEFAULT_CONNECTOR_SETTINGS) {
     updateNotifySentByMe: vi.fn().mockResolvedValue(undefined),
   }
 
-  const callLines = { register: vi.fn().mockResolvedValue(undefined) }
+  const callLines = {
+    register: vi.fn().mockResolvedValue(undefined),
+    unregister: vi.fn().mockResolvedValue(undefined),
+  }
 
   const useCase = new UpdateLineSettings(
     rename as never,
@@ -513,6 +516,31 @@ describe('UpdateLineSettings: ligações', () => {
     await sut.execute({ settings: { widgetOpenChannelEnabled: true } })
 
     expect(sut.callLines.register).not.toHaveBeenCalled()
+  })
+
+  it('desativar tira a linha dos números de saída', async () => {
+    const sut = makeSut({ ...DEFAULT_CONNECTOR_SETTINGS, ...ativar })
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.callLines.unregister).toHaveBeenCalledWith('THINKZAP-i1')
+  })
+
+  it('falha ao remover não impede desativar', async () => {
+    const sut = makeSut({ ...DEFAULT_CONNECTOR_SETTINGS, ...ativar })
+    sut.callLines.unregister.mockRejectedValue(new Error('fora do ar'))
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.updateSubscriptionItem).toHaveBeenCalled()
+  })
+
+  it('quem nunca ativou não mexe na telefonia ao salvar desligado', async () => {
+    const sut = makeSut()
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.callLines.unregister).not.toHaveBeenCalled()
   })
 
   it('recusa ativar sem atendente', async () => {

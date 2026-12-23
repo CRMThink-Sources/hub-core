@@ -337,6 +337,11 @@ export const env = {
 
   // Bitrix24
   bitrix: {
+    /** Ligações de voz. Sem as duas URLs o instalador não registra nada. */
+    calls: {
+      pageUrl: process.env.THINKZAP_CALLS_PAGE_URL ?? '',
+      apiUrl: trimTrailingSlash(process.env.THINKZAP_CALLS_API_URL),
+    },
     webhookUrl:
       process.env.BITRIX_WEBHOOK_URL ??
       (process.env.API_URL ? `${process.env.API_URL}/api/webhooks/bitrix` : ''),

@@ -13,17 +13,34 @@ export class BitrixExternalLineGateway implements CallLineRegistrar {
   ) {}
 
   async register(number: string, name: string): Promise<void> {
+    await this.call(
+      'telephony.externalLine.add',
+      { NUMBER: number, NAME: name },
+      /line already exists/i,
+    )
+  }
+
+  async unregister(number: string): Promise<void> {
+    await this.call(
+      'telephony.externalLine.delete',
+      { NUMBER: number },
+      /could not find line/i,
+    )
+  }
+
+  /** O Bitrix não dá código próprio: o "já está como pedido" é o texto. */
+  private async call(
+    method: string,
+    params: Record<string, unknown>,
+    done: RegExp,
+  ): Promise<void> {
     const client = await this.makeClient()
     try {
-      await client.callMethod('telephony.externalLine.add', {
-        NUMBER: number,
-        NAME: name,
-      })
+      await client.callMethod(method, params)
     } catch (error) {
-      // Sem código próprio no Bitrix: a repetição só se reconhece pelo texto.
       const description = (error as { description?: string }).description
       const text = `${description ?? ''} ${(error as Error).message}`
-      if (!/line already exists/i.test(text)) throw error
+      if (!done.test(text)) throw error
     }
   }
 }

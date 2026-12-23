@@ -28,6 +28,17 @@ describe('BitrixExternalLineGateway', () => {
     ).resolves.toBeUndefined()
   })
 
+  it('remove o número, e o que já não existe não é erro', async () => {
+    const { gateway, callMethod } = sut(
+      vi.fn().mockRejectedValue(new Error('Could not find line with number')),
+    )
+
+    await expect(gateway.unregister('THINKZAP-1')).resolves.toBeUndefined()
+    expect(callMethod).toHaveBeenCalledWith('telephony.externalLine.delete', {
+      NUMBER: 'THINKZAP-1',
+    })
+  })
+
   it('as outras recusas sobem', async () => {
     const { gateway } = sut(
       vi.fn().mockRejectedValue(new Error('insufficient_scope')),

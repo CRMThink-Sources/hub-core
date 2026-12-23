@@ -103,6 +103,12 @@ A tela é uma aba própria, **Ligações**, com atendentes e um "Como usar";
 escolhida em 23/12/2026 entre três mockups. Só aparece em linha Z-API e com o
 ambiente habilitado.
 
+Ao desativar, a linha externa é removida (`telephony.externalLine.delete`); se
+o Bitrix falhar, a desativação vale do mesmo jeito. No instalador, o registro
+das ligações é o único passo tolerante a falha: portal sem a permissão de
+telefonia não pode perder o app. As URLs vêm de `THINKZAP_CALLS_PAGE_URL` e
+`THINKZAP_CALLS_API_URL`.
+
 **8. Configuração em `ufCrm93Settings`.** `callsEnabled` e `callAgentUserIds`, sem
 migration. Alternativa: grupos de acesso do widget, que têm outra finalidade.
 

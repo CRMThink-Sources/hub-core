@@ -1029,6 +1029,33 @@ export const THINKZAP_ERRORS = {
     retriable: true,
     httpStatus: 502,
   },
+  'thinkzap.line.calls_unregistration_failed': {
+    category: 'integration',
+    userCause:
+      'As ligações foram desativadas, mas a linha continua na lista de números de saída do Bitrix.',
+    remediation:
+      'Ativar e desativar as ligações da linha de novo quando o Bitrix estiver respondendo.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.install.calls_bind_failed': {
+    category: 'integration',
+    userCause:
+      'O app foi instalado, mas o Bitrix não aceitou o registro das ligações.',
+    remediation:
+      'Reautorizar o app no portal para conceder a permissão de telefonia e reinstalar.',
+    retriable: true,
+    httpStatus: 502,
+  },
+  'thinkzap.call.worker_unhealthy': {
+    category: 'integration',
+    userCause:
+      'O Bitrix relatou falha na página que recebe as ligações e pode desativá-la.',
+    remediation:
+      'Conferir se o front está no ar e respondendo rápido; se o Bitrix já removeu a página, registrar de novo.',
+    retriable: true,
+    httpStatus: 502,
+  },
   'thinkzap.line.calls_unavailable': {
     category: 'validation',
     userCause:

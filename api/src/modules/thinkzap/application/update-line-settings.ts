@@ -159,9 +159,13 @@ export type NotifySentByMeGateway = {
   ): Promise<void>
 }
 
-/** Faz a linha aparecer no Bitrix como número de saída. Repetir não é erro. */
+/**
+ * Põe ou tira a linha dos números de saída do Bitrix. Registrar a que já existe
+ * e remover a que não existe não são erros.
+ */
 export type CallLineRegistrar = {
   register(number: string, name: string): Promise<void>
+  unregister(number: string): Promise<void>
 }
 
 export class UpdateLineSettings {
@@ -234,6 +238,30 @@ export class UpdateLineSettings {
     await this.items.updateSubscriptionItem(input.item.id, {
       settings: mergeConnectorSettings(input.item.settings, patch),
     })
+
+    await this.unregisterCallLine(input.item, patch)
+  }
+
+  /**
+   * Depois de gravar e sem desfazer nada: as ligações já estão desligadas, e uma
+   * linha sobrando na lista do Bitrix não as religa.
+   */
+  private async unregisterCallLine(
+    item: SubscriptionItem,
+    patch: Partial<ConnectorSettings>,
+  ): Promise<void> {
+    if (patch.callsEnabled !== false || !item.settings.callsEnabled) return
+
+    try {
+      await this.callLines.unregister(externalLineNumber(item.id))
+    } catch (error) {
+      logThinkzapError(
+        apiLogger,
+        'thinkzap.line.calls_unregistration_failed',
+        { app: 'thinkzap', subscriptionItemId: item.id, err: error },
+        { msg: 'Linha continua na lista de números de saída do Bitrix' },
+      )
+    }
   }
 
   private async registerCallLine(
