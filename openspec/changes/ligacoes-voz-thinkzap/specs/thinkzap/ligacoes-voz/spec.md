@@ -13,13 +13,11 @@ ligações de uma linha Z-API e escolha os usuários que atendem. As ligações 
 vir desligadas por padrão e MUST NOT ser oferecidas em linhas HubMessage.
 
 #### Scenario: Primeira ativação
-- **WHEN** o administrador liga as ligações de uma linha e confirma o aviso de
-  que a liberação na operadora não pode ser desfeita
-- **THEN** a linha é liberada para chamadas e passa a aparecer no Bitrix como
-  número de saída disponível
+- **WHEN** o administrador liga as ligações de uma linha
+- **THEN** a linha passa a aparecer no Bitrix como número de saída disponível
 
-#### Scenario: Liberação falha
-- **WHEN** a liberação de chamadas não é aceita pela operadora
+#### Scenario: Registro da linha falha
+- **WHEN** o Bitrix não aceita o registro da linha como número de saída
 - **THEN** a opção continua desligada e o administrador vê o motivo
 
 #### Scenario: Ativação sem atendentes
@@ -114,4 +112,4 @@ em ambiente que os habilite explicitamente.
 #### Scenario: Flag desligada
 - **WHEN** o ambiente não habilita ligações
 - **THEN** a opção não aparece, nenhum registro é feito no Bitrix e nenhuma
-  assinatura é alterada
+  credencial de chamada é entregue

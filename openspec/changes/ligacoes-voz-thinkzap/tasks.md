@@ -2,16 +2,16 @@
 
 ## 1. Validações que sustentam o desenho
 
-- [ ] 1.1 Obter da Z-API método, URL e custo da atualização de assinatura com `withCalls`; registrar a resposta no design.md
+- [ ] 1.1 Conferir que uma instância não alterada e uma recém-criada aceitam chamada, e confirmar com a Z-API o custo e se é cobrado por instância; registrar no design.md
 - [ ] 1.2 Publicar a permissão `telephony` no app de homologação e verificar que `telephony.externalLine.add` responde sem erro de escopo
-- [ ] 1.3 Com um protótipo descartável em `PAGE_BACKGROUND_WORKER`, verificar microfone, áudio nos dois sentidos e eventos do cartão em chamada recebida (`register`) e efetuada (clique no CRM); anotar no design.md
+- [x] 1.3 Com um protótipo descartável em `PAGE_BACKGROUND_WORKER`, verificar microfone, áudio nos dois sentidos e eventos do cartão em chamada recebida (`register`) e efetuada (clique no CRM); anotar no design.md
 
 ## 2. Configuração da linha
 
 - [x] 2.1 Criar `THINKZAP_CALLS_ENABLED` em `config/env.ts` e `.env.example`; verificar com `yarn check-types`
 - [x] 2.2 Adicionar `callsEnabled` e `callAgentUserIds` às configurações do conector, recusando HubMessage e lista vazia; testes do schema e de `update-line-settings` passam
-- [ ] 2.3 Liberar `withCalls` no cliente Z-API e registrar a linha externa na ativação, sem gravar se falhar; testes cobrem sucesso, falha e flag desligada
-- [ ] 2.4 Adicionar o bloco Ligações na aba de ajustes, com confirmação, seleção de atendentes e textos pt/en/es; testes do front e `yarn lint` passam
+- [ ] 2.3 Registrar a linha externa no Bitrix na ativação, sem gravar se falhar; testes cobrem sucesso, falha e flag desligada
+- [ ] 2.4 Adicionar o bloco Ligações na aba de ajustes, com seleção de atendentes e textos pt/en/es; testes do front e `yarn lint` passam
 
 ## 3. Servidor de chamadas
 

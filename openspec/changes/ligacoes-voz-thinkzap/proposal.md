@@ -41,10 +41,10 @@ sem mudar o comportamento descrito em `thinkzap/configuracao-linha`.
 ## Impact
 
 - **API** (`modules/thinkzap`): configurações da linha, cliente Z-API (token de
-  chamada e liberação de ligações na assinatura), tabela nova de chamadas
+  chamada), tabela nova de chamadas
   (migration), handler do evento `ONEXTERNALCALLSTART`, instalador, envs.
 - **Front**: página de fundo (`PAGE_BACKGROUND_WORKER`), aba de ajustes da linha,
   traduções, dependência `@z-api/call`.
 - **Bitrix**: permissão `telephony`, placement, evento e linhas externas.
-- **Z-API**: a liberação de ligações não pode ser desfeita sem cancelar a
-  assinatura, e o custo dela não está documentado.
+- **Z-API**: a liberação de ligações já vale para todas as instâncias e o app não
+  altera assinaturas. O custo dela não está documentado.

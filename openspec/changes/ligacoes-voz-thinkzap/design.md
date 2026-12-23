@@ -20,6 +20,27 @@ registrado; há um cartão de ligação nativo controlável por um único handle
 `PAGE_BACKGROUND_WORKER` por app, que exige `errorHandlerUrl` e é removido se
 demorar a carregar.
 
+Confirmados em 23/12/2026 com um protótipo em `PAGE_BACKGROUND_WORKER` (app local,
+SDK sem widget), chamadas reais em um portal e uma linha:
+
+- Microfone e áudio funcionam nos dois sentidos, recebendo e efetuando.
+- Os eventos do cartão chegam também na ligação iniciada pelo clique no CRM:
+  `answer`, `skip`, `hangup` e `mute`.
+- O cartão abre sozinho no clique, sem `telephony.externalCall.show`.
+- O estado do cartão precisa ser definido em `initialized`, a partir de
+  `CALL_DIRECTION` (`incoming` ou `outgoing`); sem isso a recebida abre como
+  atendida. `initialized` chega antes de o servidor receber
+  `ONEXTERNALCALLSTART`.
+- O SDK avisa o encerramento duas vezes; a segunda não encontra mais o cartão.
+  O motivo veio `rejected` ao desligar e `all_dismissed` ao recusar.
+- O número recebido sem o nono dígito foi vinculado pelo Bitrix a um contato
+  diferente do que tem o número com o nono dígito. O vínculo automático não
+  basta: o servidor precisa buscar as duas formas e informar o contato no
+  `register`.
+
+Não testado: microfone negado, várias abas, mais de um atendente e outros
+navegadores.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -73,18 +94,19 @@ evento. O usuário escolhe o número de saída nas configurações do próprio B
 **8. Configuração em `ufCrm93Settings`.** `callsEnabled` e `callAgentUserIds`, sem
 migration. Alternativa: grupos de acesso do widget, que têm outra finalidade.
 
-**9. Liberação na Z-API pelo cliente.** Ao ligar a opção, o servidor atualiza a
-assinatura com `withCalls: true` usando o token de parceiro. A Z-API não permite
-remover; desligar apenas bloqueia no app. Se o endpoint não for confirmado, a
-ativação fica manual pelo suporte e a tela apenas verifica se a linha aceita
-chamada.
+**9. O app não libera ligações na Z-API.** Em 22/12/2026 a liberação feita em uma
+instância valeu para todas as instâncias. O servidor não altera a assinatura nem
+usa o token de parceiro para isso: ligar a opção só registra a linha no Bitrix.
+Alternativa descartada: atualizar a assinatura com `withCalls: true` linha a
+linha.
 
 ## Risks / Trade-offs
 
-- [Cartão não emitir eventos em chamada registrada pelo clique] → validar no grupo
-  1 antes de construir; alternativa é `register` próprio.
-- [Custo de `withCalls` recai sobre a HubThink sem cobrança no app] → confirmar
-  com a Z-API antes de publicar em produção.
+- [Custo de `withCalls`, possivelmente já valendo para todas as instâncias,
+  recai sobre a HubThink sem cobrança no app] → confirmar com a Z-API antes de
+  publicar em produção.
+- [Instância criada depois de 22/12 pode não nascer liberada] → validar na
+  tarefa 1.1.
 - [Chamada sem ninguém conectado se perde] → documentado como fora de escopo.
 - [Token no console] → token de uso único; pedir correção à Z-API.
 - [Dependência sem documentação] → fixar a versão exata do SDK.
@@ -103,6 +125,6 @@ Rollback: desligar a flag e desfazer o placement e o evento. A tabela permanece.
 
 ## Open Questions
 
-- Preço de `withCalls`.
+- Preço de `withCalls` e se é cobrado por instância.
 - A Z-API grava no servidor ou pretende gravar?
 - Webhook de mensagens avisa chamada perdida? Serviria a uma versão futura.
