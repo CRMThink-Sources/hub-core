@@ -22,6 +22,7 @@ import {
   ListCallLinesController,
   OutgoingCallController,
 } from '@/modules/thinkzap/presentation/controllers/calls/call-controllers'
+import { thinkzapAppCodeId } from '@/shared/app-catalog/app-catalog'
 import { adaptControllerFactory } from '@/shared/main/adapt-controller'
 
 function makeAccess() {
@@ -33,7 +34,7 @@ function makeAccess() {
       prismaCallInstallationReader,
       bitrixIdentityReader,
       getAplicationContext,
-      env.appCodes.thinkzap,
+      thinkzapAppCodeId(),
       env.thinkzapCallsEnabled,
     ),
   }
