@@ -19,9 +19,27 @@
   "removerNome": "Quitar a {{nome}}",
   "comoUsar": "Cómo usar",
   "passos": {
-    "numeroSaida": "Cada agente elige esta línea como número de salida en la telefonía de Bitrix.",
-    "ligar": "Para llamar, haga clic en el teléfono del contacto en el CRM.",
-    "microfone": "Permita el micrófono cuando el navegador lo solicite.",
-    "receber": "Para recibir llamadas, mantenga Bitrix abierto."
+    "numeroSaida": {
+      "titulo": "Número de salida",
+      "texto": "Cada agente elige esta línea en la telefonía de Bitrix."
+    },
+    "ligar": {
+      "titulo": "Llamar",
+      "texto": "Haga clic en el teléfono del contacto en el CRM."
+    },
+    "microfone": {
+      "titulo": "Micrófono",
+      "texto": "Permítalo cuando el navegador lo solicite."
+    },
+    "receber": {
+      "titulo": "Recibir",
+      "texto": "Mantenga Bitrix abierto."
+    }
+  },
+  "destaque": {
+    "ativas": "Llamadas activas",
+    "desativadas": "Llamadas desactivadas",
+    "resumo_one": "{{count}} agente hace y recibe llamadas por esta línea.",
+    "resumo_other": "{{count}} agentes hacen y reciben llamadas por esta línea."
   }
 }
