@@ -73,6 +73,7 @@ const outgoingSchema = callEventSchema.extend({
 })
 const endSchema = credentialsSchema.extend({
   refused: z.boolean().default(false),
+  dismissed: z.boolean().default(false),
 })
 
 type TelephonyFactory = (accessToken: string, domain: string) => CallTelephony
