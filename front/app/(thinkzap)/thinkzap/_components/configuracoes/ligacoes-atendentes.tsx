@@ -14,6 +14,11 @@ import { ConfigCard } from './config-card'
 
 const SEARCH_DELAY_MS = 300
 
+/** Sem nome carregado, o `#` evita um círculo vazio. */
+function iniciais({ NAME, LAST_NAME }: BitrixUserSearchHit) {
+  return `${NAME?.[0] ?? ''}${LAST_NAME?.[0] ?? ''}`.toUpperCase() || '#'
+}
+
 type Props = {
   ids: string[]
   onChange: (ids: string[]) => void
@@ -101,21 +106,28 @@ export function LigacoesAtendentes({ ids, onChange, disabled }: Props) {
         {ids.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('semAtendentes')}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
             {ids.map(id => {
               const user = conhecidos[id] ?? { ID: id }
               const nome = formatBitrixUserName(user)
 
               return (
-                <li key={id} className="flex items-center gap-3 py-3">
-                  <div className="mr-auto min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {nome}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {user.WORK_POSITION}
-                    </p>
-                  </div>
+                <li
+                  key={id}
+                  className="flex min-w-0 flex-col items-center gap-2 rounded-xl border border-border p-4 text-center"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex size-14 items-center justify-center rounded-full bg-accent text-lg font-semibold text-accent-foreground"
+                  >
+                    {iniciais(user)}
+                  </span>
+                  <p className="w-full truncate text-sm font-semibold text-foreground">
+                    {nome}
+                  </p>
+                  <p className="min-h-5 w-full truncate text-sm text-muted-foreground">
+                    {user.WORK_POSITION}
+                  </p>
                   <Button
                     type="button"
                     variant="outline"

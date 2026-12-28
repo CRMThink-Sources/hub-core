@@ -19,9 +19,27 @@
   "removerNome": "Remover {{nome}}",
   "comoUsar": "Como usar",
   "passos": {
-    "numeroSaida": "Cada atendente escolhe esta linha como número de saída na telefonia do Bitrix.",
-    "ligar": "Para ligar, clique no telefone do contato no CRM.",
-    "microfone": "Permita o microfone quando o navegador pedir.",
-    "receber": "Para receber, mantenha o Bitrix aberto."
+    "numeroSaida": {
+      "titulo": "Número de saída",
+      "texto": "Cada atendente escolhe esta linha na telefonia do Bitrix."
+    },
+    "ligar": {
+      "titulo": "Ligar",
+      "texto": "Clique no telefone do contato no CRM."
+    },
+    "microfone": {
+      "titulo": "Microfone",
+      "texto": "Permita quando o navegador pedir."
+    },
+    "receber": {
+      "titulo": "Receber",
+      "texto": "Mantenha o Bitrix aberto."
+    }
+  },
+  "destaque": {
+    "ativas": "Ligações ativas",
+    "desativadas": "Ligações desativadas",
+    "resumo_one": "{{count}} atendente recebe e faz ligações por esta linha.",
+    "resumo_other": "{{count}} atendentes recebem e fazem ligações por esta linha."
   }
 }

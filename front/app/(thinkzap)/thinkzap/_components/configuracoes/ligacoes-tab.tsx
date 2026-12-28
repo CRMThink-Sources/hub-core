@@ -14,6 +14,7 @@ import {
   type LigacoesEditaveis,
 } from './ligacoes-alteracoes'
 import { LigacoesAtendentes } from './ligacoes-atendentes'
+import { LigacoesDestaque } from './ligacoes-destaque'
 import { LinhaBloqueadaAviso } from './linha-bloqueada-aviso'
 import { SaveChangesBar } from './save-changes-bar'
 
@@ -140,33 +141,22 @@ export function LigacoesTab({ itemId, onDirtyChange }: Props) {
         />
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <ConfigCard
-            title={t('ativar')}
-            description={t('ativarHint')}
-            action={
-              <Switch
-                aria-label={t('ativar')}
-                checked={atual.callsEnabled}
-                disabled={bloqueada || salvando}
-                onCheckedChange={callsEnabled => editar({ callsEnabled })}
-              />
-            }
-          >
-            <p
-              className={`text-sm ${
-                ligacoesValidas(atual)
-                  ? 'text-muted-foreground'
-                  : 'text-destructive'
-              }`}
-            >
-              {ligacoesValidas(atual)
-                ? t('desativarHint')
-                : t('atendenteObrigatorio')}
-            </p>
-          </ConfigCard>
+      <LigacoesDestaque
+        ligacoes={atual}
+        disabled={bloqueada || salvando}
+        onChange={callsEnabled => editar({ callsEnabled })}
+      />
 
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0">
+          <LigacoesAtendentes
+            ids={atual.callAgentUserIds}
+            onChange={callAgentUserIds => editar({ callAgentUserIds })}
+            disabled={bloqueada || salvando}
+          />
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-6">
           {atual.callsEnabled && (
             <ConfigCard
               title={t('gravar')}
@@ -182,28 +172,24 @@ export function LigacoesTab({ itemId, onDirtyChange }: Props) {
                 />
               }
             >
-              <p className="text-sm text-muted-foreground">
+              <p className="rounded-lg bg-status-warning-soft p-3 text-sm text-status-warning-ink">
                 {t('gravarAviso')}
               </p>
             </ConfigCard>
           )}
 
-          <LigacoesAtendentes
-            ids={atual.callAgentUserIds}
-            onChange={callAgentUserIds => editar({ callAgentUserIds })}
-            disabled={bloqueada || salvando}
-          />
-        </div>
-
-        <aside className="rounded-xl border border-border bg-muted/40 p-5">
-          <h2 className="text-base font-semibold text-foreground">
-            {t('comoUsar')}
-          </h2>
-          <ol className="mt-3 flex list-decimal flex-col gap-3 pl-4 text-sm text-muted-foreground">
-            {PASSOS.map(passo => (
-              <li key={passo}>{t(`passos.${passo}`)}</li>
-            ))}
-          </ol>
+          <ConfigCard title={t('comoUsar')}>
+            <ol className="flex flex-col gap-3 text-sm text-muted-foreground">
+              {PASSOS.map(passo => (
+                <li key={passo}>
+                  <strong className="font-semibold text-foreground">
+                    {t(`passos.${passo}.titulo`)}.
+                  </strong>{' '}
+                  {t(`passos.${passo}.texto`)}
+                </li>
+              ))}
+            </ol>
+          </ConfigCard>
         </aside>
       </div>
 
