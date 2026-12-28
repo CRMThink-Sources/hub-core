@@ -49,7 +49,7 @@ export class CallAgentAccess {
       'execute'
     >,
     private readonly appCode: string,
-    private readonly callsEnabled: boolean,
+    private readonly callsAllowed: (domain: string) => boolean,
   ) {}
 
   async authenticate(credentials: CallAgentCredentials): Promise<CallAgent> {
@@ -72,7 +72,7 @@ export class CallAgentAccess {
   }
 
   async listLines(agent: CallAgent): Promise<CallLine[]> {
-    if (!this.callsEnabled) return []
+    if (!this.callsAllowed(agent.domain)) return []
 
     const context = await this.getAplicationContext.execute({
       domainId: agent.domainId,

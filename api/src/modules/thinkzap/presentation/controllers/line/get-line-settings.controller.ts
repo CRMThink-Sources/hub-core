@@ -10,7 +10,8 @@ import { parseLineRequest } from './line-request'
 export class GetLineSettingsController extends Controller {
   constructor(
     private readonly getLineSettings: GetLineSettings,
-    private readonly callsAvailable = false,
+    private readonly callsAvailableFor: (portal: string) => boolean = () =>
+      false,
   ) {
     super()
   }
@@ -22,7 +23,7 @@ export class GetLineSettingsController extends Controller {
       const reading = await this.getLineSettings.execute(input)
       return this.ok(
         mapLineSettingsToView(reading, {
-          callsAvailable: this.callsAvailable,
+          callsAvailable: this.callsAvailableFor(reading.portal),
         }),
       )
     } catch (error) {
