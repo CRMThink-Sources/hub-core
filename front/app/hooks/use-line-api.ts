@@ -66,6 +66,7 @@ export type LineSettingsToggles = {
   /** Ligações de voz — só a linha não oficial. */
   callsEnabled: boolean
   callAgentUserIds: string[]
+  callRecordingEnabled: boolean
 }
 
 /** De onde veio uma mensagem da fila de saída. */

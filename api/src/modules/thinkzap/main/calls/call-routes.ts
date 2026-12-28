@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { env } from '@/config/env'
+import { isCallsAllowed } from '@/modules/thinkzap/application/helpers/calls-portals'
 import { CallAgentAccess } from '@/modules/thinkzap/application/calls/call-agent-access'
 import {
   bitrixIdentityReader,
@@ -35,7 +35,7 @@ function makeAccess() {
       bitrixIdentityReader,
       getAplicationContext,
       thinkzapAppCodeId(),
-      env.thinkzapCallsEnabled,
+      domain => isCallsAllowed(domain),
     ),
   }
 }

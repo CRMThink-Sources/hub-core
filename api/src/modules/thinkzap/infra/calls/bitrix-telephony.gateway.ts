@@ -61,6 +61,14 @@ export class BitrixTelephonyGateway implements TelephonyGateway {
     })
   }
 
+  /** O Bitrix baixa o arquivo; repetir substitui a gravação anterior. */
+  async attachRecord(bitrixCallId: string, url: string): Promise<void> {
+    await this.client.callMethod('telephony.externalCall.attachRecord', {
+      CALL_ID: bitrixCallId,
+      RECORD_URL: url,
+    })
+  }
+
   async finish(
     input: Parameters<TelephonyGateway['finish']>[0],
   ): Promise<void> {

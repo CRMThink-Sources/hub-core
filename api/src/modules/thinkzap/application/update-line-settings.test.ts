@@ -590,3 +590,66 @@ describe('UpdateLineSettings: ligações', () => {
     })
   })
 })
+
+describe('notificação de enviadas (espelhamento OU ligações)', () => {
+  const base = DEFAULT_CONNECTOR_SETTINGS
+  const chamadas = { callsEnabled: true, callAgentUserIds: ['7'] }
+  const run = async (current: typeof base, settings: Partial<typeof base>) => {
+    const sut = makeSut(current)
+    await sut.execute({
+      item: item(current),
+      settings,
+      callsAvailable: true,
+    })
+    return sut.notifySentByMe.updateNotifySentByMe
+  }
+
+  it('ligar as ligações liga a notificação', async () => {
+    const notify = await run(base, chamadas)
+
+    expect(notify).toHaveBeenCalledWith('Z-1', 'TOKEN-SECRETO', true)
+  })
+
+  it('linha ativada antes desta mudança é corrigida ao ligar a gravação', async () => {
+    const notify = await run(
+      { ...base, ...chamadas },
+      { callRecordingEnabled: true },
+    )
+
+    expect(notify).toHaveBeenCalledWith('Z-1', 'TOKEN-SECRETO', true)
+  })
+
+  it('desligar o espelhamento com ligações ativas não desliga', async () => {
+    const notify = await run(
+      { ...base, ...chamadas, deviceMessageMirrorEnabled: true },
+      { deviceMessageMirrorEnabled: false },
+    )
+
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('desligar as ligações com espelhamento ativo não desliga', async () => {
+    const notify = await run(
+      { ...base, ...chamadas, deviceMessageMirrorEnabled: true },
+      { callsEnabled: false },
+    )
+
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('sem nenhum dos dois, desliga', async () => {
+    const notify = await run({ ...base, ...chamadas }, { callsEnabled: false })
+
+    expect(notify).toHaveBeenCalledWith('Z-1', 'TOKEN-SECRETO', false)
+  })
+
+  it('a Z-API recusando, a ligação não é ativada', async () => {
+    const sut = makeSut()
+    sut.notifySentByMe.updateNotifySentByMe.mockRejectedValue(new Error('x'))
+
+    await expect(
+      sut.execute({ item: item(), settings: chamadas, callsAvailable: true }),
+    ).rejects.toThrow('x')
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+})

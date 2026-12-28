@@ -82,6 +82,7 @@ describe('GetLineSettings', () => {
 
     expect(reading).toEqual({
       name: 'Comercial',
+      portal: 'acme.bitrix24.com.br',
       settings: zapiItem.settings,
       vinculatedChannel: '132',
       entitlement: 'active',

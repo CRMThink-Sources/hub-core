@@ -27,6 +27,8 @@ export type LineSettingsReading = {
    * `RenameLineOnProviderUseCase` espelha na Z-API, e nada mais lê de lá.
    */
   name: string
+  /** Host do portal, para o que é liberado por portal. */
+  portal: string
   /** Fonte: `ufCrm93Settings` do item da SPA. */
   settings: ConnectorSettings
   /**
@@ -120,6 +122,7 @@ export class GetLineSettings {
      */
     return {
       name: item.name,
+      portal: context.customer.name,
       settings: item.settings,
       vinculatedChannel: item.vinculatedChannel,
       entitlement,

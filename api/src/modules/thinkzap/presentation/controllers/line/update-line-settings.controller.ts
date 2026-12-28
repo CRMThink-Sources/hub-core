@@ -1,6 +1,6 @@
 import { Request } from 'express'
 import { z } from 'zod'
-import { env } from '@/config/env'
+import { isCallsAllowed } from '@/modules/thinkzap/application/helpers/calls-portals'
 import { httpResponse } from '@/shared/helpers/http'
 import { Controller } from '@/shared/presentation/controller'
 import { GetAplicationContext } from '@/modules/application/application/get-aplication-context'
@@ -39,6 +39,7 @@ const bodySchema = z
         // Só Z-API; provider, atendentes e ambiente são checados no caso de uso.
         callsEnabled: z.boolean().optional(),
         callAgentUserIds: z.array(z.string().min(1)).max(50).optional(),
+        callRecordingEnabled: z.boolean().optional(),
       })
       .strict()
       .optional(),
@@ -106,7 +107,7 @@ export class UpdateLineSettingsController extends Controller {
         name: body.data.name,
         settings: body.data.settings,
         cadenceAvailable: isUnifiedOutboxEnabled(context.customer.memberId),
-        callsAvailable: env.thinkzapCallsEnabled,
+        callsAvailable: isCallsAllowed(context.customer.name),
       })
 
       return this.ok({ saved: true })

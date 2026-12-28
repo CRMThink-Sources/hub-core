@@ -25,7 +25,7 @@ export type CallsApi = {
   active(callId: string): Promise<unknown>
   end(
     callId: string,
-    body: { refused: boolean },
+    body: { refused: boolean; dismissed?: boolean },
   ): Promise<{ finished: boolean }>
 }
 
@@ -73,6 +73,8 @@ export function createCallController(deps: {
   const wait =
     deps.wait ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
   let current: Current | null = null
+  /** A dispensada segue tocando na operadora, que pode anunciá-la de novo. */
+  const ignored = new Set<string>()
 
   const uiState = (value: string) =>
     card('CallCardSetUiState', { uiState: value })
@@ -82,12 +84,15 @@ export function createCallController(deps: {
   const isCurrent = (lineId: string, zapId: string) =>
     current?.lineId === lineId && current.zapId === zapId
 
-  async function finish(call: Current) {
+  async function finish(call: Current, extra?: { dismissed: true }) {
     const callId = await call.callId
     if (!callId) return
 
     for (let attempt = 0; attempt < RETRIES; attempt++) {
-      const { finished } = await api.end(callId, { refused: call.refused })
+      const { finished } = await api.end(callId, {
+        refused: call.refused,
+        ...extra,
+      })
       if (finished) return
       await wait(RETRY_MS)
     }
@@ -131,7 +136,7 @@ export function createCallController(deps: {
 
   return {
     async incoming(lineId: string, info: { callId: string; from: string }) {
-      if (current) return
+      if (current || ignored.has(info.callId)) return
       const call: Current = {
         lineId,
         direction: 'in',
@@ -204,6 +209,21 @@ export function createCallController(deps: {
       current = null
       uiState('idle')
       await finish(call)
+    },
+
+    /**
+     * Recusar uma chamada tocando não a encerra: a operadora só a dispensa nesta
+     * conexão e nunca manda o `terminated`. Sem tratar, o cartão fica aberto e a
+     * página ignora as próximas ligações.
+     */
+    async dismissed(lineId: string, zapId: string) {
+      // Dispensa que não partiu do "Ignorar" daqui não fecha o cartão.
+      if (!isCurrent(lineId, zapId) || !current!.refused) return
+      const call = current!
+      current = null
+      ignored.add(zapId)
+      card('CallCardClose', {})
+      await finish(call, { dismissed: true })
     },
 
     /** Outro atendente pegou a chamada: some daqui sem encerrar o registro. */

@@ -51,6 +51,7 @@ function makeSut(
       .mockResolvedValue(claimed),
     findById: vi.fn<CallRepository['findById']>().mockResolvedValue(call),
     discard: vi.fn<CallRepository['discard']>(),
+    findByZapiCallId: vi.fn<CallRepository['findByZapiCallId']>(),
     attachBitrixCallId: vi.fn<CallRepository['attachBitrixCallId']>(),
     attachZapiCallId: vi.fn<CallRepository['attachZapiCallId']>(),
     markActive: vi.fn<CallRepository['markActive']>(),
@@ -269,6 +270,34 @@ describe('CallTelephony — encerramento', () => {
       duration: 0,
       statusCode,
     })
+  })
+
+  it('ignorada com outros atendentes não encerra o registro', async () => {
+    const { sut, calls, telephony } = makeSut()
+
+    await expect(
+      sut.end(agent, 'c1', { refused: true, dismissed: true }),
+    ).resolves.toEqual({ finished: true })
+
+    expect(calls.claimFinish).not.toHaveBeenCalled()
+    expect(telephony.finish).not.toHaveBeenCalled()
+  })
+
+  it('ignorada pelo único atendente vai como recusada', async () => {
+    const { sut, telephony, assertLine } = makeSut()
+    assertLine.mockResolvedValue({
+      subscriptionItemId: 'i1',
+      name: 'Comercial',
+      instanceId: 'Z-1',
+      instanceToken: 'TOKEN',
+      agentUserIds: ['7'],
+    })
+
+    await sut.end(agent, 'c1', { refused: true, dismissed: true })
+
+    expect(telephony.finish).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 603 }),
+    )
   })
 
   it('encerramento repetido não vai duas vezes à telefonia', async () => {

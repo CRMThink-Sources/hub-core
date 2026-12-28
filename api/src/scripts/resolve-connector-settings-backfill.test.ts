@@ -70,6 +70,7 @@ describe('settingsToMigrate', () => {
       cadenceCountDeviceMessages: false,
       callsEnabled: false,
       callAgentUserIds: [],
+      callRecordingEnabled: false,
     })
   })
 
@@ -100,6 +101,7 @@ describe('settingsToMigrate', () => {
       cadenceCountDeviceMessages: false,
       callsEnabled: false,
       callAgentUserIds: [],
+      callRecordingEnabled: false,
     })
   })
 

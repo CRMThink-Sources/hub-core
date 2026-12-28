@@ -61,7 +61,7 @@ function makeSut(
     { currentUserId },
     { execute },
     'crmthink.thinkzap',
-    options.enabled ?? true,
+    () => options.enabled ?? true,
   )
   return { access, currentUserId }
 }

@@ -44,6 +44,19 @@ describe('PrismaCallRepository', () => {
     })
   })
 
+  it('acha a chamada pela instância e o callId da operadora', async () => {
+    findFirstMock.mockResolvedValueOnce({ id: 'call-1' })
+    await expect(repo.findByZapiCallId('Z-1', 'C-1')).resolves.toEqual({
+      id: 'call-1',
+    })
+    expect(findFirstMock).toHaveBeenCalledWith({
+      where: { zapiInstanceId: 'Z-1', zapiCallId: 'C-1' },
+    })
+
+    findFirstMock.mockResolvedValueOnce(null)
+    await expect(repo.findByZapiCallId('Z-1', 'C-9')).resolves.toBeNull()
+  })
+
   it('evento repetido devolve a chamada existente', async () => {
     createMock.mockRejectedValue(duplicate)
     findFirstMock.mockResolvedValue({ id: 'call-1' })

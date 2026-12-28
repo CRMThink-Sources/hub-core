@@ -4,7 +4,11 @@ import {
   ligacoesValidas,
 } from './ligacoes-alteracoes'
 
-const base = { callsEnabled: true, callAgentUserIds: ['7', '8'] }
+const base = {
+  callsEnabled: true,
+  callAgentUserIds: ['7', '8'],
+  callRecordingEnabled: false,
+}
 
 describe('contarAlteracoesLigacoes', () => {
   it('ordem dos atendentes não é alteração', () => {
@@ -16,9 +20,16 @@ describe('contarAlteracoesLigacoes', () => {
     ).toBe(0)
   })
 
+  it('conta a chave de gravar', () => {
+    expect(
+      contarAlteracoesLigacoes(base, { ...base, callRecordingEnabled: true }),
+    ).toBe(1)
+  })
+
   it('conta a chave e a lista', () => {
     expect(
       contarAlteracoesLigacoes(base, {
+        ...base,
         callsEnabled: false,
         callAgentUserIds: ['7'],
       }),
@@ -28,14 +39,16 @@ describe('contarAlteracoesLigacoes', () => {
 
 describe('ligacoesValidas', () => {
   it('ativada exige atendente', () => {
-    expect(ligacoesValidas({ callsEnabled: true, callAgentUserIds: [] })).toBe(
-      false,
-    )
+    expect(ligacoesValidas({ ...base, callAgentUserIds: [] })).toBe(false)
   })
 
   it('desativada aceita lista vazia', () => {
-    expect(ligacoesValidas({ callsEnabled: false, callAgentUserIds: [] })).toBe(
-      true,
-    )
+    expect(
+      ligacoesValidas({
+        ...base,
+        callsEnabled: false,
+        callAgentUserIds: [],
+      }),
+    ).toBe(true)
   })
 })

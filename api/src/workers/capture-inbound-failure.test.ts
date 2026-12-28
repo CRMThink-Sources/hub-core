@@ -272,3 +272,30 @@ describe('captureInboundFailure', () => {
     )
   })
 })
+
+describe('link de gravação', () => {
+  it('não vai para o histórico de falhas', async () => {
+    const { deps, create } = makeDeps()
+
+    await captureInboundFailure(
+      {
+        id: 'j1',
+        attemptsMade: 1,
+        opts: { attempts: 1 },
+        data: {
+          source: 'z-api',
+          type: 'call-event',
+          traceKey: 't',
+          body: { callId: 'C', callRecordingUrl: 'https://x.test/a.mp3' },
+        },
+      },
+      new Error('falhou'),
+      1,
+      deps,
+    )
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: { callId: 'C' } }),
+    )
+  })
+})

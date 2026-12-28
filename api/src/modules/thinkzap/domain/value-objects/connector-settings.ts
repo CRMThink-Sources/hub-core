@@ -49,6 +49,8 @@ export type ConnectorSettings = {
   callsEnabled: boolean
   /** Ids de usuário do Bitrix que fazem e atendem ligações da linha. */
   callAgentUserIds: string[]
+  /** Anexa a gravação da ligação no Bitrix. Desligado por padrão. */
+  callRecordingEnabled: boolean
 }
 
 export const DEFAULT_CONNECTOR_SETTINGS: ConnectorSettings = {
@@ -65,4 +67,5 @@ export const DEFAULT_CONNECTOR_SETTINGS: ConnectorSettings = {
   cadenceCountDeviceMessages: false,
   callsEnabled: false,
   callAgentUserIds: [],
+  callRecordingEnabled: false,
 }

@@ -1,3 +1,4 @@
+import { isCallsAllowed } from '@/modules/thinkzap/application/helpers/calls-portals'
 import { ResetDailyLimitUsage } from '@/modules/thinkzap/application/reset-daily-limit-usage'
 import { ResetDailyLimitUsageController } from '@/modules/thinkzap/presentation/controllers/line/reset-daily-limit-usage.controller'
 import {
@@ -163,7 +164,7 @@ export const makeGetLineSettingsController = (): Controller => {
       makeDailySendQuota(),
       makeSendCadence(),
     ),
-    env.thinkzapCallsEnabled,
+    portal => isCallsAllowed(portal),
   )
 }
 

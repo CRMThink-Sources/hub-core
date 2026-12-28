@@ -2,7 +2,7 @@ import type { LineSettingsToggles } from '@/app/hooks/use-line-api'
 
 export type LigacoesEditaveis = Pick<
   LineSettingsToggles,
-  'callsEnabled' | 'callAgentUserIds'
+  'callsEnabled' | 'callAgentUserIds' | 'callRecordingEnabled'
 >
 
 /** Um por campo, como nas outras abas com barra de salvamento. */
@@ -14,6 +14,7 @@ export function contarAlteracoesLigacoes(
 
   return (
     Number(inicial.callsEnabled !== atual.callsEnabled) +
+    Number(inicial.callRecordingEnabled !== atual.callRecordingEnabled) +
     Number(lista(inicial.callAgentUserIds) !== lista(atual.callAgentUserIds))
   )
 }

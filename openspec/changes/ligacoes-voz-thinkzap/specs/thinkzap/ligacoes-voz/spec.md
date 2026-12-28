@@ -114,3 +114,16 @@ em ambiente que os habilite explicitamente.
 - **WHEN** o ambiente não habilita ligações
 - **THEN** a opção não aparece, nenhum registro é feito no Bitrix e nenhuma
   credencial de chamada é entregue
+
+### Requirement: Recurso liberado por portal
+O sistema SHALL oferecer as ligações somente aos portais listados pelo ambiente,
+com a possibilidade de liberar todos. Sem lista, nenhum portal SHALL tê-las.
+
+#### Scenario: Portal fora da lista
+- **WHEN** um portal não listado abre as configurações de uma linha
+- **THEN** a aba Ligações não aparece, a ativação é recusada e nenhuma credencial
+  de chamada é entregue
+
+#### Scenario: Todos liberados
+- **WHEN** o ambiente libera todos os portais
+- **THEN** a aba aparece em toda linha Z-API
