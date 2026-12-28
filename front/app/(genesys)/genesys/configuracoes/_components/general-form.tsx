@@ -88,8 +88,8 @@ export function GeneralForm({ config, onSaved }: Props) {
             />
             {config.serverCredentials && (
               <Hint>
-                Apagar e salvar remove a credencial e desliga gravação,
-                detalhes das ligações e WhatsApp.
+                Apagar e salvar remove a credencial e desliga gravação, detalhes
+                das ligações e WhatsApp.
               </Hint>
             )}
           </Field>

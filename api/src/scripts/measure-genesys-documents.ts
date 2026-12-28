@@ -100,12 +100,13 @@ async function measure(
       tally.total += 1
 
       const raw = row[fieldCode]
-      if (raw === null || raw === undefined || String(raw).trim() === '') {
+      const value =
+        typeof raw === 'string' || typeof raw === 'number' ? String(raw) : ''
+      if (value.trim() === '') {
         tally.vazios += 1
         continue
       }
 
-      const value = String(raw)
       if (!normalizeDocument(value)) {
         tally.invalidos += 1
         continue

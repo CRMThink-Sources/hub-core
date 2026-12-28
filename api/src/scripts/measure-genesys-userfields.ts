@@ -125,11 +125,11 @@ async function measure(
 
     for (const row of rows) {
       const raw = row[fieldCode]
-      if (raw === null || raw === undefined || String(raw).trim() === '')
-        continue
+      const value =
+        typeof raw === 'string' || typeof raw === 'number' ? String(raw) : ''
+      if (value.trim() === '') continue
 
       tally.preenchidos += 1
-      const value = String(raw)
 
       if (!normalizeDocument(value)) {
         tally.invalidos += 1
