@@ -125,6 +125,46 @@ describe('recebida', () => {
     expect(api.end).toHaveBeenCalledWith('c1', { refused: true })
   })
 
+  it('ignorar: a operadora só dispensa, o cartão fecha e a página fica livre', async () => {
+    const { controller, api, card } = makeSut()
+    await controller.incoming('i1', ringing)
+    await controller.cardEvent('skipButtonClick')
+
+    await controller.dismissed('i1', 'Z1')
+    await controller.dismissed('i1', 'Z1')
+
+    expect(card).toHaveBeenLastCalledWith('CallCardClose', {})
+    expect(api.end).toHaveBeenCalledTimes(1)
+    expect(api.end).toHaveBeenCalledWith('c1', {
+      refused: true,
+      dismissed: true,
+    })
+
+    await controller.incoming('i1', { ...ringing, callId: 'Z9' })
+    expect(api.incoming).toHaveBeenCalledTimes(2)
+  })
+
+  it('a chamada ignorada não volta se a operadora repetir o toque', async () => {
+    const { controller, api } = makeSut()
+    await controller.incoming('i1', ringing)
+    await controller.cardEvent('skipButtonClick')
+    await controller.dismissed('i1', 'Z1')
+
+    await controller.incoming('i1', ringing)
+
+    expect(api.incoming).toHaveBeenCalledTimes(1)
+  })
+
+  it('dispensa que não partiu daqui não fecha o cartão', async () => {
+    const { controller, api, card } = makeSut()
+    await controller.incoming('i1', ringing)
+
+    await controller.dismissed('i1', 'Z1')
+
+    expect(card).not.toHaveBeenCalled()
+    expect(api.end).not.toHaveBeenCalled()
+  })
+
   it('atendida por outro some sem encerrar o registro', async () => {
     const { controller, api, card } = makeSut()
     await controller.incoming('i1', ringing)

@@ -152,11 +152,16 @@ export class CallTelephony {
   async end(
     agent: CallAgent,
     callId: string,
-    { refused }: { refused: boolean },
+    { refused, dismissed }: { refused: boolean; dismissed?: boolean },
   ): Promise<{ finished: boolean }> {
-    const { call } = await this.owned(agent, callId)
+    const { call, agentUserIds } = await this.owned(agent, callId)
     // A aba de quem não atendeu também vê eventos; só quem falou encerra.
     if (call.activeAt && call.bitrixUserId !== agent.bitrixUserId) {
+      return { finished: true }
+    }
+
+    // "Ignorar" só dispensa quem clicou; os outros atendentes ainda podem atender.
+    if (dismissed && !call.activeAt && agentUserIds.length > 1) {
       return { finished: true }
     }
 

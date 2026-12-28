@@ -111,6 +111,10 @@ async function lead(
       callId => void controller.terminated(lineId, callId),
     )
     client.on('call:claimed', callId => controller.claimed(lineId, callId))
+    client.on(
+      'call:dismissed',
+      callId => void controller.dismissed(lineId, callId),
+    )
     client.on('call:make:error', () => void controller.makeError(lineId))
     clients.set(lineId, client)
   }
