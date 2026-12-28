@@ -50,6 +50,8 @@ const settingsSchema = z.object({
   cadenceCountDeviceMessages: z.boolean(),
   callsEnabled: z.boolean(),
   callAgentUserIds: z.array(z.string()),
+  // `default` para a entrada de cache gravada antes da chave existir.
+  callRecordingEnabled: z.boolean().default(false),
 })
 
 const subscriptionItemSchema = z.object({

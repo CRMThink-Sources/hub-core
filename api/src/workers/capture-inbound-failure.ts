@@ -50,6 +50,13 @@ export function isFinalInboundFailure(
   )
 }
 
+export function withoutRecordingUrl<T extends Record<string, unknown>>(
+  body: T,
+): Omit<T, 'callRecordingUrl'> {
+  const { callRecordingUrl: _url, ...rest } = body
+  return rest
+}
+
 /**
  * Registra a tentativa que falhou e, se for a final, a falha de recebimento
  * (`admin-falhas-recebimento`). **Nunca lança**: roda no handler `failed` do worker, e
@@ -113,7 +120,8 @@ export async function captureInboundFailure(
       // como o log de tentativas, para a falha final nunca deixar de ser gravada por tamanho.
       errorMessage: message.slice(0, MAX_ATTEMPT_MESSAGE_LENGTH),
       attempts: job.attemptsMade,
-      payload: body,
+      // O link da gravação abre sem senha: fora do histórico visível.
+      payload: withoutRecordingUrl(body),
       // Evento reprocessado que falha de novo: nova falha, ligada à que o originou.
       previousFailureId: previousFailureIdOf(jobId),
     })

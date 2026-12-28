@@ -46,6 +46,7 @@ export function LigacoesTab({ itemId, onDirtyChange }: Props) {
       const valor = {
         callsEnabled: data.settings.callsEnabled,
         callAgentUserIds: data.settings.callAgentUserIds,
+        callRecordingEnabled: data.settings.callRecordingEnabled,
       }
       setState({
         status: 'ready',
@@ -165,6 +166,27 @@ export function LigacoesTab({ itemId, onDirtyChange }: Props) {
                 : t('atendenteObrigatorio')}
             </p>
           </ConfigCard>
+
+          {atual.callsEnabled && (
+            <ConfigCard
+              title={t('gravar')}
+              description={t('gravarHint')}
+              action={
+                <Switch
+                  aria-label={t('gravar')}
+                  checked={atual.callRecordingEnabled}
+                  disabled={bloqueada || salvando}
+                  onCheckedChange={callRecordingEnabled =>
+                    editar({ callRecordingEnabled })
+                  }
+                />
+              }
+            >
+              <p className="text-sm text-muted-foreground">
+                {t('gravarAviso')}
+              </p>
+            </ConfigCard>
+          )}
 
           <LigacoesAtendentes
             ids={atual.callAgentUserIds}

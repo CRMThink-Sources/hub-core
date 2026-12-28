@@ -26,8 +26,9 @@ efetuadas; por quanto tempo o link vale.
 
 ## Decisions
 
-**1. Desvio no handler, antes de `fromMe`.** `CALL_*`, exceto `CALL_RECEIVED`,
-vira job `call-event` com `jobId` `zapi-call-<callId>-<notification>`. Só
+**1. Desvio no handler, antes de `fromMe`.** `CALL_ACCEPTED`, `CALL_STARTED`,
+`CALL_ENDED` e `CALL_MISSED` (não `CALL_MISSED_VOICE`/`VIDEO`, das linhas sem
+ligações, que seguem como estão) viram job `call-event` com `jobId` `zapi-call-<callId>-<notification>`. Só
 `CALL_ENDED` e `CALL_MISSED` produzem efeito. Alternativa: mudar o `jobId` das
 mensagens, descartada porque os avisos entrariam no canal aberto como mensagem.
 
@@ -51,7 +52,7 @@ conferida no processamento junto com `callsEnabled`.
 
 **6. `notifySentByMe` = espelhamento OU ligações.** Calculado sobre o resultado
 do merge, estrito como hoje (falhou na Z-API, nada é gravado). É chamado quando o
-valor muda e também quando o patch liga as ligações, para corrigir linha ativada
+valor muda e também quando o patch liga as ligações ou a gravação, para corrigir linha ativada
 antes desta mudança. O worker de espelhamento já descarta pela chave própria,
 antes de contar na cadência.
 

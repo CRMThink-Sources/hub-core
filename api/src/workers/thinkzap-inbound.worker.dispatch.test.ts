@@ -44,6 +44,10 @@ vi.mock('./z-api-reaction.processor', () => ({
 vi.mock('@/shared/infra/handlers/z-api/received-message.handler', () => ({
   ZAPI_SENT_BY_ME_JOB_TYPE: 'sent-by-me',
   ZAPI_REACTION_JOB_TYPE: 'reaction',
+  ZAPI_CALL_EVENT_JOB_TYPE: 'call-event',
+}))
+vi.mock('./z-api-call-event.processor', () => ({
+  processZApiCallEvent: vi.fn(),
 }))
 vi.mock('./hubmessage-received-message.processor', () => ({
   processHubMessageReceivedMessage: vi.fn(),
@@ -266,5 +270,30 @@ describe('nível do log de ciclo de vida do job', () => {
 
   it('sem dados do job segue em info', () => {
     expect(jobLifecycleLogLevel(undefined)).toBe('info')
+  })
+})
+
+describe('aviso de ligação', () => {
+  it('concluído, o job não guarda o link da gravação', async () => {
+    const updateData = vi.fn()
+    await m.captured.fn!(
+      {
+        id: '3',
+        attemptsMade: 0,
+        opts: { attempts: 7 },
+        updateData,
+        data: {
+          source: 'z-api',
+          type: 'call-event',
+          traceKey: 't',
+          body: { callId: 'C', callRecordingUrl: 'https://x.test/a.mp3' },
+        },
+      },
+      'tok',
+    )
+
+    expect(updateData).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { callId: 'C' } }),
+    )
   })
 })

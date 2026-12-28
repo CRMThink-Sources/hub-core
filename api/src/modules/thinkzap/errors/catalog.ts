@@ -1011,6 +1011,14 @@ export const THINKZAP_ERRORS = {
     retriable: true,
     httpStatus: 502,
   },
+  'thinkzap.call.recording_failed': {
+    category: 'integration',
+    userCause: 'Não foi possível anexar a gravação à ligação no Bitrix24.',
+    remediation:
+      'O sistema tenta de novo sozinho por cerca de 1 hora; se não entrar, conferir a permissão de telefonia e o espaço em disco do portal.',
+    retriable: true,
+    httpStatus: 502,
+  },
   'thinkzap.line.calls_without_agent': {
     category: 'validation',
     userCause:

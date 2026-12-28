@@ -7,16 +7,16 @@
 
 ## 2. Configuração da linha
 
-- [ ] 2.1 Adicionar `callRecordingEnabled` às configurações, ao schema, ao controller e ao mapper; testes passam com padrão desligado
-- [ ] 2.2 Ligar `notifySentByMe` por espelhamento OU ligações em `update-line-settings`; testes cobrem os três cenários da spec e a falha na Z-API
-- [ ] 2.3 Criar a chave "Gravar ligações" na aba Ligações, com o aviso de consentimento em pt/en/es; `yarn test` e `yarn lint` do front passam
+- [x] 2.1 Adicionar `callRecordingEnabled` às configurações, ao schema, ao controller e ao mapper; testes passam com padrão desligado
+- [x] 2.2 Ligar `notifySentByMe` por espelhamento OU ligações em `update-line-settings`; testes cobrem os três cenários da spec e a falha na Z-API
+- [x] 2.3 Criar a chave "Gravar ligações" na aba Ligações, com o aviso de consentimento em pt/en/es; `yarn test` e `yarn lint` do front passam
 
 ## 3. Avisos e gravação
 
-- [ ] 3.1 Desviar os `CALL_*` no handler para o job `call-event`, com `jobId` próprio, atraso e tentativas; testes cobrem `fromMe` verdadeiro e falso e `CALL_RECEIVED` inalterado
-- [ ] 3.2 Buscar a chamada por instância e `callId` no repositório; teste cobre achada e desconhecida
-- [ ] 3.3 Adicionar `attachRecord` à telefonia e o caso de uso que encerra o que ficou aberto e anexa; testes cobrem cada cenário da spec, inclusive repetição
-- [ ] 3.4 Remover o link do job concluído e da captura de falhas; testes verificam que ele não aparece em log nem na falha
+- [x] 3.1 Desviar os `CALL_*` no handler para o job `call-event`, com `jobId` próprio, atraso e tentativas; testes cobrem `fromMe` verdadeiro e falso e `CALL_RECEIVED` inalterado
+- [x] 3.2 Buscar a chamada por instância e `callId` no repositório; teste cobre achada e desconhecida
+- [x] 3.3 Adicionar `attachRecord` à telefonia e o caso de uso que encerra o que ficou aberto e anexa; testes cobrem cada cenário da spec, inclusive repetição
+- [x] 3.4 Remover o link do job concluído e da captura de falhas; testes verificam que ele não aparece em log nem na falha
 
 ## 4. Validação integrada
 

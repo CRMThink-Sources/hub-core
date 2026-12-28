@@ -39,6 +39,7 @@ const bodySchema = z
         // Só Z-API; provider, atendentes e ambiente são checados no caso de uso.
         callsEnabled: z.boolean().optional(),
         callAgentUserIds: z.array(z.string().min(1)).max(50).optional(),
+        callRecordingEnabled: z.boolean().optional(),
       })
       .strict()
       .optional(),

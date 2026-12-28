@@ -45,10 +45,41 @@ export function resolveZApiReactionJobId(event: ReceivedMessageEvent): string {
   return `zapi-reaction-${event.messageId}-${event.reaction?.time ?? 0}-${value}`
 }
 
+/** `type` do job de aviso de ligação. */
+export const ZAPI_CALL_EVENT_JOB_TYPE = 'call-event'
+
+/**
+ * Avisos de uma ligação feita pelo SDK. `CALL_RECEIVED` fica de fora e segue como
+ * mensagem; `CALL_MISSED_VOICE`/`VIDEO` (linha sem ligações) também.
+ */
+const CALL_NOTIFICATIONS = new Set([
+  'CALL_ACCEPTED',
+  'CALL_STARTED',
+  'CALL_ENDED',
+  'CALL_MISSED',
+])
+
+/**
+ * Espera o navegador encerrar o registro primeiro (ele sabe se foi recusada) e,
+ * se o Bitrix falhar, insiste por cerca de 1 h: o link pode vencer.
+ */
+const CALL_EVENT_JOB_OPTIONS = {
+  delay: 30_000,
+  attempts: 7,
+  backoff: { type: 'exponential', delay: 60_000 },
+} as const
+
 export class ReceivedMessageHandler implements ZApiEventHandler {
   eventType = 'ReceivedCallback'
 
   async handle(event: ReceivedMessageEvent): Promise<void> {
+    // Antes de tudo: não é mensagem, e os avisos de uma ligação repetem o
+    // `messageId`, então o `jobId` de mensagem descartaria o de encerramento.
+    if (CALL_NOTIFICATIONS.has(event.notification) && event.callId) {
+      await this.handleCallEvent(event)
+      return
+    }
+
     // Antes do `fromMe`: reação não é mensagem, venha do contato ou do aparelho. Sem este
     // desvio ela entrava no fluxo de mensagem como `TEXT` vazio.
     if (event.reaction) {
@@ -89,6 +120,37 @@ export class ReceivedMessageHandler implements ZApiEventHandler {
         traceKey,
       },
       { jobId: resolveZApiInboundJobId(event) },
+    )
+  }
+
+  private async handleCallEvent(event: ReceivedMessageEvent): Promise<void> {
+    const traceKey = randomUUID()
+    apiLogger.info(
+      {
+        event: 'webhook.received',
+        app: 'thinkzap',
+        source: 'z-api',
+        eventType: this.eventType,
+        instanceId: event.instanceId,
+        notification: event.notification,
+        callId: event.callId,
+        hasRecording: Boolean(event.callRecordingUrl),
+        traceKey,
+      },
+      'Received Z-API call event',
+    )
+
+    await enqueueThinkzapInboundJob(
+      {
+        source: 'z-api',
+        type: ZAPI_CALL_EVENT_JOB_TYPE,
+        body: event,
+        traceKey,
+      },
+      {
+        jobId: `zapi-call-${event.callId}-${event.notification}`,
+        ...CALL_EVENT_JOB_OPTIONS,
+      },
     )
   }
 

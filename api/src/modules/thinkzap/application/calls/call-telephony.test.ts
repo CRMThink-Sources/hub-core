@@ -51,6 +51,7 @@ function makeSut(
       .mockResolvedValue(claimed),
     findById: vi.fn<CallRepository['findById']>().mockResolvedValue(call),
     discard: vi.fn<CallRepository['discard']>(),
+    findByZapiCallId: vi.fn<CallRepository['findByZapiCallId']>(),
     attachBitrixCallId: vi.fn<CallRepository['attachBitrixCallId']>(),
     attachZapiCallId: vi.fn<CallRepository['attachZapiCallId']>(),
     markActive: vi.fn<CallRepository['markActive']>(),

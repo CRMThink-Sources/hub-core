@@ -36,6 +36,10 @@ export interface CallRepository {
   claimInbound(input: NewInboundCall): Promise<ClaimedCall>
   claimOutbound(input: NewOutboundCall): Promise<ClaimedCall>
   findById(id: string): Promise<ThinkzapCallRecord | null>
+  findByZapiCallId(
+    zapiInstanceId: string,
+    zapiCallId: string,
+  ): Promise<ThinkzapCallRecord | null>
   /** Desfaz a abertura quando a telefonia não registrou a chamada. */
   discard(id: string): Promise<void>
   attachBitrixCallId(id: string, bitrixCallId: string): Promise<void>

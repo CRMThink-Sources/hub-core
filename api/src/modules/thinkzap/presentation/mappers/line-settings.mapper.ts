@@ -65,6 +65,7 @@ export const mapLineSettingsToView = (
       reading.settings.cadenceCountDeviceMessages === true,
     callsEnabled: reading.settings.callsEnabled === true,
     callAgentUserIds: reading.settings.callAgentUserIds ?? [],
+    callRecordingEnabled: reading.settings.callRecordingEnabled === true,
   },
   ...(reading.provider === 'ZAPI'
     ? { dailyLimit: reading.dailyLimit, cadence: reading.cadence }

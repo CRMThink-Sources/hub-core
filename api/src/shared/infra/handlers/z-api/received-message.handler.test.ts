@@ -4,6 +4,7 @@ import {
   resolveZApiInboundJobId,
   resolveZApiReactionJobId,
 } from './received-message.handler'
+import { apiLogger } from '@/shared/infra/logger'
 import type { ReceivedMessageEvent } from './z-api'
 
 const { enqueueMock } = vi.hoisted(() => ({
@@ -245,5 +246,57 @@ describe('resolveZApiReactionJobId', () => {
     expect(removed).not.toBe(resolveZApiReactionJobId(reactionEvent('👍')))
     expect(removed).not.toContain(':')
     expect(resolveZApiReactionJobId(reactionEvent('👍'))).not.toContain(':')
+  })
+})
+
+describe('avisos de ligação', () => {
+  const event = (notification: string, fromMe = false) =>
+    baseEvent({
+      notification,
+      fromMe,
+      callId: 'CALL-1',
+      callRecordingUrl: 'https://x.test/a.mp3',
+    })
+
+  it.each([
+    ['CALL_ENDED', false],
+    ['CALL_ENDED', true],
+    ['CALL_MISSED', false],
+  ])('%s (fromMe=%s) vira job próprio', async (notification, fromMe) => {
+    enqueueMock.mockClear()
+
+    await new ReceivedMessageHandler().handle(event(notification, fromMe))
+
+    expect(enqueueMock).toHaveBeenCalledTimes(1)
+    expect(enqueueMock.mock.calls[0]![0]).toMatchObject({
+      source: 'z-api',
+      type: 'call-event',
+    })
+    expect(enqueueMock.mock.calls[0]![1]).toEqual({
+      jobId: `zapi-call-CALL-1-${notification}`,
+      delay: 30_000,
+      attempts: 7,
+      backoff: { type: 'exponential', delay: 60_000 },
+    })
+  })
+
+  it('o link da gravação não vai para o log', async () => {
+    vi.mocked(apiLogger.info).mockClear()
+
+    await new ReceivedMessageHandler().handle(event('CALL_ENDED'))
+
+    expect(JSON.stringify(vi.mocked(apiLogger.info).mock.calls)).not.toContain(
+      'x.test',
+    )
+  })
+
+  it('CALL_RECEIVED segue no fluxo de mensagem', async () => {
+    enqueueMock.mockClear()
+
+    await new ReceivedMessageHandler().handle(event('CALL_RECEIVED'))
+
+    expect(enqueueMock.mock.calls[0]![0]).toMatchObject({
+      type: 'received-message',
+    })
   })
 })
