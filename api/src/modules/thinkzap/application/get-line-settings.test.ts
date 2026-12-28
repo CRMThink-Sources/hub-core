@@ -82,6 +82,7 @@ describe('GetLineSettings', () => {
 
     expect(reading).toEqual({
       name: 'Comercial',
+      portal: 'acme.bitrix24.com.br',
       settings: zapiItem.settings,
       vinculatedChannel: '132',
       entitlement: 'active',
@@ -170,6 +171,20 @@ describe('GetLineSettings (limite diário)', () => {
     expect(reading.dailyLimit).toBeNull()
     expect(reading.settings.dailyLimit).toBe(300)
     expect(mapLineSettingsToView(reading)).toHaveProperty('dailyLimit', null)
+  })
+})
+
+describe('mapLineSettingsToView (ligações)', () => {
+  it.each([
+    ['ZAPI', true, true],
+    ['ZAPI', false, false],
+    ['HUBMESSAGE', true, false],
+  ])('%s com ambiente %s: aba %s', (provider, callsAvailable, esperado) => {
+    const reading = { provider, settings: {} } as never
+
+    expect(
+      mapLineSettingsToView(reading, { callsAvailable }).callsAvailable,
+    ).toBe(esperado)
   })
 })
 

@@ -1,3 +1,4 @@
+import { isCallsAllowed } from '@/modules/thinkzap/application/helpers/calls-portals'
 import { ResetDailyLimitUsage } from '@/modules/thinkzap/application/reset-daily-limit-usage'
 import { ResetDailyLimitUsageController } from '@/modules/thinkzap/presentation/controllers/line/reset-daily-limit-usage.controller'
 import {
@@ -14,6 +15,7 @@ import { ensureSubscriptionItemDeletionFields } from '@/modules/application/infr
 import { enqueueSpaItemCleanupJob } from '@/queue/spa-item-resource-sync.queue'
 import { Controller } from '@/shared/presentation/controller'
 import { BitrixClient } from '@/shared/infra/clients/bitrix.client'
+import { BitrixExternalLineGateway } from '@/modules/thinkzap/infra/calls/bitrix-external-line.gateway'
 import {
   makeBitrixClient,
   makeBitrixClientByDomainAndAppCoode,
@@ -162,6 +164,7 @@ export const makeGetLineSettingsController = (): Controller => {
       makeDailySendQuota(),
       makeSendCadence(),
     ),
+    portal => isCallsAllowed(portal),
   )
 }
 
@@ -173,13 +176,14 @@ export const makeReleaseDailyLimitExtraController = (): Controller => {
   )
 }
 
-export const makeUpdateLineSettingsController = (): Controller => {
+export const makeUpdateLineSettingsController = (req: Request): Controller => {
   const { getAplicationContext, subscriptionItems, zApiClient } = makeLineDeps()
 
   const updateLineSettings = new UpdateLineSettings(
     new RenameLineOnProviderUseCase(new ZApiInstanceGateway(zApiClient)),
     subscriptionItems,
     zApiClient,
+    new BitrixExternalLineGateway(() => makeBitrixClient(req)),
   )
 
   return new UpdateLineSettingsController(

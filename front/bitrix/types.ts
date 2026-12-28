@@ -6,6 +6,7 @@
 export interface BX24Auth {
   access_token: string
   domain: string
+  /** Momento do vencimento em ms (compare com `Date.now()`), não duração. */
   expires_in: number
   member_id: string
   refresh_token: string
@@ -41,6 +42,7 @@ export interface BX24Api {
   resizeWindow?: (width: number, height: number) => void
   placement?: {
     info: () => BX24PlacementInfo
+    bindEvent: (event: string, handler: (data: unknown) => void) => void
     getInterface: (
       callback: (result: { command: string[]; event: string[] }) => void,
     ) => void

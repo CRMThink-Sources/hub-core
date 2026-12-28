@@ -44,6 +44,26 @@ export function searchBitrixUsers(
   })
 }
 
+export function getBitrixUsersByIds(
+  ids: string[],
+): Promise<BitrixUserSearchHit[]> {
+  return new Promise((resolve, reject) => {
+    const BX24 = typeof window !== 'undefined' ? window.BX24 : undefined
+    if (!BX24?.callMethod) {
+      reject(new Error('BX24.callMethod não disponível.'))
+      return
+    }
+
+    BX24.callMethod('user.get', { ID: ids }, (result: BX24CallMethodResult) => {
+      try {
+        resolve(parseCallMethodData<BitrixUserSearchHit[]>(result))
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error('user.get failed'))
+      }
+    })
+  })
+}
+
 export function formatBitrixUserName(user: BitrixUserSearchHit): string {
   const parts = [user.NAME, user.LAST_NAME].filter(Boolean)
   return parts.length > 0 ? parts.join(' ') : `Usuário #${user.ID}`

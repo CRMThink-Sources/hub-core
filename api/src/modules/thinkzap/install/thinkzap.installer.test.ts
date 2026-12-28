@@ -30,6 +30,10 @@ vi.mock('@/config/env', () => ({
       iframeAudio: { code: 'a', name: 'a', url: '', hash: '' },
       iframeButton: { code: 'b', name: 'b', url: '' },
       placement: { name: 'ThinkZap', url: 'https://app.test/placement' },
+      calls: {
+        pageUrl: 'https://app.test/bitrix/calls',
+        apiUrl: 'https://api.test/api/thinkzap-calls',
+      },
       robot: { code: 'r', name: 'r', handlerUrl: 'https://api.test/robot' },
       templateRobot: {
         code: 'tr',
@@ -51,6 +55,7 @@ vi.mock('@/config/env', () => ({
       },
     },
     apiUrl: 'https://api.test',
+    thinkzapCallsEnabled: true,
   },
 }))
 
@@ -123,6 +128,8 @@ describe('ThinkzapInstaller', () => {
       'ONIMCONNECTORMESSAGEADD',
       'ONIMCONNECTORMESSAGEUPDATE',
       'ONIMCONNECTORMESSAGEDELETE',
+      // Ligações, com a flag ligada.
+      'ONEXTERNALCALLSTART',
     ])
   })
 
@@ -198,5 +205,19 @@ describe('ThinkzapInstaller', () => {
       new ThinkzapInstaller().install(makeContext(callMethod)),
     ).rejects.toThrow('CRM_DYNAMIC_1050_DETAIL_TAB')
     expect(syncRobotConnectorsMock).not.toHaveBeenCalled()
+  })
+
+  it('portal sem telefonia instala o app sem as ligações', async () => {
+    const callMethod = vi.fn((method: string, params: unknown) => {
+      const placement = (params as { PLACEMENT?: string }).PLACEMENT
+      return placement === 'PAGE_BACKGROUND_WORKER'
+        ? Promise.reject(new Error('insufficient_scope'))
+        : Promise.resolve(method.endsWith('.get') ? [] : {})
+    })
+
+    await expect(
+      new ThinkzapInstaller().install(makeContext(callMethod)),
+    ).resolves.toBeUndefined()
+    expect(syncRobotConnectorsMock).toHaveBeenCalled()
   })
 })

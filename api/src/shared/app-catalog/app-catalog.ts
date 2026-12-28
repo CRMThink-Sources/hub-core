@@ -77,6 +77,16 @@ const DEFINITIONS: readonly AppCatalogDefinition[] = [
     // token de usuário é necessário.
     requiresOperatorOAuth: false,
   },
+  {
+    marketplaceCode: env.appCodes.genesys,
+    appCode: 'crmthink.genesys',
+    appCodeId: 'crmthink.genesys',
+    slug: 'genesys',
+    // Quem age no portal é a aplicação, com o token da instalação: o conector
+    // escreve o resultado da conversa, não uma mensagem em nome de quem abriu a
+    // tela. Nenhum refresh token de usuário é necessário.
+    requiresOperatorOAuth: false,
+  },
 ]
 
 const toEntry = ({

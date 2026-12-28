@@ -17,7 +17,9 @@ import { ensureButtonRobotOfficial } from '../application/ensure-button-robot-of
 import { ensureButtonRobotUnofficial } from '../application/ensure-button-robot-unofficial'
 import { ensureSpaPlacements } from '../application/ensure-spa-conversation-widget-placements'
 import { syncThinkzapRobotConnectorOptions } from '../application/sync-robot-connectors'
-import { thinkzapError } from '../errors/catalog'
+import { logThinkzapError, thinkzapError } from '../errors/catalog'
+import { ensureCallBindings } from '../application/calls/ensure-call-bindings'
+import { apiLogger } from '@/shared/infra/logger'
 
 export const THINKZAP_APP_CODE_ID = 'crmthink.thinkzap'
 
@@ -46,6 +48,7 @@ export class ThinkzapInstaller implements AppInstaller {
     await this.addRobot(context)
     await this.addTemplateRobot(context)
     await this.addButtonRobots(context)
+    await this.bindCalls(context)
 
     // Fail-fast: uma SPA que não vincula por motivo real derruba a instalação.
     await ensureSpaPlacements(client, { failFast: true })
@@ -54,6 +57,30 @@ export class ThinkzapInstaller implements AppInstaller {
     // por instalação. `installedAppId` vem do contexto — o orquestrador não sabe
     // que este passo existe.
     await syncThinkzapRobotConnectorOptions(context.installedAppId)
+  }
+
+  /**
+   * Tolerante de propósito: ligações são opcionais, e portal que ainda não deu a
+   * permissão de telefonia não pode ficar sem o ThinkZap inteiro.
+   */
+  private async bindCalls({
+    client,
+    installedAppId,
+  }: AppInstallContext): Promise<void> {
+    try {
+      await ensureCallBindings(client, {
+        enabled: env.thinkzapCallsEnabled,
+        pageUrl: env.bitrix.calls?.pageUrl ?? '',
+        apiUrl: env.bitrix.calls?.apiUrl ?? '',
+      })
+    } catch (error) {
+      logThinkzapError(
+        apiLogger,
+        'thinkzap.install.calls_bind_failed',
+        { app: 'thinkzap', installedAppId, err: error },
+        { msg: 'Instalação segue sem as ligações' },
+      )
+    }
   }
 
   private async bindConnectorMessageEvents({

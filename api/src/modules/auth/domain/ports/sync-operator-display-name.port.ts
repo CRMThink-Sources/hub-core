@@ -6,7 +6,7 @@
  * `main`; o controller não conhece o app de destino.
  *
  * **Por que no login:** é o único momento em que o nome vem do token do próprio
- * usuário (`user.current`), que não depende do escopo concedido ao app. No envio
+ * usuário (`profile`, escopo `basic`, que todo app tem). No envio
  * de mensagem quem chama o Bitrix é o worker, com o token do app — se aquele
  * escopo faltar, o nome só pode vir do que o login gravou.
  */

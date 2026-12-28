@@ -1,5 +1,10 @@
 export type ReceivedMessageEvent = {
   notification: string
+  /** Só nos avisos de ligação (`CALL_*`). */
+  callId?: string
+  callDuration?: number
+  /** Público, sem senha: nunca vai para log. */
+  callRecordingUrl?: string
   isStatusReply: boolean
   chatLid: string | null
   /**

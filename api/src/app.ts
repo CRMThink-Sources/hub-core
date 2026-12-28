@@ -10,6 +10,7 @@ import {
   productUpdatesPortalRoutes,
   aplicationRoutes,
   gptmakerRoutes,
+  genesysRoutes,
 } from './composition-root.js'
 import { makeGoogleOAuthCallbackController } from './modules/importsheet/main/make-google-oauth-controllers.js'
 import cors from 'cors'
@@ -51,6 +52,7 @@ import { randomUUID } from 'node:crypto'
 import { makeHubmessageWebhookHandlerController } from './modules/thinkzap/main/make-hubmessage-webhook-handler-controller.js'
 import { makeBitrixBotWebhookHandlerController } from './modules/thinkzap/main/make-bitrix-bot-webhook-handler-controller.js'
 import { makeStripeWebhookController } from './modules/thinkzap/main/subscription/make-subscription-controllers.js'
+import { thinkzapCallRoutes } from './modules/thinkzap/main/calls/call-routes.js'
 import { makeSpaWebhookController } from './modules/application/main/make-spa-webhook-controller.js'
 import { makePlatformWebhooks } from './shared/platform/make-platform-webhooks.js'
 import { makePlatformBilling } from './shared/platform/make-platform-billing.js'
@@ -271,11 +273,13 @@ app.use(
 app.use('/api/clicksign/billing', makePlatformBilling(CLICKSIGN_APP_CODE_ID))
 
 // Rotas por aplicação (com auth)
+app.use('/api/thinkzap-calls', thinkzapCallRoutes)
 app.use('/api/thinkzap', authMiddleware, thinkerszapRoutes)
 app.use('/api/thinkanalise', authMiddleware, thinkanaliseRoutes)
 app.use('/api/importsheet', authMiddleware, importsheetRoutes)
 app.use('/api/clicksign', authMiddleware, clicksignRoutes)
 app.use('/api/gptmaker', authMiddleware, gptmakerRoutes)
+app.use('/api/genesys', authMiddleware, genesysRoutes)
 
 // Transversal, não por app: qualquer instalação com JWT válido consulta o próprio
 // contexto de billing aqui. Quem é a instalação sai do token, não do prefixo.

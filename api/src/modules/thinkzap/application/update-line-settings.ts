@@ -8,6 +8,7 @@ import {
   isValidCadenceAmount,
   isValidCadenceConfig,
 } from '@/modules/thinkzap/domain/send-cadence'
+import { externalLineNumber } from '@/modules/thinkzap/domain/value-objects/call-phone'
 import {
   logThinkzapError,
   thinkzapError,
@@ -26,6 +27,8 @@ export type UpdateLineSettingsInput = {
    * outbox). Ausente = indisponível.
    */
   cadenceAvailable?: boolean
+  /** Se o ambiente habilita ligações. Ausente = indisponível. */
+  callsAvailable?: boolean
 }
 
 const CADENCE_KEYS = [
@@ -114,6 +117,41 @@ function assertDailyLimitPatch(
 }
 
 /**
+ * Ligações só existem na linha não oficial (Z-API) e, ligadas, exigem ao menos um
+ * atendente: sem nenhum, a chamada recebida não tocaria para ninguém.
+ *
+ * Como nos limites, valida o resultado do merge. Ativar depende da flag do
+ * ambiente; desligar continua permitido sem ela.
+ */
+function assertCallsPatch(
+  item: SubscriptionItem,
+  patch: Partial<ConnectorSettings> | undefined,
+  callsAvailable: boolean,
+): void {
+  if (!patch) return
+  const touchesCalls =
+    'callsEnabled' in patch ||
+    'callAgentUserIds' in patch ||
+    'callRecordingEnabled' in patch
+  if (!touchesCalls) return
+
+  if (item.metadata.provider !== 'ZAPI') {
+    throw thinkzapError('thinkzap.line.provider_unsupported')
+  }
+
+  const merged = { ...item.settings, ...patch }
+  if (!merged.callsEnabled) return
+
+  if (merged.callAgentUserIds.length === 0) {
+    throw thinkzapError('thinkzap.line.calls_without_agent')
+  }
+
+  if (!callsAvailable) {
+    throw thinkzapError('thinkzap.line.calls_unavailable')
+  }
+}
+
+/**
  * Liga/desliga, na Z-API, a notificação das mensagens enviadas pelo próprio número.
  * Porta estreita para o teste não precisar do client inteiro.
  */
@@ -125,11 +163,21 @@ export type NotifySentByMeGateway = {
   ): Promise<void>
 }
 
+/**
+ * Põe ou tira a linha dos números de saída do Bitrix. Registrar a que já existe
+ * e remover a que não existe não são erros.
+ */
+export type CallLineRegistrar = {
+  register(number: string, name: string): Promise<void>
+  unregister(number: string): Promise<void>
+}
+
 export class UpdateLineSettings {
   constructor(
     private readonly renameLineOnProvider: RenameLineOnProviderUseCase,
     private readonly items: SubscriptionItemRepository,
     private readonly notifySentByMe: NotifySentByMeGateway,
+    private readonly callLines: CallLineRegistrar,
   ) {}
 
   async execute(input: UpdateLineSettingsInput): Promise<void> {
@@ -140,13 +188,17 @@ export class UpdateLineSettings {
       input.settings,
       input.cadenceAvailable === true,
     )
+    assertCallsPatch(input.item, input.settings, input.callsAvailable === true)
 
     /**
      * Também antes de qualquer escrita, e **estrito** — o oposto do rename. Toggle
      * gravado ligado sem a Z-API entregar os eventos é um recurso "ligado" que nunca
      * funciona; falhar aqui deixa tudo como estava, nome incluso.
      */
-    await this.syncDeviceMessageMirror(input.item, input.settings)
+    await this.syncSentByMe(input.item, input.settings)
+
+    // Também estrito: ligação ativada sem número de saída não teria como ser feita.
+    await this.registerCallLine(input)
 
     // O item é a fonte do nome para todo provider; o provider só recebe espelho.
     if (input.name !== undefined) {
@@ -190,21 +242,88 @@ export class UpdateLineSettings {
     await this.items.updateSubscriptionItem(input.item.id, {
       settings: mergeConnectorSettings(input.item.settings, patch),
     })
+
+    await this.unregisterCallLine(input.item, patch)
   }
 
-  private async syncDeviceMessageMirror(
+  /**
+   * Depois de gravar e sem desfazer nada: as ligações já estão desligadas, e uma
+   * linha sobrando na lista do Bitrix não as religa.
+   */
+  private async unregisterCallLine(
+    item: SubscriptionItem,
+    patch: Partial<ConnectorSettings>,
+  ): Promise<void> {
+    if (patch.callsEnabled !== false || !item.settings.callsEnabled) return
+
+    try {
+      await this.callLines.unregister(externalLineNumber(item.id))
+    } catch (error) {
+      logThinkzapError(
+        apiLogger,
+        'thinkzap.line.calls_unregistration_failed',
+        { app: 'thinkzap', subscriptionItemId: item.id, err: error },
+        { msg: 'Linha continua na lista de números de saída do Bitrix' },
+      )
+    }
+  }
+
+  private async registerCallLine(
+    input: UpdateLineSettingsInput,
+  ): Promise<void> {
+    const patch = input.settings
+    if (!patch) return
+    if (!('callsEnabled' in patch || 'callAgentUserIds' in patch)) return
+    if (!{ ...input.item.settings, ...patch }.callsEnabled) return
+
+    try {
+      await this.callLines.register(
+        externalLineNumber(input.item.id),
+        input.name ?? input.item.name,
+      )
+    } catch (error) {
+      logThinkzapError(
+        apiLogger,
+        'thinkzap.line.calls_registration_failed',
+        { app: 'thinkzap', subscriptionItemId: input.item.id, err: error },
+        { msg: 'Linha não registrada na telefonia — nada foi gravado' },
+      )
+      throw thinkzapError('thinkzap.line.calls_registration_failed')
+    }
+  }
+
+  /**
+   * A notificação de "enviadas por mim" da Z-API serve a dois recursos: o
+   * espelhamento do aparelho e as ligações (sem ela o fim de uma efetuada não
+   * chega). Só desliga quando nenhum dos dois a usa; o espelhamento continua
+   * descartando pela própria chave.
+   */
+  private async syncSentByMe(
     item: SubscriptionItem,
     patch: Partial<ConnectorSettings> | undefined,
   ): Promise<void> {
-    const wanted = patch?.deviceMessageMirrorEnabled
-    if (wanted === undefined) return
+    if (!patch) return
+    const mirror = patch.deviceMessageMirrorEnabled
 
     if (item.metadata.provider !== 'ZAPI') {
+      if (mirror === undefined) return
       throw thinkzapError('thinkzap.line.provider_unsupported')
     }
 
+    const merged = { ...item.settings, ...patch }
+    const wanted = Boolean(
+      merged.deviceMessageMirrorEnabled || merged.callsEnabled,
+    )
+    const current = Boolean(
+      item.settings.deviceMessageMirrorEnabled || item.settings.callsEnabled,
+    )
+    // Linha com ligações ativadas antes desta regra está "certa" no item e errada
+    // na Z-API: ligar as ligações ou a gravação reenvia.
+    const resend =
+      patch.callsEnabled === true || patch.callRecordingEnabled === true
+
     // Sem mudança, sem chamada: salvar o mesmo valor não pode depender da Z-API.
-    if (wanted === item.settings.deviceMessageMirrorEnabled) return
+    if (wanted === current && !(wanted && resend)) return
 
     const { zApiInstanceId, zApiInstanceToken } = item.metadata
     try {
@@ -225,7 +344,7 @@ export class UpdateLineSettings {
           err: error,
         },
         {
-          msg: 'Espelhamento do aparelho não alterado na Z-API — nada foi gravado',
+          msg: 'Notificação de enviadas não alterada na Z-API — nada foi gravado',
         },
       )
       throw error

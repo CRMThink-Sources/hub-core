@@ -68,6 +68,9 @@ describe('settingsToMigrate', () => {
       cadencePauseEnabled: false,
       cadencePauseMinutes: null,
       cadenceCountDeviceMessages: false,
+      callsEnabled: false,
+      callAgentUserIds: [],
+      callRecordingEnabled: false,
     })
   })
 
@@ -96,6 +99,9 @@ describe('settingsToMigrate', () => {
       cadencePauseEnabled: false,
       cadencePauseMinutes: null,
       cadenceCountDeviceMessages: false,
+      callsEnabled: false,
+      callAgentUserIds: [],
+      callRecordingEnabled: false,
     })
   })
 

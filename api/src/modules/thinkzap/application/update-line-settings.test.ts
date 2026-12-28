@@ -36,13 +36,20 @@ function makeSut(current = DEFAULT_CONNECTOR_SETTINGS) {
     updateNotifySentByMe: vi.fn().mockResolvedValue(undefined),
   }
 
+  const callLines = {
+    register: vi.fn().mockResolvedValue(undefined),
+    unregister: vi.fn().mockResolvedValue(undefined),
+  }
+
   const useCase = new UpdateLineSettings(
     rename as never,
     { updateSubscriptionItem } as never,
     notifySentByMe,
+    callLines,
   )
 
   return {
+    callLines,
     rename,
     updateSubscriptionItem,
     notifySentByMe,
@@ -462,6 +469,187 @@ describe('UpdateLineSettings (espelhamento do aparelho)', () => {
     ).rejects.toMatchObject({ errorCode: 'thinkzap.line.provider_unsupported' })
 
     expect(sut.notifySentByMe.updateNotifySentByMe).not.toHaveBeenCalled()
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+})
+
+describe('UpdateLineSettings: ligações', () => {
+  const ativar = { callsEnabled: true, callAgentUserIds: ['7'] }
+
+  it('grava as ligações ativadas com os atendentes', async () => {
+    const sut = makeSut()
+
+    await sut.execute({ settings: ativar, callsAvailable: true })
+
+    expect(sut.updateSubscriptionItem).toHaveBeenCalledWith('i1', {
+      settings: { ...DEFAULT_CONNECTOR_SETTINGS, ...ativar },
+    })
+  })
+
+  it('registra a linha no Bitrix como número de saída', async () => {
+    const sut = makeSut()
+
+    await sut.execute({ settings: ativar, callsAvailable: true })
+
+    expect(sut.callLines.register).toHaveBeenCalledWith(
+      'THINKZAP-i1',
+      'Linha i1',
+    )
+  })
+
+  it('Bitrix recusando o registro, nada é gravado', async () => {
+    const sut = makeSut()
+    sut.callLines.register.mockRejectedValue(new Error('insufficient_scope'))
+
+    await expect(
+      sut.execute({ name: 'Novo', settings: ativar, callsAvailable: true }),
+    ).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.calls_registration_failed',
+    })
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+    expect(sut.rename.execute).not.toHaveBeenCalled()
+  })
+
+  it('ajuste sem relação com ligações não toca na telefonia', async () => {
+    const sut = makeSut({ ...DEFAULT_CONNECTOR_SETTINGS, ...ativar })
+
+    await sut.execute({ settings: { widgetOpenChannelEnabled: true } })
+
+    expect(sut.callLines.register).not.toHaveBeenCalled()
+  })
+
+  it('desativar tira a linha dos números de saída', async () => {
+    const sut = makeSut({ ...DEFAULT_CONNECTOR_SETTINGS, ...ativar })
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.callLines.unregister).toHaveBeenCalledWith('THINKZAP-i1')
+  })
+
+  it('falha ao remover não impede desativar', async () => {
+    const sut = makeSut({ ...DEFAULT_CONNECTOR_SETTINGS, ...ativar })
+    sut.callLines.unregister.mockRejectedValue(new Error('fora do ar'))
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.updateSubscriptionItem).toHaveBeenCalled()
+  })
+
+  it('quem nunca ativou não mexe na telefonia ao salvar desligado', async () => {
+    const sut = makeSut()
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.callLines.unregister).not.toHaveBeenCalled()
+  })
+
+  it('recusa ativar sem atendente', async () => {
+    const sut = makeSut()
+
+    await expect(
+      sut.execute({ settings: { callsEnabled: true }, callsAvailable: true }),
+    ).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.calls_without_agent',
+    })
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+
+  it('recusa linha oficial', async () => {
+    const sut = makeSut()
+
+    await expect(
+      sut.execute({
+        item: oficial(),
+        settings: ativar,
+        callsAvailable: true,
+      }),
+    ).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.provider_unsupported',
+    })
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+
+  it('sem o ambiente habilitado, recusa ativar', async () => {
+    const sut = makeSut()
+
+    await expect(sut.execute({ settings: ativar })).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.calls_unavailable',
+    })
+    expect(sut.callLines.register).not.toHaveBeenCalled()
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+  })
+
+  it('sem o ambiente habilitado, desligar continua permitido', async () => {
+    const current = { ...DEFAULT_CONNECTOR_SETTINGS, ...ativar }
+    const sut = makeSut(current)
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.updateSubscriptionItem).toHaveBeenCalledWith('i1', {
+      settings: { ...current, callsEnabled: false },
+    })
+  })
+})
+
+describe('notificação de enviadas (espelhamento OU ligações)', () => {
+  const base = DEFAULT_CONNECTOR_SETTINGS
+  const chamadas = { callsEnabled: true, callAgentUserIds: ['7'] }
+  const run = async (current: typeof base, settings: Partial<typeof base>) => {
+    const sut = makeSut(current)
+    await sut.execute({
+      item: item(current),
+      settings,
+      callsAvailable: true,
+    })
+    return sut.notifySentByMe.updateNotifySentByMe
+  }
+
+  it('ligar as ligações liga a notificação', async () => {
+    const notify = await run(base, chamadas)
+
+    expect(notify).toHaveBeenCalledWith('Z-1', 'TOKEN-SECRETO', true)
+  })
+
+  it('linha ativada antes desta mudança é corrigida ao ligar a gravação', async () => {
+    const notify = await run(
+      { ...base, ...chamadas },
+      { callRecordingEnabled: true },
+    )
+
+    expect(notify).toHaveBeenCalledWith('Z-1', 'TOKEN-SECRETO', true)
+  })
+
+  it('desligar o espelhamento com ligações ativas não desliga', async () => {
+    const notify = await run(
+      { ...base, ...chamadas, deviceMessageMirrorEnabled: true },
+      { deviceMessageMirrorEnabled: false },
+    )
+
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('desligar as ligações com espelhamento ativo não desliga', async () => {
+    const notify = await run(
+      { ...base, ...chamadas, deviceMessageMirrorEnabled: true },
+      { callsEnabled: false },
+    )
+
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('sem nenhum dos dois, desliga', async () => {
+    const notify = await run({ ...base, ...chamadas }, { callsEnabled: false })
+
+    expect(notify).toHaveBeenCalledWith('Z-1', 'TOKEN-SECRETO', false)
+  })
+
+  it('a Z-API recusando, a ligação não é ativada', async () => {
+    const sut = makeSut()
+    sut.notifySentByMe.updateNotifySentByMe.mockRejectedValue(new Error('x'))
+
+    await expect(
+      sut.execute({ item: item(), settings: chamadas, callsAvailable: true }),
+    ).rejects.toThrow('x')
     expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
   })
 })

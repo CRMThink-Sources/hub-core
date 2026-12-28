@@ -84,13 +84,20 @@ export const THINKZAP_INBOUND_JOB_OPTIONS = {
 
 export async function enqueueThinkzapInboundJob(
   job: ThinkzapInboundJob,
-  opts?: { jobId?: string; delay?: number },
+  opts?: {
+    jobId?: string
+    delay?: number
+    attempts?: number
+    backoff?: { type: 'exponential'; delay: number }
+  },
 ) {
   const createdJob = await thinkzapInboundQueue.add('process-inbound', job, {
     ...THINKZAP_INBOUND_JOB_OPTIONS,
     // Chave determinística: reentrega do mesmo evento é colapsada pelo BullMQ.
     ...(opts?.jobId ? { jobId: opts.jobId } : {}),
     ...(opts?.delay ? { delay: opts.delay } : {}),
+    ...(opts?.attempts ? { attempts: opts.attempts } : {}),
+    ...(opts?.backoff ? { backoff: opts.backoff } : {}),
   })
 
   apiLogger.info(

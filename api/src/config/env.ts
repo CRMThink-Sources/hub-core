@@ -191,6 +191,15 @@ const stripeEnvironment = resolveStripeEnvironment(
   process.env.STRIPE_SECRET_KEY,
 )
 
+/** Rota do front no host público; vazio quando o front não tem URL configurada. */
+function frontRoute(path: string): string {
+  const base = (process.env.FRONT_URL || process.env.APP_URL || '').replace(
+    /\/+$/,
+    '',
+  )
+  return base ? `${base}${path}` : ''
+}
+
 export const env = {
   // Geral
   nodeEnv: process.env.NODE_ENV ?? 'development',
@@ -250,6 +259,7 @@ export const env = {
     importsheet: process.env.IMPORTSHEET_APP_CODE ?? 'crmthink.importsheet',
     clicksign: process.env.CLICKSIGN_APP_CODE ?? 'crmthink.clicksign2',
     gptmaker: process.env.GPTMAKER_APP_CODE ?? 'crmthink.gptmaker',
+    genesys: process.env.GENESYS_APP_CODE ?? 'crmthink.genesys',
   },
 
   // Portal CRMThink
@@ -337,6 +347,11 @@ export const env = {
 
   // Bitrix24
   bitrix: {
+    /** Ligações de voz. Sem as duas URLs o instalador não registra nada. */
+    calls: {
+      pageUrl: process.env.THINKZAP_CALLS_PAGE_URL ?? '',
+      apiUrl: trimTrailingSlash(process.env.THINKZAP_CALLS_API_URL),
+    },
     webhookUrl:
       process.env.BITRIX_WEBHOOK_URL ??
       (process.env.API_URL ? `${process.env.API_URL}/api/webhooks/bitrix` : ''),
@@ -436,6 +451,10 @@ export const env = {
     process.env.THINKZAP_UNIFIED_OUTBOX_DOMAINS ?? '',
   thinkzapCadenceOffFifoPerDestination:
     process.env.THINKZAP_CADENCE_OFF_FIFO_PER_DESTINATION === 'true',
+  /** Ligações de voz (Z-API). Desligado por padrão: altera assinatura e portal reais. */
+  thinkzapCallsEnabled: process.env.THINKZAP_CALLS_ENABLED === 'true',
+  /** Portais (domínios) que veem as ligações, separados por vírgula; `*` = todos. */
+  thinkzapCallsPortals: process.env.THINKZAP_CALLS_PORTALS ?? '',
 
   // GPT Maker
   gptMaker: {
@@ -479,6 +498,26 @@ export const env = {
     freeMonthlyDocumentLimit: parseClicksignFreeDocumentLimit(
       process.env.CLICKSIGN_FREE_DOCUMENT_LIMIT,
     ),
+  },
+
+  // Genesys
+  genesys: {
+    placement: {
+      name: process.env.GENESYS_PLACEMENT_NAME ?? 'Genesys - Ligação',
+      url: frontRoute('/widgets/genesys'),
+    },
+    whatsappPlacement: {
+      name: process.env.GENESYS_WHATSAPP_PLACEMENT_NAME ?? 'Genesys - WhatsApp',
+      url: frontRoute('/widgets/genesys/whatsapp'),
+    },
+    /**
+     * Região do Genesys Cloud usada quando a instalação ainda não gravou a dela.
+     *
+     * Brasil é `sae1.pure.cloud`, e não é o default da plataforma: com a região
+     * errada toda chamada de um cliente brasileiro volta 401, o que parece
+     * credencial inválida e manda o diagnóstico para o lugar errado.
+     */
+    defaultRegion: process.env.GENESYS_DEFAULT_REGION ?? 'sae1.pure.cloud',
   },
 
   // ERPs

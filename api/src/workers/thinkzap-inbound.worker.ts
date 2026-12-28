@@ -7,8 +7,10 @@ import {
 import { processZApiReceivedMessage } from './z-api-received-message.processor'
 import { processZApiSentByMeMessage } from './z-api-sent-by-me.processor'
 import { processZApiReaction } from './z-api-reaction.processor'
+import { processZApiCallEvent } from './z-api-call-event.processor'
 import {
   ZAPI_REACTION_JOB_TYPE,
+  ZAPI_CALL_EVENT_JOB_TYPE,
   ZAPI_SENT_BY_ME_JOB_TYPE,
 } from '@/shared/infra/handlers/z-api/received-message.handler'
 import { processHubMessageReceivedMessage } from './hubmessage-received-message.processor'
@@ -44,7 +46,10 @@ import { PrismaDeliveryAttemptRepository } from '@/modules/thinkzap/infra/persis
 import { PrismaInboundFailureRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-inbound-failure.repository'
 import { PrismaInstanceRepository } from '@/modules/thinkzap/infra/persistence/repositories/prisma-instance.repository'
 import { PrismaDomainRepository } from '@/shared/infra/persistence/repositories/prisma-domain.repository'
-import { captureInboundFailure } from './capture-inbound-failure'
+import {
+  captureInboundFailure,
+  withoutRecordingUrl,
+} from './capture-inbound-failure'
 import { makeResolveInboundOwner } from './resolve-inbound-owner'
 
 // O limite do Bitrix conta por instalação, não por processo: compartilha o balde com a API.
@@ -79,6 +84,13 @@ async function processJob(
       'Processing inbound job',
     )
     await processZApiReaction(data.body as ReceivedMessageEvent, {
+      appendJobLog,
+    })
+  } else if (
+    data.source === 'z-api' &&
+    data.type === ZAPI_CALL_EVENT_JOB_TYPE
+  ) {
+    await processZApiCallEvent(data.body as ReceivedMessageEvent, {
       appendJobLog,
     })
   } else if (data.source === 'z-api') {
@@ -178,6 +190,16 @@ const failureCapture = {
   logger: workerLogger,
 }
 
+/** Job concluído fica 24 h no Redis; o link da gravação não precisa ficar. */
+async function forgetRecordingUrl(job: {
+  data: unknown
+  updateData(data: unknown): Promise<unknown>
+}) {
+  const data = job.data as ThinkzapInboundJob
+  if (data.type !== ZAPI_CALL_EVENT_JOB_TYPE) return
+  await job.updateData({ ...data, body: withoutRecordingUrl(data.body) })
+}
+
 export const thinkzapInboundWorker = new Worker(
   THINKZAP_INBOUND,
   async (job, token) => {
@@ -189,6 +211,7 @@ export const thinkzapInboundWorker = new Worker(
         makeAppendJobLog(job),
         job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
       )
+      await forgetRecordingUrl(job)
     } catch (err) {
       // Pausa por `OPERATION_TIME_LIMIT` dura mais que o backoff: reagenda sem gastar tentativa.
       if (err instanceof BitrixMethodPausedError) {

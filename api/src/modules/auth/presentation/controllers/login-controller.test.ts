@@ -16,13 +16,17 @@ vi.mock('@/config/env', () => ({
 }))
 
 const resolveBitrixUserAtLogin = vi.fn()
-vi.mock('../../application/resolve-bitrix-user-at-login', () => ({
+vi.mock('../../application/resolve-bitrix-user-at-login', async () => ({
+  ...(await vi.importActual<object>(
+    '../../application/resolve-bitrix-user-at-login',
+  )),
   resolveBitrixUserAtLogin: (...args: unknown[]) =>
     resolveBitrixUserAtLogin(...args) as unknown,
 }))
 
 import { Request } from 'express'
 import { LoginController } from './login-controller'
+import { BitrixUserUnavailableError } from '../../application/resolve-bitrix-user-at-login'
 
 const validBody = {
   domain: 'acme.bitrix24.com.br',
@@ -167,6 +171,18 @@ describe('LoginController', () => {
     const response = await sut.controller.perform(req(validBody))
 
     expect(response.status).toBe(400)
+    expect(sut.generateToken).not.toHaveBeenCalled()
+  })
+
+  // Bitrix fora do ar não é pedido inválido.
+  it('devolve 502 quando o Bitrix não responde ao profile', async () => {
+    resolveBitrixUserAtLogin.mockRejectedValue(
+      new BitrixUserUnavailableError(new Error('timeout')),
+    )
+
+    const response = await sut.controller.perform(req(validBody))
+
+    expect(response.status).toBe(502)
     expect(sut.generateToken).not.toHaveBeenCalled()
   })
 

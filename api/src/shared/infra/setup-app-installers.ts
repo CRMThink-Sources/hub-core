@@ -4,6 +4,7 @@ import { ClicksignInstaller } from '@/modules/clicksign/install/clicksign.instal
 import { ThinkanaliseInstaller } from '@/modules/thinkanalise/install/thinkanalise.installer'
 import { ImportsheetInstaller } from '@/modules/importsheet/install/importsheet.installer'
 import { GptMakerInstaller } from '@/modules/gptmaker/install/gptmaker.installer'
+import { GenesysInstaller } from '@/modules/genesys/install/genesys.installer'
 
 const registry = new AppInstallerRegistry()
 
@@ -13,5 +14,6 @@ registry.register(new ClicksignInstaller())
 registry.register(new ThinkanaliseInstaller())
 registry.register(new ImportsheetInstaller())
 registry.register(new GptMakerInstaller())
+registry.register(new GenesysInstaller())
 
 export const appInstallerRegistry = registry
