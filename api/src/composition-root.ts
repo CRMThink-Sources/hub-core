@@ -9,6 +9,7 @@ import { createPortalRoutes } from './modules/portal/routes.js'
 import { createProductUpdatesPortalRoutes } from './modules/product-updates/portal-routes.js'
 import { createAplicationRoutes } from './modules/application/routes.js'
 import { createGptMakerRoutes } from './modules/gptmaker/routes.js'
+import { createGenesysRoutes } from './modules/genesys/routes.js'
 
 // Auth
 export const authMiddleware = createAuthMiddleware()
@@ -40,3 +41,5 @@ export const clicksignRoutes = createClickSignRoutes()
 export const aplicationRoutes = createAplicationRoutes()
 
 export const gptmakerRoutes = createGptMakerRoutes()
+
+export const genesysRoutes = createGenesysRoutes()

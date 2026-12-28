@@ -78,6 +78,15 @@ services:
       - "host.docker.internal:host-gateway"
     command: ["node", "dist/src/modules/clicksign/infra/worker/clicksign.worker.js"]
 
+  worker-genesys:
+    image: ghcr.io/crmthink-sources/hub-core-api:staging
+    container_name: hubthink-worker-genesys-staging
+    env_file:
+      - ./api/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["node", "dist/src/modules/genesys/infra/worker/genesys.worker.js"]
+
   # Cálculo dos painéis do Insights (Agora e Desempenho) e pré-aquecimento. Ver o
   # comentário do compose de produção.
   worker-insights:

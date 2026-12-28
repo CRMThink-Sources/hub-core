@@ -64,7 +64,7 @@ export default function ConversationsPage() {
     <div>
       <BX24Script onLoad={() => setScriptLoaded(true)} />
       {isAuthenticating && (
-        <div className="flex min-h-[200px] items-center justify-center p-6">
+        <div className="flex min-h-50 items-center justify-center p-6">
           <div className="flex flex-col items-center gap-3">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
             <p className="text-sm text-slate-600">Autenticando...</p>
