@@ -27,11 +27,25 @@ const POLL_MS = 150
  * disconnect no mesmo instante, e list-then-add sem trava cria duas atividades.
  * Quem espera entra depois e encontra a atividade do primeiro.
  */
-export async function withCallActivityLock<T>(
+export function withCallActivityLock<T>(
   key: string,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const redisKey = `genesys:call-activity:${key}`
+  return withLock(`genesys:call-activity:${key}`, fn)
+}
+
+/**
+ * Status e respostas regravam o layout inteiro da mesma atividade: sem trava,
+ * um lê o registro antes do outro gravar e o card perde a mudança do outro.
+ */
+export function withWhatsappCardLock<T>(
+  dispatchId: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  return withLock(`genesys:wa-card:${dispatchId}`, fn)
+}
+
+async function withLock<T>(redisKey: string, fn: () => Promise<T>): Promise<T> {
   const token = randomUUID()
   const deadline = Date.now() + WAIT_MS
 

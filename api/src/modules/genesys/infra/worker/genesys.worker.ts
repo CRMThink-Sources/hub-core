@@ -22,7 +22,12 @@ import {
 } from '../../main/make-genesys-deps'
 import { indexIdentities } from '../../application/index-identities'
 import { withReindexLock } from '../locks/reindex-lock'
+import { withWhatsappCardLock } from '../locks/call-activity-lock'
 import { trackWhatsappStatus } from '../../application/track-whatsapp-status'
+import {
+  REPLIES_MAX_AGE_MS,
+  trackWhatsappReplies,
+} from '../../application/track-whatsapp-replies'
 import {
   classifyDeliveryFailure,
   isFailedStatus,
@@ -38,6 +43,12 @@ import {
   WHATSAPP_STATUS_ATTEMPTS,
   type GenesysWhatsappStatusJob,
 } from '../queue/genesys-whatsapp-status.queue'
+import {
+  enqueueWhatsappReplies,
+  GENESYS_WHATSAPP_REPLIES,
+  nextRepliesDelay,
+  type GenesysWhatsappRepliesJob,
+} from '../queue/genesys-whatsapp-replies.queue'
 import {
   enqueueIdentityReindex,
   GENESYS_IDENTITY_REINDEX,
@@ -160,31 +171,40 @@ async function processWhatsappJob(
   const { appId, dispatchId, sent } = job.data
   await setTenantLogContext(appId)
 
-  let dispatch = await whatsappDispatchRepository.findById(dispatchId)
-  // O envio saiu mas o banco falhou ao gravar: sem isto não há status nem atividade.
-  if (dispatch && !dispatch.messageId && sent) {
-    dispatch = await whatsappDispatchRepository.update(dispatch.id, {
-      messageId: sent.id,
-      conversationId: sent.conversationId,
-      status: 'queued',
+  // Lido dentro da trava: o job das respostas pode ter gravado no meio.
+  const outcome = await withWhatsappCardLock(dispatchId, async () => {
+    let dispatch = await whatsappDispatchRepository.findById(dispatchId)
+    // O envio saiu mas o banco falhou ao gravar: sem isto não há status nem atividade.
+    if (dispatch && !dispatch.messageId && sent) {
+      dispatch = await whatsappDispatchRepository.update(dispatch.id, {
+        messageId: sent.id,
+        conversationId: sent.conversationId,
+        status: 'queued',
+      })
+    }
+    const config = await orgConfigRepository.findByAppId(appId)
+    if (!dispatch || !config?.clientId || !config.clientSecret) return null
+
+    const genesys = new GenesysClient({
+      clientId: config.clientId,
+      clientSecret: config.clientSecret,
+      region: config.region,
     })
-  }
-  const config = await orgConfigRepository.findByAppId(appId)
-  if (!dispatch || !config?.clientId || !config.clientSecret) return
+    const bitrix = (await makeBitrixClientByAppId(appId)) as BitrixClient
 
-  const genesys = new GenesysClient({
-    clientId: config.clientId,
-    clientSecret: config.clientSecret,
-    region: config.region,
+    return trackWhatsappStatus(
+      { genesys, bitrix, dispatches: whatsappDispatchRepository },
+      dispatch,
+    )
   })
-  const bitrix = (await makeBitrixClientByAppId(appId)) as BitrixClient
+  if (!outcome) return
 
-  const outcome = await trackWhatsappStatus(
-    { genesys, bitrix, dispatches: whatsappDispatchRepository },
-    dispatch,
-  )
   const lastAttempt = job.attemptsMade + 1 >= WHATSAPP_STATUS_ATTEMPTS
-  const { status, errorMessage, messageId } = outcome.dispatch
+  const { status, errorMessage, messageId, conversationId } = outcome.dispatch
+
+  if (conversationId && !isFailedStatus(status)) {
+    await enqueueWhatsappReplies({ appId, dispatchId })
+  }
 
   // Pendência de atributo/atividade segura o job mesmo com status final.
   const done = (outcome.final && !outcome.pendingSideEffects) || lastAttempt
@@ -236,6 +256,107 @@ whatsappWorker.on('failed', (job, err) => {
   log.error(
     { ...base, ...jobFailureLogFields(err) },
     'Acompanhamento do WhatsApp falhou',
+  )
+})
+
+async function processRepliesJob(
+  job: Job<GenesysWhatsappRepliesJob>,
+  token?: string,
+): Promise<void> {
+  const { appId, dispatchId } = job.data
+  await setTenantLogContext(appId)
+
+  // Falha passageira não pode encerrar dias de acompanhamento: loga e segue a agenda.
+  const result = await withWhatsappCardLock(dispatchId, () =>
+    checkReplies(appId, dispatchId),
+  ).catch((err: unknown) => {
+    const base = {
+      event: 'worker.job.retry',
+      queue: GENESYS_WHATSAPP_REPLIES,
+      dispatchId,
+    }
+    log.warn(
+      err instanceof AppError
+        ? appErrorLogFields(err, base)
+        : { ...base, ...jobFailureLogFields(err) },
+      'Consulta das respostas do WhatsApp falhou — nova consulta agendada',
+    )
+    return { done: false, replies: null }
+  })
+
+  // Sem o disparo em mãos, a idade sai do job, criado logo depois do envio.
+  const ageMs = Date.now() - job.timestamp
+
+  if (result.done || ageMs >= REPLIES_MAX_AGE_MS) {
+    log.info(
+      {
+        event: 'worker.job.completed',
+        queue: GENESYS_WHATSAPP_REPLIES,
+        dispatchId,
+        replies: result.replies,
+      },
+      'Acompanhamento das respostas do WhatsApp encerrado',
+    )
+    return
+  }
+
+  await job.moveToDelayed(Date.now() + nextRepliesDelay(ageMs), token)
+  throw new DelayedError()
+}
+
+async function checkReplies(
+  appId: string,
+  dispatchId: string,
+): Promise<{ done: boolean; replies: number | null }> {
+  const dispatch = await whatsappDispatchRepository.findById(dispatchId)
+  const config = await orgConfigRepository.findByAppId(appId)
+  if (!dispatch || !config?.clientId || !config.clientSecret) {
+    return { done: true, replies: null }
+  }
+
+  const genesys = new GenesysClient({
+    clientId: config.clientId,
+    clientSecret: config.clientSecret,
+    region: config.region,
+  })
+  const bitrix = (await makeBitrixClientByAppId(appId)) as BitrixClient
+
+  const outcome = await trackWhatsappReplies(
+    { genesys, bitrix, dispatches: whatsappDispatchRepository },
+    dispatch,
+  )
+  return { done: outcome.done, replies: outcome.dispatch.replies.length }
+}
+
+const repliesWorker = new Worker<GenesysWhatsappRepliesJob>(
+  GENESYS_WHATSAPP_REPLIES,
+  (job, token) =>
+    runWithLogContext({ traceKey: job.data.traceKey ?? randomUUID() }, () =>
+      processRepliesJob(job, token),
+    ),
+  { ...bullBaseOptions, concurrency: 5 },
+)
+
+repliesWorker.on('failed', (job, err) => {
+  const base = {
+    event: 'worker.job.failed',
+    queue: GENESYS_WHATSAPP_REPLIES,
+    jobId: job?.id,
+    appId: job?.data?.appId,
+    dispatchId: job?.data?.dispatchId,
+    attemptsMade: job?.attemptsMade,
+  }
+
+  if (err instanceof AppError) {
+    log.error(
+      appErrorLogFields(err, base),
+      'Acompanhamento das respostas falhou',
+    )
+    return
+  }
+  log.error(
+    { ...base, ...jobFailureLogFields(err) },
+    'Acompanhamento das respostas falhou',
   )
 })
 

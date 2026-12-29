@@ -1,5 +1,8 @@
 import { GENESYS_ACTIVITY_TYPE_ID } from './ensure-genesys-activity-type'
-import type { WhatsappDispatch } from '../domain/repositories/whatsapp-dispatch.repository'
+import type {
+  WhatsappDispatch,
+  WhatsappReply,
+} from '../domain/repositories/whatsapp-dispatch.repository'
 import { deliveryFailureText } from '../domain/whatsapp-template'
 
 /** Com o `messageId` vira a chave de idempotência da atividade. Contrato. */
@@ -39,7 +42,20 @@ type ActivityDispatch = Pick<
   | 'status'
   | 'errorMessage'
   | 'attributes'
->
+> &
+  Partial<Pick<WhatsappDispatch, 'replies'>>
+
+// O card mostra as últimas; o histórico completo fica no Genesys.
+const REPLIES_SHOWN = 10
+const REPLY_PREVIEW = 300
+
+const replyTime = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
 
 export function buildWhatsappActivityLayout(
   dispatch: ActivityDispatch,
@@ -59,12 +75,21 @@ export function buildWhatsappActivityLayout(
   const failure = deliveryFailureText(dispatch.errorMessage)
   if (failure) blocks.error = withTitle('Motivo da falha', failure, true)
 
+  const replies = dispatch.replies ?? []
+  if (replies.length > 0) {
+    blocks.replies = withTitle(
+      'Respostas do cliente',
+      replies.slice(-REPLIES_SHOWN).map(formatReply).join('\n'),
+      true,
+    )
+  }
+
+  const tags: Record<string, Tag> = { status: statusTag(dispatch.status) }
+  if (replies.length > 0) tags.reply = { type: 'success', title: 'Respondido' }
+
   return {
     icon: { code: ICON_CODE },
-    header: {
-      title: 'WhatsApp enviado',
-      tags: { status: statusTag(dispatch.status) },
-    },
+    header: { title: 'WhatsApp enviado', tags },
     // `logo` é obrigatório no BodyDto e aceita só códigos do enum do Bitrix.
     body: { logo: { code: ICON_CODE }, blocks },
   }
@@ -84,6 +109,16 @@ export function buildWhatsappActivity(
     },
     layout: buildWhatsappActivityLayout(dispatch),
   }
+}
+
+function formatReply(reply: WhatsappReply): string {
+  const at = new Date(reply.at)
+  const when = Number.isNaN(at.getTime()) ? '' : replyTime.format(at)
+  const text =
+    reply.text.length > REPLY_PREVIEW
+      ? `${reply.text.slice(0, REPLY_PREVIEW)}…`
+      : reply.text
+  return when ? `${when}  ${text}` : text
 }
 
 function withTitle(

@@ -103,15 +103,36 @@ export type GenesysMessagingConversation = {
   participants: {
     id: string
     purpose: string
+    state?: string
+    endTime?: string
     messages?: {
       messageId?: string
       messageStatus?: string
+      messageTime?: string
       errorInfo?: { code?: string; message?: string }
     }[]
   }[]
 }
 
-export type GenesysMessage = { id: string; status?: string }
+export type GenesysNormalizedContent = {
+  contentType?: string
+  attachment?: { mediaType?: string; filename?: string; text?: string }
+  buttonResponse?: { text?: string; payload?: string }
+  text?: { body?: string }
+}
+
+/** `textBody` saiu do contrato: o texto vem em `normalizedMessage`. */
+export type GenesysMessage = {
+  id: string
+  status?: string
+  direction?: string
+  timestamp?: string
+  normalizedMessage?: {
+    type?: string
+    text?: string
+    content?: GenesysNormalizedContent[]
+  }
+}
 
 type Paged<T> = { entities?: T[]; pageCount?: number }
 
