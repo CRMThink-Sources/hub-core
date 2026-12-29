@@ -1146,6 +1146,9 @@ model GenesysWhatsappDispatch {
   /// Chaves `hsm_*` gravadas no participante do Genesys. Guardadas para reenviar.
   attributes        Json      @map("attributes")
   attributesSavedAt DateTime? @map("attributes_saved_at")
+  /// Mensagens recebidas do cliente na conversa, até o próximo disparo:
+  /// `[{ id, text, at }]`. Espelhadas na atividade do card.
+  replies           Json?     @map("replies")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

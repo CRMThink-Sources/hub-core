@@ -94,6 +94,7 @@ function makeRepo() {
         status: 'pending',
         errorMessage: null,
         attributesSavedAt: null,
+        replies: [],
         createdAt: new Date(),
       }
       rows.set(row.id, row)
@@ -105,6 +106,7 @@ function makeRepo() {
       return Promise.resolve(row)
     }),
     hasNewerInConversation: vi.fn(() => Promise.resolve(false)),
+    findNextInConversation: vi.fn(() => Promise.resolve(null)),
     releaseFailedKey: vi.fn((dispatch: WhatsappDispatch) => {
       const row = rows.get(dispatch.id)
       if (row?.status === 'send_failed') {
