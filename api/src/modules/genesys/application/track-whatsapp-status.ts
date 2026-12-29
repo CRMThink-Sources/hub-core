@@ -77,12 +77,16 @@ export async function trackWhatsappStatus(
   // Card antes do banco: se o Bitrix falhar, o status segue diferente e o
   // job tenta de novo; gravando antes, o card ficaria no status velho.
   if (changed && dispatch.activityId) {
+    // O job das respostas grava em paralelo: layout com a cópia velha apagaria as dele.
+    const replies =
+      (await deps.dispatches.findById(dispatch.id))?.replies ?? dispatch.replies
     // Tipo e origem são fixados no `add`; reenviá-los no update dá WRONG_FIELD_VALUE.
     await deps.bitrix.callMethod('crm.activity.configurable.update', {
       id: dispatch.activityId,
       fields: { completed: true },
       layout: buildWhatsappActivityLayout({
         ...dispatch,
+        replies,
         status,
         errorMessage,
       }),

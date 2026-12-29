@@ -4,9 +4,13 @@ import type {
   WhatsappDispatchInput,
   WhatsappDispatchPatch,
   WhatsappDispatchRepository,
+  WhatsappReply,
 } from '@/modules/genesys/domain/repositories/whatsapp-dispatch.repository'
 
-type Row = Omit<WhatsappDispatch, 'attributes'> & { attributes: unknown }
+type Row = Omit<WhatsappDispatch, 'attributes' | 'replies'> & {
+  attributes: unknown
+  replies: unknown
+}
 
 /** P2002 = unique violado: outra requisição com a mesma chave gravou antes. */
 function isUniqueViolation(error: unknown): boolean {
@@ -24,7 +28,11 @@ function toDomain(row: Row): WhatsappDispatch {
       ? (raw as Record<string, string>)
       : {}
 
-  return { ...row, attributes }
+  const replies = Array.isArray(row.replies)
+    ? (row.replies as WhatsappReply[])
+    : []
+
+  return { ...row, attributes, replies }
 }
 
 export class PrismaWhatsappDispatchRepository implements WhatsappDispatchRepository {
@@ -61,6 +69,23 @@ export class PrismaWhatsappDispatchRepository implements WhatsappDispatchReposit
       select: { id: true },
     })
     return newer !== null
+  }
+
+  async findNextInConversation(
+    dispatch: WhatsappDispatch,
+  ): Promise<WhatsappDispatch | null> {
+    if (!dispatch.conversationId) return null
+
+    const row = await prisma.genesysWhatsappDispatch.findFirst({
+      where: {
+        appId: dispatch.appId,
+        conversationId: dispatch.conversationId,
+        createdAt: { gt: dispatch.createdAt },
+        messageId: { not: null },
+      },
+      orderBy: { createdAt: 'asc' },
+    })
+    return row ? toDomain(row) : null
   }
 
   async findByIdempotencyKey(

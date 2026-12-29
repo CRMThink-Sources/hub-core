@@ -202,4 +202,85 @@ describe('assertCallFromCard', () => {
       ]),
     ).rejects.toMatchObject({ errorCode: 'genesys.bitrix.unavailable' })
   })
+
+  /** Contato 5 é o principal; o 9 só existe no vínculo e tem o telefone. */
+  function withSecondContact(entity: 'deal' | 'lead', ownPhone?: string) {
+    return {
+      callMethod: (method: string, params?: { id?: string }) => {
+        if (method === `crm.${entity}.get`) {
+          return Promise.resolve({
+            CONTACT_ID: '5',
+            COMPANY_ID: null,
+            PHONE: ownPhone ? [{ VALUE: ownPhone }] : undefined,
+          })
+        }
+        if (method === `crm.${entity}.contact.items.get`) {
+          return Promise.resolve([{ CONTACT_ID: 5 }, { CONTACT_ID: 9 }])
+        }
+        return Promise.resolve({
+          PHONE: [
+            { VALUE: params?.id === '9' ? call.phone : '+5511900000000' },
+          ],
+        })
+      },
+    }
+  }
+
+  it('negócio: aceita telefone de contato que não é o principal', async () => {
+    await expect(
+      assertCallFromCard(
+        { userBitrix: withSecondContact('deal'), genesys: null },
+        call,
+        [call.phone],
+      ),
+    ).resolves.toBeUndefined()
+  })
+
+  it('lead: soma os telefones do lead e dos contatos vinculados', async () => {
+    const lead = { ...call, ownerTypeId: 1 }
+
+    await expect(
+      assertCallFromCard(
+        { userBitrix: withSecondContact('lead'), genesys: null },
+        lead,
+        [call.phone],
+      ),
+    ).resolves.toBeUndefined()
+    await expect(
+      assertCallFromCard(
+        {
+          userBitrix: withSecondContact('lead', '(48) 3333-2222'),
+          genesys: null,
+        },
+        lead,
+        ['+554833332222'],
+      ),
+    ).resolves.toBeUndefined()
+  })
+
+  it('vínculo de contatos negado: segue com o contato principal', async () => {
+    const denied = new BitrixApiError(
+      'crm.deal.contact.items.get',
+      'ACCESS_DENIED',
+      undefined,
+      'x',
+    )
+    const bitrix = {
+      callMethod: (method: string) => {
+        if (method === 'crm.deal.get') {
+          return Promise.resolve({ CONTACT_ID: '5', COMPANY_ID: null })
+        }
+        if (method === 'crm.deal.contact.items.get') {
+          return Promise.reject(denied)
+        }
+        return Promise.resolve({ PHONE: [{ VALUE: call.phone }] })
+      },
+    }
+
+    await expect(
+      assertCallFromCard({ userBitrix: bitrix, genesys: null }, call, [
+        call.phone,
+      ]),
+    ).resolves.toBeUndefined()
+  })
 })

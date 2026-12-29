@@ -24,6 +24,7 @@ const DISPATCH: WhatsappDispatch = {
   errorMessage: null,
   attributesSavedAt: new Date(),
   attributes: { hsm_template: 'prospeccao_comercial' },
+  replies: [],
   createdAt: new Date(),
 }
 
@@ -35,6 +36,7 @@ function setup(status: string, dispatch: Partial<WhatsappDispatch> = {}) {
     create: vi.fn(),
     releaseFailedKey: vi.fn(),
     hasNewerInConversation: vi.fn(() => Promise.resolve(false)),
+    findNextInConversation: vi.fn(() => Promise.resolve(null)),
     update: vi.fn((_id: string, patch: WhatsappDispatchPatch) => {
       row = { ...row, ...patch }
       return Promise.resolve(row)
@@ -93,6 +95,21 @@ describe('trackWhatsappStatus', () => {
       'crm.activity.configurable.update',
       expect.objectContaining({ id: '900' }),
     )
+  })
+
+  it('mantém no card as respostas gravadas pelo outro job', async () => {
+    const t = setup('read')
+    vi.spyOn(t.deps.dispatches, 'findById').mockResolvedValue({
+      ...t.row(),
+      replies: [
+        { id: 'in-1', text: 'Tenho interesse', at: '2026-12-29T13:10:00Z' },
+      ],
+    })
+
+    await trackWhatsappStatus(t.deps, t.row())
+
+    const params = t.bitrix.callMethod.mock.calls[0]?.[1]
+    expect(JSON.stringify(params)).toContain('Tenho interesse')
   })
 
   // Gravar o status antes faria a nova tentativa achar que nada mudou.

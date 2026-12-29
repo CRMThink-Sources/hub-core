@@ -25,9 +25,21 @@ const METHOD_BY_ENTITY_TYPE: Record<number, string> = {
   4: 'crm.company.get',
 }
 
+const LEAD = 1
 const DEAL = 2
+const CONTACT = 3
+const COMPANY = 4
 
-/** Telefones do card, lidos pelo BX24 — o widget não passa pelo nosso backend. */
+const CONTACT_ITEMS_METHOD: Record<number, string> = {
+  [LEAD]: 'crm.lead.contact.items.get',
+  [DEAL]: 'crm.deal.contact.items.get',
+}
+
+/**
+ * Telefones do card, lidos pelo BX24 — o widget não passa pelo nosso backend.
+ * Lead e negócio somam os de todos os contatos e da empresa vinculados; a API
+ * confere o número com a mesma regra.
+ */
 export async function fetchCardPhones(
   entityTypeId: number,
   entityId: string,
@@ -35,29 +47,43 @@ export async function fetchCardPhones(
   const row = await getEntity(entityTypeId, entityId)
   if (!row) return []
 
-  // Negócio não tem telefone próprio: quem tem é o contato ou a empresa dele.
-  if (entityTypeId === DEAL) return fetchDealPhones(row)
+  const own = normalize(row.PHONE ?? [])
+  const itemsMethod = CONTACT_ITEMS_METHOD[entityTypeId]
+  if (!itemsMethod) return own
 
-  return normalize(row.PHONE ?? [])
+  const contactIds = await fetchContactIds(itemsMethod, entityId, row)
+  const related = [
+    ...contactIds.map(id => ({ typeId: CONTACT, id })),
+    ...(row.COMPANY_ID
+      ? [{ typeId: COMPANY, id: String(row.COMPANY_ID) }]
+      : []),
+  ]
+
+  const rows = await Promise.all(related.map(r => getEntity(r.typeId, r.id)))
+  const relatedPhones = rows.flatMap(related => {
+    if (!related) return []
+    const owner = displayNameOf(related)
+    return normalize(related.PHONE ?? []).map(p => ({ ...p, owner }))
+  })
+
+  return dedupe([...own, ...relatedPhones])
 }
 
-async function fetchDealPhones(deal: EntityRow): Promise<CardPhone[]> {
-  const related: { typeId: number; id: string }[] = []
+type ContactBinding = { CONTACT_ID?: string | number }
 
-  if (deal.CONTACT_ID) related.push({ typeId: 3, id: String(deal.CONTACT_ID) })
-  if (deal.COMPANY_ID) related.push({ typeId: 4, id: String(deal.COMPANY_ID) })
+/** `CONTACT_ID` do card é só o principal; os demais vêm do vínculo. */
+async function fetchContactIds(
+  method: string,
+  entityId: string,
+  row: EntityRow,
+): Promise<string[]> {
+  const bindings = (await call<ContactBinding[]>(method, entityId)) ?? []
+  const ids = bindings
+    .map(b => (b.CONTACT_ID ? String(b.CONTACT_ID) : ''))
+    .filter(Boolean)
+  if (row.CONTACT_ID) ids.push(String(row.CONTACT_ID))
 
-  const phones: CardPhone[] = []
-
-  for (const { typeId, id } of related) {
-    const row = await getEntity(typeId, id)
-    if (!row) continue
-
-    const owner = displayNameOf(row)
-    phones.push(...normalize(row.PHONE ?? []).map(p => ({ ...p, owner })))
-  }
-
-  return dedupe(phones)
+  return [...new Set(ids)]
 }
 
 export function getEntity(
@@ -65,20 +91,23 @@ export function getEntity(
   entityId: string,
 ): Promise<EntityRow | null> {
   const method = METHOD_BY_ENTITY_TYPE[entityTypeId]
+  return method ? call<EntityRow>(method, entityId) : Promise.resolve(null)
+}
 
+function call<T>(method: string, id: string): Promise<T | null> {
   return new Promise(resolve => {
-    if (!method || !window.BX24?.callMethod) {
+    if (!window.BX24?.callMethod) {
       resolve(null)
       return
     }
 
-    window.BX24.callMethod(method, { id: entityId }, result => {
+    window.BX24.callMethod(method, { id }, result => {
       if (result.error?.()) {
         resolve(null)
         return
       }
 
-      resolve((result.data?.() as EntityRow | undefined) ?? null)
+      resolve((result.data?.() as T | undefined) ?? null)
     })
   })
 }

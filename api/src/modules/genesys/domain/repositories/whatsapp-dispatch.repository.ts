@@ -1,3 +1,6 @@
+/** Mensagem que o cliente mandou na conversa depois do disparo. */
+export type WhatsappReply = { id: string; text: string; at: string }
+
 export type WhatsappDispatch = {
   id: string
   appId: string
@@ -17,6 +20,7 @@ export type WhatsappDispatch = {
   attributesSavedAt: Date | null
   /** Gravados no Genesys junto com o envio; o job reenvia se o PATCH falhar. */
   attributes: Record<string, string>
+  replies: WhatsappReply[]
   createdAt: Date
 }
 
@@ -42,6 +46,7 @@ export type WhatsappDispatchPatch = Partial<
     | 'status'
     | 'errorMessage'
     | 'attributesSavedAt'
+    | 'replies'
   >
 >
 
@@ -65,4 +70,8 @@ export interface WhatsappDispatchRepository {
   releaseFailedKey(dispatch: WhatsappDispatch): Promise<void>
   /** Outro disparo aceito depois deste, na mesma conversa do Genesys. */
   hasNewerInConversation(dispatch: WhatsappDispatch): Promise<boolean>
+  /** Primeiro disparo aceito depois deste na mesma conversa: as respostas passam a ser dele. */
+  findNextInConversation(
+    dispatch: WhatsappDispatch,
+  ): Promise<WhatsappDispatch | null>
 }
