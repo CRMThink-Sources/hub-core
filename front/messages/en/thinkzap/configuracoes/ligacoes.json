@@ -19,9 +19,27 @@
   "removerNome": "Remove {{nome}}",
   "comoUsar": "How to use",
   "passos": {
-    "numeroSaida": "Each agent selects this line as the outgoing number in Bitrix telephony.",
-    "ligar": "To call, click the contact phone number in the CRM.",
-    "microfone": "Allow the microphone when the browser asks.",
-    "receber": "To receive calls, keep Bitrix open."
+    "numeroSaida": {
+      "titulo": "Outgoing number",
+      "texto": "Each agent selects this line in Bitrix telephony."
+    },
+    "ligar": {
+      "titulo": "Call",
+      "texto": "Click the contact phone number in the CRM."
+    },
+    "microfone": {
+      "titulo": "Microphone",
+      "texto": "Allow it when the browser asks."
+    },
+    "receber": {
+      "titulo": "Receive",
+      "texto": "Keep Bitrix open."
+    }
+  },
+  "destaque": {
+    "ativas": "Calls enabled",
+    "desativadas": "Calls disabled",
+    "resumo_one": "{{count}} agent makes and receives calls on this line.",
+    "resumo_other": "{{count}} agents make and receive calls on this line."
   }
 }
