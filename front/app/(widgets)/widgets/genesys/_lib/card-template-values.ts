@@ -1,4 +1,4 @@
-import { getEntity, type EntityRow } from './card-phones'
+import { fetchPrimaryContactId, getEntity, type EntityRow } from './card-phones'
 
 const LEAD = 1
 const DEAL = 2
@@ -28,8 +28,9 @@ export async function fetchCardTemplateValues(
   let person: EntityRow | null = null
   let company: EntityRow | null = null
 
-  if (entityTypeId === LEAD) {
-    person = row
+  if (entityTypeId === LEAD && row) {
+    // Lead de cliente existente costuma ter o nome só no contato vinculado.
+    person = row.NAME ? row : await fetchContact(entityTypeId, entityId, row)
   } else if (entityTypeId === CONTACT) {
     person = row
     if (row?.COMPANY_ID)
@@ -38,7 +39,7 @@ export async function fetchCardTemplateValues(
     company = row
   } else if (entityTypeId === DEAL && row) {
     ;[person, company] = await Promise.all([
-      row.CONTACT_ID ? getEntity(CONTACT, String(row.CONTACT_ID)) : null,
+      fetchContact(entityTypeId, entityId, row),
       row.COMPANY_ID ? getEntity(COMPANY, String(row.COMPANY_ID)) : null,
     ])
   }
@@ -49,6 +50,15 @@ export async function fetchCardTemplateValues(
       company?.TITLE ?? (entityTypeId === LEAD ? row?.COMPANY_TITLE : '') ?? '',
     userName,
   }
+}
+
+async function fetchContact(
+  entityTypeId: number,
+  entityId: string,
+  row: EntityRow,
+): Promise<EntityRow | null> {
+  const id = await fetchPrimaryContactId(entityTypeId, entityId, row)
+  return id ? getEntity(CONTACT, id) : null
 }
 
 /** Template de prospecção abre com "Olá, {{1}}": primeiro nome soa natural. */

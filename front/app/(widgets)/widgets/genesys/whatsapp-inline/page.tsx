@@ -18,15 +18,18 @@ import {
   blockingProblem,
   buildWhatsappLayout,
   PHONE_BLOCK,
+  PREVIEW_BLOCK,
+  previewBlock,
   selectedTemplate,
   TEMPLATE_BLOCK,
+  variableIdOf,
   type WhatsappFormState,
 } from '../_lib/whatsapp-layout'
 
 /**
  * POC: envio de template pela barra acima da timeline, na interface nativa do
  * Bitrix (`useBuiltInInterface`). Esta página roda escondida: monta o
- * formulário (telefone e template) e reage aos eventos dele.
+ * formulário (telefone, template e variáveis) e reage aos eventos dele.
  */
 export default function GenesysWhatsappInlinePage() {
   return (
@@ -124,6 +127,19 @@ function InlineForm({ card }: { card: CardContext }) {
       const { id, value } = raw as { id: string; value: string }
 
       if (id === PHONE_BLOCK) return patch({ phone: value })
+
+      const variableId = variableIdOf(id)
+      if (variableId) {
+        patch({ values: { ...state.current.values, [variableId]: value } })
+        // `setLayout` redesenha tudo e tira o foco do campo a cada tecla.
+        const preview = previewBlock(state.current)
+        return call('setLayoutItemState', {
+          id: PREVIEW_BLOCK,
+          visible: preview.visible,
+          properties: preview.properties,
+        })
+      }
+
       if (id !== TEMPLATE_BLOCK) return
 
       const template = state.current.templates.find(t => t.id === value)
