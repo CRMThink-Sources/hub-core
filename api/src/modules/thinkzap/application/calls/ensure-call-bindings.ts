@@ -20,6 +20,9 @@ export async function ensureCallBindings(
 ): Promise<void> {
   if (!enabled || !pageUrl || !apiUrl) return
 
+  /** Aba de teste dentro do cartão de ligação. */
+  const cardUrl = `${pageUrl}/card`
+
   await ensurePlacementBindings(
     client,
     [
@@ -29,8 +32,9 @@ export async function ensureCallBindings(
         // Obrigatório neste placement: sem ele o Bitrix recusa o registro.
         OPTIONS: { errorHandlerUrl: `${apiUrl}/events/worker-error` },
       },
+      { PLACEMENT: 'CALL_CARD', HANDLER: cardUrl, TITLE: 'ThinkZap' },
     ],
-    [pageUrl],
+    [pageUrl, cardUrl],
   )
 
   await ensureEventBindings(client, [
