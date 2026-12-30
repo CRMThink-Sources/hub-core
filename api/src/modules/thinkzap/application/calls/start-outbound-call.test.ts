@@ -55,11 +55,17 @@ describe('StartOutboundCall', () => {
       bitrixUserId: '7',
       phone: '+5543988092447',
     })
-    expect(publish).toHaveBeenCalledWith('app-1', '7', 'call:start', {
-      subscriptionItemId: 'i1',
-      bitrixCallId: 'BX',
-      phone: '+5543988092447',
-    })
+    expect(publish).toHaveBeenCalledWith(
+      'app-1',
+      '7',
+      'call:start',
+      {
+        subscriptionItemId: 'i1',
+        bitrixCallId: 'BX',
+        phone: '+5543988092447',
+      },
+      expect.any(Number),
+    )
   })
 
   it('token que o Bitrix não confirma não publica nada', async () => {

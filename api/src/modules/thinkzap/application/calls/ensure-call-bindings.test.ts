@@ -19,7 +19,7 @@ const calls = (
     .map(call => call[1] as unknown)
 
 describe('ensureCallBindings', () => {
-  it('registra a página de fundo com o handler de erro e o evento', async () => {
+  it('registra a página de fundo, a aba do cartão e o evento', async () => {
     const callMethod = bitrix()
 
     await ensureCallBindings({ callMethod }, { enabled: true, ...urls })
@@ -29,6 +29,11 @@ describe('ensureCallBindings', () => {
         PLACEMENT: 'PAGE_BACKGROUND_WORKER',
         HANDLER: urls.pageUrl,
         OPTIONS: { errorHandlerUrl: `${urls.apiUrl}/events/worker-error` },
+      },
+      {
+        PLACEMENT: 'CALL_CARD',
+        HANDLER: `${urls.pageUrl}/card`,
+        TITLE: 'ThinkZap',
       },
     ])
     expect(calls(callMethod, 'event.bind')).toEqual([

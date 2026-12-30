@@ -20,6 +20,10 @@ import { createRegisterConversationWidgetAppController } from './main/factories/
 import { createDeleteConversationWidgetAppController } from './main/factories/create-delete-conversation-widget-app-controller'
 import { createRegisterBizprocRobotAppController } from './main/factories/create-register-bizproc-robot-app-controller'
 import { createDeleteBizprocRobotAppController } from './main/factories/create-delete-bizproc-robot-app-controller'
+import {
+  createDeleteCallCardTabAppController,
+  createRegisterCallCardTabAppController,
+} from './main/factories/create-call-card-tab-app-controllers'
 import { createListPlacementsAppController } from './main/factories/create-list-placements-app-controller'
 import { createListBizprocRobotsAppController } from './main/factories/create-list-bizproc-robots-app-controller'
 import { createRegisterSpaWidgetAppController } from './main/factories/create-register-spa-widget-app-controller'
@@ -172,6 +176,16 @@ export const createPortalRoutes = (
     '/apps/:appId/conversation-widget',
     portalAuthMiddleware,
     adaptControllerFactory(createDeleteConversationWidgetAppController),
+  )
+  router.post(
+    '/apps/:appId/call-card-tab',
+    portalAuthMiddleware,
+    adaptControllerFactory(createRegisterCallCardTabAppController),
+  )
+  router.delete(
+    '/apps/:appId/call-card-tab',
+    portalAuthMiddleware,
+    adaptControllerFactory(createDeleteCallCardTabAppController),
   )
   router.post(
     '/apps/:appId/bizproc-robot',

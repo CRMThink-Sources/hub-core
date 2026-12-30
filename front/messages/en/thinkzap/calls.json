@@ -1,5 +1,49 @@
 {
   "micDenied": "Allow microphone access in your browser to answer",
   "callFailed": "This number could not be called",
-  "lineDenied": "You are not an agent of this ThinkZap line"
+  "lineDenied": "You are not an agent of this ThinkZap line",
+  "noConnection": "No connection to WhatsApp. Reload the page and try again",
+  "notReady": "The page was not ready yet. Click the number again",
+  "tab": {
+    "empty": {
+      "title": "No notices for this call",
+      "hint": ""
+    },
+    "dialing": {
+      "title": "Calling…",
+      "hint": "Waiting for the customer to answer."
+    },
+    "ongoing": {
+      "title": "Call in progress",
+      "hint": ""
+    },
+    "ended": {
+      "title": "Call ended",
+      "hint": ""
+    },
+    "notAnswered": {
+      "title": "Call not answered",
+      "hint": "To try again, click the number."
+    },
+    "noConnection": {
+      "title": "No connection to WhatsApp",
+      "hint": "Reload the page and try again."
+    },
+    "micDenied": {
+      "title": "Microphone blocked",
+      "hint": "Allow the microphone in your browser and call again."
+    },
+    "lineDenied": {
+      "title": "You are not an agent of this line",
+      "hint": "Ask your ThinkZap administrator for access."
+    },
+    "callFailed": {
+      "title": "The call could not be placed",
+      "hint": "Check that this number has WhatsApp."
+    },
+    "notReady": {
+      "title": "The page was not ready yet",
+      "hint": "Click the number again."
+    }
+  }
 }

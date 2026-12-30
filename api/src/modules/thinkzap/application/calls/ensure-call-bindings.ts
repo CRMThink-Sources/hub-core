@@ -10,6 +10,9 @@ export type CallBindingsConfig = {
   apiUrl: string
 }
 
+/** Aba de teste dentro do cartão de ligação. */
+export const callCardUrl = (pageUrl: string) => `${pageUrl}/card`
+
 /**
  * Liga o portal às ligações: a página que roda em toda tela e o evento do clique
  * no telefone. Sem a flag ou sem as URLs, não faz nada.
@@ -20,6 +23,8 @@ export async function ensureCallBindings(
 ): Promise<void> {
   if (!enabled || !pageUrl || !apiUrl) return
 
+  const cardUrl = callCardUrl(pageUrl)
+
   await ensurePlacementBindings(
     client,
     [
@@ -29,8 +34,9 @@ export async function ensureCallBindings(
         // Obrigatório neste placement: sem ele o Bitrix recusa o registro.
         OPTIONS: { errorHandlerUrl: `${apiUrl}/events/worker-error` },
       },
+      { PLACEMENT: 'CALL_CARD', HANDLER: cardUrl, TITLE: 'ThinkZap' },
     ],
-    [pageUrl],
+    [pageUrl, cardUrl],
   )
 
   await ensureEventBindings(client, [

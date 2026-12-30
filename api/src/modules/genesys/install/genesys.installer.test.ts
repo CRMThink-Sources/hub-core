@@ -2,9 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { envMock } = vi.hoisted(() => ({
   envMock: {
+    apiUrl: 'https://api.test/api',
     genesys: {
       placement: { name: 'Ligação', url: 'https://app.test/widgets/genesys' },
       whatsappPlacement: { name: 'WhatsApp', url: '' },
+      callCard: {
+        enabled: false,
+        name: 'Genesys',
+        url: 'https://app.test/widgets/genesys/chamada',
+      },
+      whatsappButton: {
+        enabled: false,
+        name: 'Genesys WhatsApp',
+        url: 'https://app.test/widgets/genesys/whatsapp-inline',
+      },
       defaultRegion: 'sae1.pure.cloud',
     },
   },
@@ -43,10 +54,147 @@ function paramsOf(
     .map(call => call[1] as Record<string, unknown>)
 }
 
+/** Portal com estado: `placement.get` devolve o que `bind`/`unbind` deixaram. */
+function portalWith(initial: { placement: string; handler: string }[]) {
+  let entries = [...initial]
+  const callMethod = vi.fn(
+    (method: string, params?: Record<string, unknown>) => {
+      if (method === 'placement.get')
+        return Promise.resolve({ result: entries })
+      if (method === 'placement.bind') {
+        entries.push({
+          placement: String(params?.PLACEMENT),
+          handler: String(params?.HANDLER),
+        })
+      }
+      if (method === 'placement.unbind') {
+        entries = entries.filter(
+          e =>
+            !(
+              e.placement === params?.PLACEMENT && e.handler === params?.HANDLER
+            ),
+        )
+      }
+      return Promise.resolve({})
+    },
+  )
+  return {
+    callMethod,
+    handlers: () => entries.map(e => `${e.placement} ${e.handler}`),
+  }
+}
+
 describe('GenesysInstaller', () => {
   beforeEach(() => {
     envMock.genesys.placement.url = 'https://app.test/widgets/genesys'
     envMock.genesys.whatsappPlacement.url = ''
+    envMock.genesys.callCard.enabled = false
+    envMock.genesys.whatsappButton.enabled = false
+  })
+
+  describe('botão de WhatsApp acima da timeline (POC)', () => {
+    it('ligado, registra o botão nos quatro tipos de card', async () => {
+      envMock.genesys.whatsappButton.enabled = true
+      const portal = portalWith([])
+
+      await new GenesysInstaller().install(makeContext(portal.callMethod))
+
+      expect(
+        portal.handlers().filter(h => h.includes('_DETAIL_ACTIVITY')),
+      ).toEqual([
+        'CRM_CONTACT_DETAIL_ACTIVITY https://app.test/widgets/genesys/whatsapp-inline',
+        'CRM_COMPANY_DETAIL_ACTIVITY https://app.test/widgets/genesys/whatsapp-inline',
+        'CRM_DEAL_DETAIL_ACTIVITY https://app.test/widgets/genesys/whatsapp-inline',
+        'CRM_LEAD_DETAIL_ACTIVITY https://app.test/widgets/genesys/whatsapp-inline',
+      ])
+    })
+
+    it('desligado, a reinstalação tira o botão', async () => {
+      const portal = portalWith([
+        {
+          placement: 'CRM_DEAL_DETAIL_ACTIVITY',
+          handler: 'https://app.test/widgets/genesys/whatsapp-inline',
+        },
+      ])
+
+      await new GenesysInstaller().install(makeContext(portal.callMethod))
+
+      expect(portal.handlers().some(h => h.includes('_DETAIL_ACTIVITY'))).toBe(
+        false,
+      )
+    })
+  })
+
+  describe('card de chamada (POC)', () => {
+    it('desligado, não toca na telefonia do portal', async () => {
+      const callMethod = vi.fn().mockResolvedValue({})
+
+      await new GenesysInstaller().install(makeContext(callMethod))
+
+      const methods = callMethod.mock.calls.map(call => call[0] as string)
+      expect(methods).not.toContain('telephony.externalLine.add')
+      expect(methods).not.toContain('event.bind')
+    })
+
+    it('ligado, registra a linha, o evento do clique e a aba', async () => {
+      envMock.genesys.callCard.enabled = true
+      const callMethod = vi.fn().mockResolvedValue({})
+
+      await new GenesysInstaller().install(makeContext(callMethod))
+
+      expect(paramsOf(callMethod, 'telephony.externalLine.add')).toEqual([
+        { NUMBER: 'GENESYS', NAME: 'Genesys', CRM_AUTO_CREATE: 'N' },
+      ])
+      expect(paramsOf(callMethod, 'event.bind')).toEqual([
+        expect.objectContaining({
+          event: 'ONEXTERNALCALLSTART',
+          handler:
+            'https://api.test/api/genesys-calls/events/external-call-start',
+        }),
+      ])
+      expect(
+        paramsOf(callMethod, 'placement.bind').filter(
+          p => p.PLACEMENT === 'CALL_CARD',
+        ),
+      ).toEqual([
+        expect.objectContaining({
+          HANDLER: 'https://app.test/widgets/genesys/chamada',
+        }),
+      ])
+    })
+
+    it('linha já existente não impede o resto', async () => {
+      envMock.genesys.callCard.enabled = true
+      const callMethod = vi.fn().mockImplementation((method: string) =>
+        method === 'telephony.externalLine.add'
+          ? Promise.reject(
+              Object.assign(new Error('ERROR_CORE'), {
+                description: 'Line already exists',
+              }),
+            )
+          : Promise.resolve({}),
+      )
+
+      await new GenesysInstaller().install(makeContext(callMethod))
+
+      expect(paramsOf(callMethod, 'event.bind')).toHaveLength(1)
+    })
+
+    it('sem o escopo telephony, a instalação segue', async () => {
+      envMock.genesys.callCard.enabled = true
+      const callMethod = vi
+        .fn()
+        .mockImplementation((method: string) =>
+          method === 'telephony.externalLine.add'
+            ? Promise.reject(new Error('insufficient_scope'))
+            : Promise.resolve({}),
+        )
+
+      await expect(
+        new GenesysInstaller().install(makeContext(callMethod)),
+      ).resolves.toBeUndefined()
+      expect(paramsOf(callMethod, 'event.bind')).toEqual([])
+    })
   })
 
   it('lê o estado do portal antes de vincular os placements', async () => {
@@ -99,46 +247,62 @@ describe('GenesysInstaller', () => {
 
   // Túnel de dev troca de host; sem isso o portal fica com duas abas, uma morta.
   it('desliga a aba que aponta para host antigo do mesmo caminho', async () => {
-    const callMethod = vi.fn().mockImplementation((method: string) => {
-      if (method === 'placement.get') {
-        return Promise.resolve({
-          result: GENESYS_CRM_DETAIL_PLACEMENTS.map(placement => ({
-            placement,
-            handler: 'https://tunel-antigo.test/widgets/genesys',
-          })),
-        })
-      }
-      return Promise.resolve({})
-    })
-
-    await new GenesysInstaller().install(makeContext(callMethod))
-
-    expect(paramsOf(callMethod, 'placement.unbind')).toHaveLength(
-      GENESYS_CRM_DETAIL_PLACEMENTS.length,
+    const portal = portalWith(
+      GENESYS_CRM_DETAIL_PLACEMENTS.map(placement => ({
+        placement,
+        handler: 'https://tunel-antigo.test/widgets/genesys',
+      })),
     )
-    expect(paramsOf(callMethod, 'placement.bind')).toHaveLength(
-      GENESYS_CRM_DETAIL_PLACEMENTS.length,
+
+    await new GenesysInstaller().install(makeContext(portal.callMethod))
+
+    expect(portal.handlers()).toEqual(
+      GENESYS_CRM_DETAIL_PLACEMENTS.map(
+        placement => `${placement} https://app.test/widgets/genesys`,
+      ),
     )
   })
 
-  it('não desliga aba de outro app no mesmo placement', async () => {
-    const callMethod = vi.fn().mockImplementation((method: string) => {
-      if (method === 'placement.get') {
-        return Promise.resolve({
-          result: [
-            {
-              placement: 'CRM_DEAL_DETAIL_TAB',
-              handler: 'https://outro-app.test/widgets/outra-coisa',
-            },
-          ],
-        })
-      }
-      return Promise.resolve({})
-    })
+  // Visto no portal de testes: aba "Genesys" na raiz de um túnel morto, que
+  // `ownsPath` não reconhece, ficava ao lado da atual.
+  it('remove aba antiga na raiz de outro host', async () => {
+    const portal = portalWith([
+      { placement: 'CRM_DEAL_DETAIL_TAB', handler: 'https://tunel-morto.test' },
+    ])
 
-    await new GenesysInstaller().install(makeContext(callMethod))
+    await new GenesysInstaller().install(makeContext(portal.callMethod))
 
-    expect(paramsOf(callMethod, 'placement.unbind')).toEqual([])
+    expect(portal.handlers()).not.toContain(
+      'CRM_DEAL_DETAIL_TAB https://tunel-morto.test',
+    )
+    expect(portal.handlers()).toContain(
+      'CRM_DEAL_DETAIL_TAB https://app.test/widgets/genesys',
+    )
+  })
+
+  it('flag desligada tira a aba do card de chamada', async () => {
+    const portal = portalWith([
+      {
+        placement: 'CALL_CARD',
+        handler: 'https://app.test/widgets/genesys/chamada',
+      },
+    ])
+
+    await new GenesysInstaller().install(makeContext(portal.callMethod))
+
+    expect(portal.handlers().some(h => h.startsWith('CALL_CARD'))).toBe(false)
+  })
+
+  it('mantém a aba de WhatsApp quando o ambiente tem a URL', async () => {
+    envMock.genesys.whatsappPlacement.url =
+      'https://app.test/widgets/genesys/whatsapp'
+    const portal = portalWith([])
+
+    await new GenesysInstaller().install(makeContext(portal.callMethod))
+
+    expect(portal.handlers()).toContain(
+      'CRM_DEAL_DETAIL_TAB https://app.test/widgets/genesys/whatsapp',
+    )
   })
 
   it('falha antes de tocar no portal quando falta a URL do placement', async () => {

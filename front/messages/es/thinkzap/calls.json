@@ -1,5 +1,49 @@
 {
   "micDenied": "Permita el micrófono en el navegador para contestar",
   "callFailed": "No fue posible llamar a este número",
-  "lineDenied": "Usted no atiende esta línea de ThinkZap"
+  "lineDenied": "Usted no atiende esta línea de ThinkZap",
+  "noConnection": "Sin conexión con WhatsApp. Recargue la página e inténtelo de nuevo",
+  "notReady": "La página aún no estaba lista. Vuelva a hacer clic en el número",
+  "tab": {
+    "empty": {
+      "title": "No hay avisos para esta llamada",
+      "hint": ""
+    },
+    "dialing": {
+      "title": "Llamando…",
+      "hint": "Espere a que el cliente conteste."
+    },
+    "ongoing": {
+      "title": "Llamada en curso",
+      "hint": ""
+    },
+    "ended": {
+      "title": "Llamada finalizada",
+      "hint": ""
+    },
+    "notAnswered": {
+      "title": "Llamada no contestada",
+      "hint": "Para intentarlo de nuevo, haga clic en el número."
+    },
+    "noConnection": {
+      "title": "Sin conexión con WhatsApp",
+      "hint": "Recargue la página e inténtelo de nuevo."
+    },
+    "micDenied": {
+      "title": "Micrófono bloqueado",
+      "hint": "Permita el micrófono en el navegador y vuelva a llamar."
+    },
+    "lineDenied": {
+      "title": "Usted no atiende esta línea",
+      "hint": "Pida acceso al administrador de ThinkZap."
+    },
+    "callFailed": {
+      "title": "No fue posible llamar",
+      "hint": "Compruebe que este número tenga WhatsApp."
+    },
+    "notReady": {
+      "title": "La página aún no estaba lista",
+      "hint": "Vuelva a hacer clic en el número."
+    }
+  }
 }

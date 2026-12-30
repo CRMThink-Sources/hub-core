@@ -358,5 +358,16 @@
       "no-credential": "The line lacks the credential the provider requires.",
       "generic": "Could not complete the action."
     }
-  }
+  },
+  "callCardTitle": "Calls and call card tab",
+  "callCardDescription": "Registers ThinkZap calls with the test tab on the call card, without reinstalling the app. The tab may show for every user of the portal.",
+  "callCardRegister": "Install",
+  "callCardDelete": "Remove tab",
+  "callCardResultRegistered": "Calls and tab installed.",
+  "callCardResultDisabled": "Calls are turned off in this environment. Nothing was registered.",
+  "callCardResultDeleted": "Tab removed.",
+  "callCardResultNotFound": "The tab is not installed.",
+  "callCardErrorNotInstalled": "ThinkZap is not installed on this domain.",
+  "callCardErrorCredential": "Credential missing or invalid for this domain.",
+  "callCardErrorGeneric": "Could not reach Bitrix24. Try again."
 }

@@ -1,3 +1,9 @@
+import {
+  LINE_PREFIX,
+  type CallStatus,
+  type CallStatusKind,
+} from './call-status'
+
 export type CallDirection = 'in' | 'out'
 
 export type CallClient = {
@@ -5,6 +11,7 @@ export type CallClient = {
   reject(callId: string): void
   mute(muted: boolean): void
   makeCall(number: string): void
+  isConnected(): boolean
 }
 
 export type OutboundClick = {
@@ -38,10 +45,15 @@ export type CallTexts = {
   micDenied: string
   callFailed: string
   lineDenied: string
+  noConnection: string
+  notReady: string
 }
 
 const RETRIES = 5
 const RETRY_MS = 1000
+/** 10 s para a conexão com a Z-API abrir antes de desistir de discar. */
+const CONNECT_CHECKS = 40
+const CONNECT_CHECK_MS = 250
 
 type Current = {
   lineId: string
@@ -67,6 +79,8 @@ export function createCallController(deps: {
   /** `false` = sem permissão de microfone. */
   mic: () => Promise<boolean>
   texts: CallTexts
+  /** Conta a situação da efetuada à aba do cartão. */
+  report?: (status: CallStatus) => void
   wait?: (ms: number) => Promise<unknown>
 }) {
   const { api, card, client, mic, texts } = deps
@@ -75,6 +89,13 @@ export function createCallController(deps: {
   let current: Current | null = null
   /** A dispensada segue tocando na operadora, que pode anunciá-la de novo. */
   const ignored = new Set<string>()
+
+  const report = (bitrixCallId: string | undefined, kind: CallStatusKind) => {
+    if (bitrixCallId) deps.report?.({ bitrixCallId, kind })
+  }
+
+  const reportEnd = (call: Current) =>
+    report(call.click?.bitrixCallId, call.active ? 'ended' : 'notAnswered')
 
   const uiState = (value: string) =>
     card('CallCardSetUiState', { uiState: value })
@@ -99,10 +120,14 @@ export function createCallController(deps: {
   }
 
   /** Mantém o cartão aberto com o motivo, em vez de voltar a `idle`. */
-  async function fail(call: Current, reason: string) {
+  async function fail(
+    call: Current,
+    reason: 'noConnection' | 'micDenied' | 'callFailed' | 'notReady',
+  ) {
     current = null
     uiState('error')
-    title(reason)
+    title(texts[reason])
+    report(call.click?.bitrixCallId, reason)
     await finish(call)
   }
 
@@ -131,6 +156,7 @@ export function createCallController(deps: {
     // Ainda discando: o `outgoing` derruba quando o id chegar.
     current = null
     uiState('idle')
+    reportEnd(call)
     await finish(call)
   }
 
@@ -169,11 +195,46 @@ export function createCallController(deps: {
         refused: false,
       }
       current = call
+      // Não depende do `initialized`, que pode vir sem a linha ou antes de a
+      // página carregar, deixando o cartão só com "Fechar".
+      uiState('connectingOutgoing')
+      report(click.bitrixCallId, 'dialing')
 
       const line = client(call.lineId)
-      if (!line) return fail(call, texts.callFailed)
-      if (!(await mic())) return fail(call, texts.micDenied)
+      if (!line) return fail(call, 'callFailed')
+      if (!(await mic())) return fail(call, 'micDenied')
+      // O SDK descarta sem erro o que sai antes de a conexão abrir: o clique
+      // logo após a página carregar não discava.
+      for (let i = 1; i < CONNECT_CHECKS && !line.isConnected(); i++) {
+        await wait(CONNECT_CHECK_MS)
+      }
+      // Desligaram enquanto esperava.
+      if (current !== call) return
+      if (!line.isConnected()) return fail(call, 'noConnection')
       line.makeCall(click.phone.replace(/\D/g, ''))
+    },
+
+    /**
+     * Clique entregue tarde demais: não disca, mas avisa e finaliza o registro
+     * que o Bitrix abriu.
+     */
+    async expired(click: OutboundClick) {
+      if (current) return
+      await fail(
+        {
+          lineId: click.subscriptionItemId,
+          direction: 'out',
+          click,
+          callId: api.outgoing(click).then(
+            result => result.callId,
+            () => null,
+          ),
+          answered: true,
+          active: false,
+          refused: false,
+        },
+        'notReady',
+      )
     },
 
     async outgoing(lineId: string, info: { callId: string }) {
@@ -188,9 +249,10 @@ export function createCallController(deps: {
       await api.outgoing({ ...call.click, zapiCallId: info.callId })
     },
 
-    denied() {
+    denied(bitrixCallId: string) {
       uiState('error')
       title(texts.lineDenied)
+      report(bitrixCallId, 'lineDenied')
     },
 
     async state(lineId: string, zapId: string, state: string) {
@@ -199,6 +261,7 @@ export function createCallController(deps: {
       if (call.active) return
       call.active = true
       uiState('connected')
+      report(call.click?.bitrixCallId, 'ongoing')
       const callId = await call.callId
       if (callId) await api.active(callId)
     },
@@ -208,6 +271,7 @@ export function createCallController(deps: {
       const call = current!
       current = null
       uiState('idle')
+      reportEnd(call)
       await finish(call)
     },
 
@@ -235,29 +299,48 @@ export function createCallController(deps: {
 
     async makeError(lineId: string) {
       if (current?.lineId !== lineId) return
-      await fail(current, texts.callFailed)
+      await fail(current, 'callFailed')
     },
 
     async cardEvent(name: string, data?: unknown) {
       if (name === 'initialized') {
-        const direction = (data as { CALL_DIRECTION?: string } | undefined)
-          ?.CALL_DIRECTION
-        // Sem isto a recebida abre como se já estivesse atendida.
-        uiState(direction === 'outgoing' ? 'outgoing' : 'incoming')
+        const info = data as
+          | { CALL_DIRECTION?: string; LINE_NUMBER?: string }
+          | undefined
+        // A página vê o cartão de qualquer telefonia do portal; o de outra fica
+        // como o Bitrix abriu.
+        if (!info?.LINE_NUMBER?.startsWith(LINE_PREFIX)) return
+        // Sem isto a recebida abre como se já estivesse atendida. Na efetuada a
+        // discagem sai sozinha, e `outgoing` pediria um clique em "Ligar".
+        uiState(
+          info.CALL_DIRECTION === 'outgoing'
+            ? 'connectingOutgoing'
+            : 'incoming',
+        )
         return
       }
+      // O Bitrix só avisa o clique; quem fecha o cartão é a página.
+      if (name === 'closeButtonClick') card('CallCardClose', {})
+
       const call = current
       if (!call?.lineId) return
+
+      // Fechar uma recebida que ainda toca vale como "Ignorar".
+      const ignoring =
+        name === 'skipButtonClick' ||
+        (name === 'closeButtonClick' &&
+          call.direction === 'in' &&
+          !call.answered)
 
       if (name === 'answerButtonClick') {
         if (call.direction !== 'in' || !call.zapId) return
         if (!(await mic())) return title(texts.micDenied)
         call.answered = true
         client(call.lineId)?.accept(call.zapId)
-      } else if (name === 'skipButtonClick') {
+      } else if (ignoring) {
         call.refused = true
         await hangUp()
-      } else if (name === 'hangupButtonClick') {
+      } else if (name === 'hangupButtonClick' || name === 'closeButtonClick') {
         await hangUp()
       } else if (name === 'muteButtonClick') {
         client(call.lineId)?.mute(Boolean(data))

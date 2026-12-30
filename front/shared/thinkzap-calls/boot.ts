@@ -1,4 +1,5 @@
 import type { CallController, CardCommand } from './call-controller'
+import type { CallStatus, StatusMessage } from './call-status'
 
 export type AgentLine = {
   subscriptionItemId: string
@@ -18,6 +19,7 @@ type TabLocks = {
 type TabMessage =
   | { kind: 'event'; name: string; data?: unknown }
   | { kind: 'command'; command: string; params: Record<string, unknown> }
+  | StatusMessage
 
 /** O SDK chama isto a cada (re)conexão, e o token da Z-API vale para uma só. */
 export function tokenProvider(
@@ -45,6 +47,7 @@ export async function bootCalls(deps: {
   lead: (
     lines: AgentLine[],
     card: CardCommand,
+    report: (status: CallStatus) => void,
   ) => Promise<Pick<CallController, 'cardEvent'>>
 }): Promise<void> {
   const lines = await deps.fetchLines()
@@ -57,10 +60,18 @@ export async function bootCalls(deps: {
     void controller?.then(leader => leader.cardEvent(name, data))
   }
 
+  /** Só a aba líder tem: é ela que responde à aba do cartão. */
+  let last: CallStatus | null = null
+  const report = (status: CallStatus) => {
+    last = status
+    channel.postMessage({ kind: 'status', status })
+  }
+
   channel.onmessage = ({ data }) => {
     const message = data as TabMessage
     if (message.kind === 'command') execute(message.command, message.params)
-    else handle(message.name, message.data)
+    else if (message.kind === 'event') handle(message.name, message.data)
+    else if (message.kind === 'status?' && last) report(last)
   }
 
   deps.bindCard((name, data) => {
@@ -74,7 +85,7 @@ export async function bootCalls(deps: {
   }
 
   void deps.locks.request(deps.lockName ?? 'thinkzap-calls', () => {
-    controller = deps.lead(lines, card)
+    controller = deps.lead(lines, card, report)
     // Nunca resolve: o lock só solta quando a aba fecha.
     return new Promise(() => {})
   })
