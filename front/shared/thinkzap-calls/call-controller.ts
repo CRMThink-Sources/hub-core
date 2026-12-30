@@ -40,6 +40,8 @@ export type CallTexts = {
   lineDenied: string
 }
 
+/** Começo do `LINE_NUMBER` das linhas que a api registra no Bitrix. */
+const LINE_PREFIX = 'THINKZAP-'
 const RETRIES = 5
 const RETRY_MS = 1000
 
@@ -240,10 +242,19 @@ export function createCallController(deps: {
 
     async cardEvent(name: string, data?: unknown) {
       if (name === 'initialized') {
-        const direction = (data as { CALL_DIRECTION?: string } | undefined)
-          ?.CALL_DIRECTION
-        // Sem isto a recebida abre como se já estivesse atendida.
-        uiState(direction === 'outgoing' ? 'outgoing' : 'incoming')
+        const info = data as
+          | { CALL_DIRECTION?: string; LINE_NUMBER?: string }
+          | undefined
+        // A página vê o cartão de qualquer telefonia do portal; o de outra fica
+        // como o Bitrix abriu.
+        if (!info?.LINE_NUMBER?.startsWith(LINE_PREFIX)) return
+        // Sem isto a recebida abre como se já estivesse atendida. Na efetuada a
+        // discagem sai sozinha, e `outgoing` pediria um clique em "Ligar".
+        uiState(
+          info.CALL_DIRECTION === 'outgoing'
+            ? 'connectingOutgoing'
+            : 'incoming',
+        )
         return
       }
       const call = current
