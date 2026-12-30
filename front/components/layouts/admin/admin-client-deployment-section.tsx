@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
+import { AdminClientCallCardSection } from './admin-client-call-card-section'
 import { AdminClientConnectorSection } from './admin-client-connector-section'
 import { AdminClientImbotSection } from './admin-client-imbot-section'
 import { AdminClientButtonImbotSection } from './admin-client-button-imbot-section'
@@ -32,6 +33,7 @@ export function AdminClientDeploymentSection({ appId }: Props) {
       <AdminClientConversationWidgetSection appId={appId} />
       <AdminClientSpaWidgetSection appId={appId} />
       <AdminClientBizprocRobotSection appId={appId} />
+      <AdminClientCallCardSection appId={appId} />
     </div>
   )
 }

@@ -358,5 +358,16 @@
       "no-credential": "La línea no tiene la credencial que exige el proveedor.",
       "generic": "No fue posible completar la acción."
     }
-  }
+  },
+  "callCardTitle": "Llamadas y pestaña de la tarjeta",
+  "callCardDescription": "Registra las llamadas de ThinkZap con la pestaña de prueba en la tarjeta de llamada, sin reinstalar la aplicación. La pestaña puede aparecer para todos los usuarios del portal.",
+  "callCardRegister": "Instalar",
+  "callCardDelete": "Quitar pestaña",
+  "callCardResultRegistered": "Llamadas y pestaña instaladas.",
+  "callCardResultDisabled": "Las llamadas están desactivadas en este entorno. No se registró nada.",
+  "callCardResultDeleted": "Pestaña quitada.",
+  "callCardResultNotFound": "La pestaña no está instalada.",
+  "callCardErrorNotInstalled": "ThinkZap no está instalado en este dominio.",
+  "callCardErrorCredential": "Credencial ausente o inválida para este dominio.",
+  "callCardErrorGeneric": "Error al comunicarse con Bitrix24. Inténtelo de nuevo."
 }

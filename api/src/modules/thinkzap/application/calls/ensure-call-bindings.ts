@@ -10,6 +10,9 @@ export type CallBindingsConfig = {
   apiUrl: string
 }
 
+/** Aba de teste dentro do cartão de ligação. */
+export const callCardUrl = (pageUrl: string) => `${pageUrl}/card`
+
 /**
  * Liga o portal às ligações: a página que roda em toda tela e o evento do clique
  * no telefone. Sem a flag ou sem as URLs, não faz nada.
@@ -20,8 +23,7 @@ export async function ensureCallBindings(
 ): Promise<void> {
   if (!enabled || !pageUrl || !apiUrl) return
 
-  /** Aba de teste dentro do cartão de ligação. */
-  const cardUrl = `${pageUrl}/card`
+  const cardUrl = callCardUrl(pageUrl)
 
   await ensurePlacementBindings(
     client,

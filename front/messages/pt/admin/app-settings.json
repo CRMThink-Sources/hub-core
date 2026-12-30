@@ -358,5 +358,16 @@
       "no-credential": "A linha não tem a credencial que o provider exige.",
       "generic": "Não foi possível concluir a ação."
     }
-  }
+  },
+  "callCardTitle": "Ligações e aba do cartão",
+  "callCardDescription": "Registra as ligações do ThinkZap com a aba de teste no cartão de ligação, sem reinstalar o app. A aba pode aparecer para todos os usuários do portal.",
+  "callCardRegister": "Instalar",
+  "callCardDelete": "Remover aba",
+  "callCardResultRegistered": "Ligações e aba instaladas.",
+  "callCardResultDisabled": "As ligações estão desligadas neste ambiente. Nada foi registrado.",
+  "callCardResultDeleted": "Aba removida.",
+  "callCardResultNotFound": "A aba não está instalada.",
+  "callCardErrorNotInstalled": "ThinkZap não está instalado neste domínio.",
+  "callCardErrorCredential": "Credencial ausente ou inválida para este domínio.",
+  "callCardErrorGeneric": "Erro ao comunicar com o Bitrix24. Tente novamente."
 }
