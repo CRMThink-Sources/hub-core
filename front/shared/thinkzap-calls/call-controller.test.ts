@@ -51,14 +51,32 @@ const state = (uiState: string) => ['CallCardSetUiState', { uiState }]
 describe('estado do cartão', () => {
   it.each([
     ['incoming', 'incoming'],
-    ['outgoing', 'outgoing'],
+    // Já discando: `outgoing` mostraria o botão "Ligar".
+    ['outgoing', 'connectingOutgoing'],
   ])('cartão %s abre como %s', async (direction, uiState) => {
     const { controller, card } = makeSut()
 
-    await controller.cardEvent('initialized', { CALL_DIRECTION: direction })
+    await controller.cardEvent('initialized', {
+      CALL_DIRECTION: direction,
+      LINE_NUMBER: 'THINKZAP-i1',
+    })
 
     expect(card.mock.calls).toEqual([state(uiState)])
   })
+
+  it.each(['sip-line-1', '', undefined])(
+    'não mexe no cartão de outra telefonia (linha %s)',
+    async lineNumber => {
+      const { controller, card } = makeSut()
+
+      await controller.cardEvent('initialized', {
+        CALL_DIRECTION: 'outgoing',
+        LINE_NUMBER: lineNumber,
+      })
+
+      expect(card).not.toHaveBeenCalled()
+    },
+  )
 })
 
 describe('recebida', () => {
