@@ -9,6 +9,7 @@ const texts = {
   micDenied: 'libere o microfone',
   callFailed: 'não foi possível ligar',
   lineDenied: 'sem permissão na linha',
+  noConnection: 'sem conexão',
 }
 
 function makeSut({ mic = true }: { mic?: boolean } = {}) {
@@ -30,15 +31,17 @@ function makeSut({ mic = true }: { mic?: boolean } = {}) {
     isConnected: vi.fn<CallClient['isConnected']>().mockReturnValue(true),
   }
   const card = vi.fn()
+  const report = vi.fn()
   const controller = createCallController({
     api,
     card,
     client: lineId => (lineId === 'i1' ? client : undefined),
     mic: () => Promise.resolve(mic),
     texts,
+    report,
     wait: () => Promise.resolve(),
   })
-  return { controller, api, client, card }
+  return { controller, api, client, card, report }
 }
 
 const ringing = { callId: 'Z1', from: '554388092447@s.whatsapp.net' }
@@ -256,7 +259,7 @@ describe('efetuada', () => {
   it('avisa quem clicou sem permissão na linha', () => {
     const { controller, card } = makeSut()
 
-    controller.denied()
+    controller.denied('BX')
 
     expect(card).toHaveBeenCalledWith('CallCardSetCardTitle', {
       title: texts.lineDenied,
@@ -314,5 +317,46 @@ describe('botão Fechar', () => {
     await controller.cardEvent('closeButtonClick')
 
     expect(card).toHaveBeenCalledWith('CallCardClose', {})
+  })
+})
+
+describe('situação para a aba do cartão', () => {
+  const status = (kind: string) => ({ bitrixCallId: 'BX', kind })
+
+  it('discando, em andamento e encerrada', async () => {
+    const { controller, report } = makeSut()
+
+    await controller.start(click)
+    await controller.outgoing('i1', { callId: 'Z2' })
+    await controller.state('i1', 'Z2', 'active')
+    await controller.terminated('i1', 'Z2')
+
+    expect(report.mock.calls).toEqual([
+      [status('dialing')],
+      [status('ongoing')],
+      [status('ended')],
+    ])
+  })
+
+  it('sem conexão: diz o motivo, também no título', async () => {
+    const { controller, client, card, report } = makeSut()
+    client.isConnected.mockReturnValue(false)
+
+    await controller.start(click)
+
+    expect(report).toHaveBeenLastCalledWith(status('noConnection'))
+    expect(card).toHaveBeenCalledWith('CallCardSetCardTitle', {
+      title: texts.noConnection,
+    })
+  })
+
+  it('microfone negado e linha sem permissão', async () => {
+    const { controller, report } = makeSut({ mic: false })
+
+    await controller.start(click)
+    expect(report).toHaveBeenLastCalledWith(status('micDenied'))
+
+    controller.denied('BX')
+    expect(report).toHaveBeenLastCalledWith(status('lineDenied'))
   })
 })
