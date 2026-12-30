@@ -2,16 +2,23 @@ import type {
   AppInstallContext,
   AppInstaller,
 } from '@/shared/domain/app-installer'
-import { ensurePlacementBindings } from '@/shared/infra/clients/ensure-placement-bindings'
+import {
+  ensurePlacementBindings,
+  listPlacementBindings,
+} from '@/shared/infra/clients/ensure-placement-bindings'
 import { env } from '@/config/env'
 import { logger } from '@/shared/infra/logger'
 import { GENESYS_APP_CODE_ID } from '../genesys.constants'
 import {
+  buildGenesysActivityButtonBindParams,
   buildGenesysCrmDetailPlacementBindParams,
+  GENESYS_CRM_ACTIVITY_PLACEMENTS,
+  GENESYS_CRM_DETAIL_PLACEMENTS,
   genesysTabs,
   type GenesysTab,
 } from '../application/build-crm-detail-placement-bind-params'
 import { ensureGenesysActivityType } from '../application/ensure-genesys-activity-type'
+import { ensureCallCardBindings } from '../application/ensure-call-card-bindings'
 import { genesysError } from '../errors/catalog'
 
 /**
@@ -44,6 +51,39 @@ function bindTab(client: AppInstallContext['client'], tab: GenesysTab) {
   )
 }
 
+const GENESYS_PLACEMENTS = new Set<string>([
+  ...GENESYS_CRM_DETAIL_PLACEMENTS,
+  ...GENESYS_CRM_ACTIVITY_PLACEMENTS,
+  'CALL_CARD',
+])
+
+/**
+ * Remove as abas do app que não são as atuais: handler na raiz de um túnel
+ * antigo (que `ownsPath` não reconhece) ou aba desligada pelo ambiente.
+ * `placement.get` só devolve as abas deste app, então as de outro app ficam.
+ */
+async function removeStaleTabs(
+  client: AppInstallContext['client'],
+  current: string[],
+): Promise<void> {
+  const keep = new Set(current.filter(Boolean))
+  const installed = await listPlacementBindings(client)
+
+  for (const entry of installed) {
+    if (!GENESYS_PLACEMENTS.has(entry.placement) || keep.has(entry.handler)) {
+      continue
+    }
+    logger.info(
+      { placement: entry.placement, handler: entry.handler },
+      'Removendo aba antiga do Genesys',
+    )
+    await client.callMethod('placement.unbind', {
+      PLACEMENT: entry.placement,
+      HANDLER: entry.handler,
+    })
+  }
+}
+
 /** Curto porque o agente trabalha no Genesys: sem canal aberto, bot ou robô. */
 export class GenesysInstaller implements AppInstaller {
   readonly appCode = GENESYS_APP_CODE_ID
@@ -68,5 +108,43 @@ export class GenesysInstaller implements AppInstaller {
         ),
       )
     }
+
+    const { callCard } = env.genesys
+    const callCardOn = Boolean(callCard.enabled && callCard.url && env.apiUrl)
+    if (callCardOn) {
+      // POC: sem o escopo `telephony` no app o Bitrix recusa; o resto já está no ar.
+      await ensureCallCardBindings(client, {
+        name: callCard.name,
+        tabUrl: callCard.url,
+        eventUrl: `${env.apiUrl.replace(/\/+$/, '')}/genesys-calls/events/external-call-start`,
+      }).catch((err: unknown) =>
+        logger.warn(
+          { err },
+          'Card de chamada do Genesys não registrado — confira o escopo telephony',
+        ),
+      )
+    }
+
+    const { whatsappButton } = env.genesys
+    const buttonOn = Boolean(whatsappButton.enabled && whatsappButton.url)
+    if (buttonOn) {
+      await ensurePlacementBindings(
+        client,
+        buildGenesysActivityButtonBindParams(whatsappButton),
+        [whatsappButton.url],
+      ).catch((err: unknown) =>
+        logger.warn({ err }, 'Botão de WhatsApp do Genesys não registrado'),
+      )
+    }
+
+    // As abas atuais já estão no ar: sobra antiga que não sai não derruba nada.
+    await removeStaleTabs(client, [
+      callTab.url,
+      ...otherTabs.map(tab => tab.url),
+      ...(callCardOn ? [callCard.url] : []),
+      ...(buttonOn ? [whatsappButton.url] : []),
+    ]).catch((err: unknown) =>
+      logger.warn({ err }, 'Abas antigas do Genesys não removidas'),
+    )
   }
 }

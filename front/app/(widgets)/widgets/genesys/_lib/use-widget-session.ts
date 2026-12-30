@@ -13,6 +13,8 @@ export type CardContext = {
   placement: string
   entityTypeId: number | null
   entityId: string | null
+  /** Contexto cru do placement; o card de chamada lê o número e o `CALL_ID` daqui. */
+  options: Record<string, string>
 }
 
 /** `crm.enum.ownertype`. Derivado do placement: `options` traz só o `ID`. */
@@ -21,6 +23,11 @@ const ENTITY_TYPE_BY_PLACEMENT: Record<string, number> = {
   CRM_DEAL_DETAIL_TAB: 2,
   CRM_CONTACT_DETAIL_TAB: 3,
   CRM_COMPANY_DETAIL_TAB: 4,
+  // Botão acima da timeline: mesmo `ID` nas opções, outro placement.
+  CRM_LEAD_DETAIL_ACTIVITY: 1,
+  CRM_DEAL_DETAIL_ACTIVITY: 2,
+  CRM_CONTACT_DETAIL_ACTIVITY: 3,
+  CRM_COMPANY_DETAIL_ACTIVITY: 4,
 }
 
 function readCardContext(): CardContext | null {
@@ -32,6 +39,7 @@ function readCardContext(): CardContext | null {
     entityTypeId: ENTITY_TYPE_BY_PLACEMENT[info.placement] ?? null,
     // A caixa da chave varia entre placements.
     entityId: info.options?.ID ?? info.options?.id ?? null,
+    options: info.options ?? {},
   }
 }
 
