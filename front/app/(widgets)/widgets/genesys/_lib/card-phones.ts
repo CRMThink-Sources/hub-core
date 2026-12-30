@@ -86,6 +86,19 @@ async function fetchContactIds(
   return [...new Set(ids)]
 }
 
+/** Contato principal do lead/negócio; sem `CONTACT_ID`, o primeiro vinculado. */
+export async function fetchPrimaryContactId(
+  entityTypeId: number,
+  entityId: string,
+  row: EntityRow,
+): Promise<string | null> {
+  if (row.CONTACT_ID) return String(row.CONTACT_ID)
+  const method = CONTACT_ITEMS_METHOD[entityTypeId]
+  if (!method) return null
+  const [first] = await fetchContactIds(method, entityId, row)
+  return first ?? null
+}
+
 export function getEntity(
   entityTypeId: number,
   entityId: string,

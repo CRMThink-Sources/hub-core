@@ -1,4 +1,5 @@
 import { isCallsAllowed } from '@/modules/thinkzap/application/helpers/calls-portals'
+import { ensureCallBindings } from '@/modules/thinkzap/application/calls/ensure-call-bindings'
 import { ResetDailyLimitUsage } from '@/modules/thinkzap/application/reset-daily-limit-usage'
 import { ResetDailyLimitUsageController } from '@/modules/thinkzap/presentation/controllers/line/reset-daily-limit-usage.controller'
 import {
@@ -184,6 +185,14 @@ export const makeUpdateLineSettingsController = (req: Request): Controller => {
     subscriptionItems,
     zApiClient,
     new BitrixExternalLineGateway(() => makeBitrixClient(req)),
+    {
+      install: async () =>
+        ensureCallBindings(await makeBitrixClient(req), {
+          enabled: env.thinkzapCallsEnabled,
+          pageUrl: env.bitrix.calls?.pageUrl ?? '',
+          apiUrl: env.bitrix.calls?.apiUrl ?? '',
+        }),
+    },
   )
 
   return new UpdateLineSettingsController(

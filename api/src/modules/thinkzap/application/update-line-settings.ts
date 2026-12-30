@@ -172,12 +172,21 @@ export type CallLineRegistrar = {
   unregister(number: string): Promise<void>
 }
 
+/**
+ * Instala no portal o que faz a ligação funcionar fora da tela do app: a página
+ * de fundo, a aba do cartão e o evento do clique no telefone. Pode ser repetida.
+ */
+export type CallBindingsInstaller = {
+  install(): Promise<void>
+}
+
 export class UpdateLineSettings {
   constructor(
     private readonly renameLineOnProvider: RenameLineOnProviderUseCase,
     private readonly items: SubscriptionItemRepository,
     private readonly notifySentByMe: NotifySentByMeGateway,
     private readonly callLines: CallLineRegistrar,
+    private readonly callBindings: CallBindingsInstaller,
   ) {}
 
   async execute(input: UpdateLineSettingsInput): Promise<void> {
@@ -197,8 +206,9 @@ export class UpdateLineSettings {
      */
     await this.syncSentByMe(input.item, input.settings)
 
-    // Também estrito: ligação ativada sem número de saída não teria como ser feita.
-    await this.registerCallLine(input)
+    // Também estrito: sem o número de saída e sem a página de fundo, a ligação
+    // ficaria "ativada" e não funcionaria.
+    await this.setUpTelephony(input)
 
     // O item é a fonte do nome para todo provider; o provider só recebe espelho.
     if (input.name !== undefined) {
@@ -268,9 +278,7 @@ export class UpdateLineSettings {
     }
   }
 
-  private async registerCallLine(
-    input: UpdateLineSettingsInput,
-  ): Promise<void> {
+  private async setUpTelephony(input: UpdateLineSettingsInput): Promise<void> {
     const patch = input.settings
     if (!patch) return
     if (!('callsEnabled' in patch || 'callAgentUserIds' in patch)) return
@@ -281,12 +289,18 @@ export class UpdateLineSettings {
         externalLineNumber(input.item.id),
         input.name ?? input.item.name,
       )
+      // Na ativação, e não só na instalação do app: o portal que já tinha o
+      // ThinkZap nunca passaria por ela. Desativar não remove, porque vale para
+      // todas as linhas.
+      await this.callBindings.install()
     } catch (error) {
       logThinkzapError(
         apiLogger,
         'thinkzap.line.calls_registration_failed',
         { app: 'thinkzap', subscriptionItemId: input.item.id, err: error },
-        { msg: 'Linha não registrada na telefonia — nada foi gravado' },
+        {
+          msg: 'Telefonia da linha não registrada no portal — nada foi gravado',
+        },
       )
       throw thinkzapError('thinkzap.line.calls_registration_failed')
     }

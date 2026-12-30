@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   blockingProblem,
   buildWhatsappLayout,
+  previewBlock,
+  variableIdOf,
   type WhatsappFormState,
 } from './whatsapp-layout'
 
@@ -51,12 +53,24 @@ describe('buildWhatsappLayout', () => {
     expect(layout.blocks.preview?.visible).toBe(false)
   })
 
-  it('com template, mostra a prévia com os dados do card, sem campos', () => {
+  it('com template, mostra um campo por variável e a prévia preenchida', () => {
     const layout = buildWhatsappLayout(
       state({ templateId: 'tpl-1', values: { '1': 'João', '2': 'Maria' } }),
     )
 
-    expect(Object.keys(layout.blocks)).toEqual(['phone', 'template', 'preview'])
+    expect(Object.keys(layout.blocks)).toEqual([
+      'phone',
+      'template',
+      'var_1',
+      'var_2',
+      'preview',
+    ])
+    expect(layout.blocks.var_1?.properties).toMatchObject({
+      title: 'Nome do cliente',
+      value: 'João',
+      errorText: '',
+    })
+    expect(layout.blocks.var_2?.properties.title).toBe('Variável {{2}}')
     expect(layout.blocks.preview?.properties.block).toMatchObject({
       properties: { value: 'Olá João, aqui é Maria.' },
     })
@@ -70,6 +84,15 @@ describe('buildWhatsappLayout', () => {
     expect(layout.primaryButton.state).toBe('loading')
     expect(layout.blocks.phone?.properties.disabled).toBe(true)
     expect(layout.blocks.template?.properties.disabled).toBe(true)
+    expect(layout.blocks.var_1?.properties.disabled).toBe(true)
+  })
+
+  it('variável vazia ganha erro no campo depois de tentar enviar', () => {
+    const layout = buildWhatsappLayout(
+      state({ templateId: 'tpl-1', values: { '1': 'João' }, showErrors: true }),
+    )
+    expect(layout.blocks.var_1?.properties.errorText).toBe('')
+    expect(layout.blocks.var_2?.properties.errorText).toBe('Obrigatório')
   })
 
   it('avisos só aparecem depois de tentar enviar', () => {
@@ -104,11 +127,28 @@ describe('blockingProblem', () => {
     )
   })
 
-  it('dado que falta no card manda para a aba', () => {
+  it('variável vazia pede preenchimento', () => {
     expect(
       blockingProblem(state({ templateId: 'tpl-1', values: { '1': 'João' } })),
-    ).toBe(
-      'O card não tem o dado para: {{2}}. Use a aba "Genesys - WhatsApp" para preencher à mão.',
+    ).toBe('Preencha as variáveis do template.')
+  })
+})
+
+describe('previewBlock', () => {
+  it('reflete o valor digitado', () => {
+    const block = previewBlock(
+      state({ templateId: 'tpl-1', values: { '1': 'Aline', '2': 'Gustavo' } }),
     )
+    expect(block.visible).toBe(true)
+    expect(block.properties.block).toMatchObject({
+      properties: { value: 'Olá Aline, aqui é Gustavo.' },
+    })
+  })
+})
+
+describe('variableIdOf', () => {
+  it('só reconhece blocos de variável', () => {
+    expect(variableIdOf('var_1')).toBe('1')
+    expect(variableIdOf('template')).toBeNull()
   })
 })
