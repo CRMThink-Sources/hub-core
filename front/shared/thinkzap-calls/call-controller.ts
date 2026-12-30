@@ -5,6 +5,7 @@ export type CallClient = {
   reject(callId: string): void
   mute(muted: boolean): void
   makeCall(number: string): void
+  isConnected(): boolean
 }
 
 export type OutboundClick = {
@@ -44,6 +45,9 @@ export type CallTexts = {
 const LINE_PREFIX = 'THINKZAP-'
 const RETRIES = 5
 const RETRY_MS = 1000
+/** 10 s para a conexão com a Z-API abrir antes de desistir de discar. */
+const CONNECT_CHECKS = 40
+const CONNECT_CHECK_MS = 250
 
 type Current = {
   lineId: string
@@ -171,10 +175,21 @@ export function createCallController(deps: {
         refused: false,
       }
       current = call
+      // Não depende do `initialized`, que pode vir sem a linha ou antes de a
+      // página carregar, deixando o cartão só com "Fechar".
+      uiState('connectingOutgoing')
 
       const line = client(call.lineId)
       if (!line) return fail(call, texts.callFailed)
       if (!(await mic())) return fail(call, texts.micDenied)
+      // O SDK descarta sem erro o que sai antes de a conexão abrir: o clique
+      // logo após a página carregar não discava.
+      for (let i = 1; i < CONNECT_CHECKS && !line.isConnected(); i++) {
+        await wait(CONNECT_CHECK_MS)
+      }
+      // Desligaram enquanto esperava.
+      if (current !== call) return
+      if (!line.isConnected()) return fail(call, texts.callFailed)
       line.makeCall(click.phone.replace(/\D/g, ''))
     },
 
@@ -257,18 +272,28 @@ export function createCallController(deps: {
         )
         return
       }
+      // O Bitrix só avisa o clique; quem fecha o cartão é a página.
+      if (name === 'closeButtonClick') card('CallCardClose', {})
+
       const call = current
       if (!call?.lineId) return
+
+      // Fechar uma recebida que ainda toca vale como "Ignorar".
+      const ignoring =
+        name === 'skipButtonClick' ||
+        (name === 'closeButtonClick' &&
+          call.direction === 'in' &&
+          !call.answered)
 
       if (name === 'answerButtonClick') {
         if (call.direction !== 'in' || !call.zapId) return
         if (!(await mic())) return title(texts.micDenied)
         call.answered = true
         client(call.lineId)?.accept(call.zapId)
-      } else if (name === 'skipButtonClick') {
+      } else if (ignoring) {
         call.refused = true
         await hangUp()
-      } else if (name === 'hangupButtonClick') {
+      } else if (name === 'hangupButtonClick' || name === 'closeButtonClick') {
         await hangUp()
       } else if (name === 'muteButtonClick') {
         client(call.lineId)?.mute(Boolean(data))
