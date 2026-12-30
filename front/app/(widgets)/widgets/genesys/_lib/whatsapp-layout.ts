@@ -21,16 +21,12 @@ export type ActivityLayout = {
   secondaryButton: { title: string }
 }
 
-/**
- * Só telefone e template: as variáveis vêm do card. Template que pede dado que
- * o card não tem fica para a aba, onde dá para digitar.
- */
 export type WhatsappFormState = {
   phones: CardPhone[]
   phone: string
   templates: WhatsappTemplate[]
   templateId: string
-  /** Valores das variáveis tirados do card para o template escolhido. */
+  /** Pré-preenchidos pelo card; o usuário pode editar. */
   values: Record<string, string>
   /** Liga os avisos só depois da primeira tentativa de enviar. */
   showErrors: boolean
@@ -40,6 +36,19 @@ export type WhatsappFormState = {
 
 export const PHONE_BLOCK = 'phone'
 export const TEMPLATE_BLOCK = 'template'
+export const PREVIEW_BLOCK = 'preview'
+const VARIABLE_PREFIX = 'var_'
+
+export function variableBlockId(variableId: string): string {
+  return `${VARIABLE_PREFIX}${variableId}`
+}
+
+/** Id da variável quando o bloco é um campo de variável; senão `null`. */
+export function variableIdOf(blockId: string): string | null {
+  return blockId.startsWith(VARIABLE_PREFIX)
+    ? blockId.slice(VARIABLE_PREFIX.length)
+    : null
+}
 
 export function selectedTemplate(
   state: Pick<WhatsappFormState, 'templates' | 'templateId'>,
@@ -47,7 +56,7 @@ export function selectedTemplate(
   return state.templates.find(t => t.id === state.templateId) ?? null
 }
 
-/** Variáveis que o card não preencheu. */
+/** Variáveis ainda sem valor válido. */
 export function missingVariables(
   state: WhatsappFormState,
 ): WhatsappTemplate['variables'] {
@@ -63,17 +72,37 @@ export function blockingProblem(state: WhatsappFormState): string | null {
   if (state.phones.length === 0) return 'Nenhum telefone neste card.'
   if (!selectedTemplate(state)) return 'Escolha um template.'
 
-  const missing = missingVariables(state)
-  if (missing.length === 0) return null
-
-  const names = missing.map(v => v.description || `{{${v.id}}}`).join(', ')
-  return `O card não tem o dado para: ${names}. Use a aba "Genesys - WhatsApp" para preencher à mão.`
+  return missingVariables(state).length > 0
+    ? 'Preencha as variáveis do template.'
+    : null
 }
 
 function phoneLabel(phone: CardPhone): string {
   return [formatPhone(phone.value), phoneTypeLabel(phone.type), phone.owner]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** Separado para atualizar só a prévia ao digitar, sem tirar o foco do campo. */
+export function previewBlock(state: WhatsappFormState): LayoutBlock {
+  const template = selectedTemplate(state)
+  return {
+    type: 'withTitle',
+    visible: template !== null,
+    properties: {
+      title: 'Prévia',
+      block: {
+        type: 'text',
+        properties: {
+          value: template
+            ? renderTemplateBody(template.body, state.values)
+            : '',
+          multiline: true,
+          color: 'base_70',
+        },
+      },
+    },
+  }
 }
 
 export function buildWhatsappLayout(state: WhatsappFormState): ActivityLayout {
@@ -118,23 +147,22 @@ export function buildWhatsappLayout(state: WhatsappFormState): ActivityLayout {
     },
   }
 
-  blocks.preview = {
-    type: 'withTitle',
-    visible: template !== null,
-    properties: {
-      title: 'Prévia',
-      block: {
-        type: 'text',
-        properties: {
-          value: template
-            ? renderTemplateBody(template.body, state.values)
-            : '',
-          multiline: true,
-          color: 'base_70',
-        },
+  const missing = new Set(missingVariables(state).map(v => v.id))
+  for (const variable of template?.variables ?? []) {
+    blocks[variableBlockId(variable.id)] = {
+      type: 'input',
+      properties: {
+        title: variable.description || `Variável {{${variable.id}}}`,
+        value: state.values[variable.id] ?? '',
+        placeholder: `Valor de {{${variable.id}}}`,
+        disabled: state.sending,
+        errorText:
+          state.showErrors && missing.has(variable.id) ? 'Obrigatório' : '',
       },
-    },
+    }
   }
+
+  blocks[PREVIEW_BLOCK] = previewBlock(state)
 
   return {
     blocks,
