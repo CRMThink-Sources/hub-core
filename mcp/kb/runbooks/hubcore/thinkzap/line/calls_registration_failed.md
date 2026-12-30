@@ -19,7 +19,7 @@ Ao ativar as ligações de uma linha, o Bitrix recusou o registro na telefonia: 
 
 ## Como resolver
 1. Peça a um administrador para reautorizar o app no portal.
-2. Quem reautorizar e salvar precisa ser administrador do portal. Volte à aba Ligações da linha e salve de novo.
+2. Volte à aba Ligações da linha e salve de novo.
 
 ## Quando escalar
 Se continuar depois da reautorização, acione a equipe de desenvolvimento. Anexe: `traceKey`, `código de erro: thinkzap.line.calls_registration_failed`, domínio do parceiro e o nome da linha.
