@@ -9,6 +9,7 @@ export type CallStatusKind =
   | 'micDenied'
   | 'lineDenied'
   | 'callFailed'
+  | 'notReady'
 
 /** Situação de uma efetuada, contada pela página de fundo à aba do cartão. */
 export type CallStatus = { bitrixCallId: string; kind: CallStatusKind }

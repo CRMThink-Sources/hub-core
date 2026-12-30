@@ -4,7 +4,7 @@ import { authenticateCallSocket, callRoom } from './call-socket'
 const handshake = { domain: 'portal.bitrix24.com.br', accessToken: 'AT' }
 
 function makeSocket(auth: unknown) {
-  return { handshake: { auth }, join: vi.fn() }
+  return { handshake: { auth }, join: vi.fn(), data: {} }
 }
 
 describe('authenticateCallSocket', () => {

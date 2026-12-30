@@ -46,6 +46,7 @@ export type CallTexts = {
   callFailed: string
   lineDenied: string
   noConnection: string
+  notReady: string
 }
 
 const RETRIES = 5
@@ -118,7 +119,7 @@ export function createCallController(deps: {
   /** Mantém o cartão aberto com o motivo, em vez de voltar a `idle`. */
   async function fail(
     call: Current,
-    reason: 'noConnection' | 'micDenied' | 'callFailed',
+    reason: 'noConnection' | 'micDenied' | 'callFailed' | 'notReady',
   ) {
     current = null
     uiState('error')
@@ -208,6 +209,29 @@ export function createCallController(deps: {
       if (current !== call) return
       if (!line.isConnected()) return fail(call, 'noConnection')
       line.makeCall(click.phone.replace(/\D/g, ''))
+    },
+
+    /**
+     * Clique entregue tarde demais: não disca, mas avisa e finaliza o registro
+     * que o Bitrix abriu.
+     */
+    async expired(click: OutboundClick) {
+      if (current) return
+      await fail(
+        {
+          lineId: click.subscriptionItemId,
+          direction: 'out',
+          click,
+          callId: api.outgoing(click).then(
+            result => result.callId,
+            () => null,
+          ),
+          answered: true,
+          active: false,
+          refused: false,
+        },
+        'notReady',
+      )
     },
 
     async outgoing(lineId: string, info: { callId: string }) {

@@ -18,6 +18,8 @@ export interface CallPublisher {
     bitrixUserId: string,
     event: 'call:start' | 'call:denied',
     payload: Record<string, string>,
+    /** Hora do clique: é dela que conta o prazo para reentregar. */
+    clickedAt?: number,
   ): void
 }
 
@@ -48,6 +50,8 @@ export class StartOutboundCall {
   ) {}
 
   async execute(click: CrmCallClick): Promise<{ handled: boolean }> {
+    // Antes das consultas ao Bitrix, que levam segundos.
+    const clickedAt = Date.now()
     const subscriptionItemId = subscriptionItemIdFromLineNumber(
       click.lineNumber,
     )
@@ -77,11 +81,17 @@ export class StartOutboundCall {
       bitrixUserId: agent.bitrixUserId,
       phone,
     })
-    this.publisher.publish(agent.appId, agent.bitrixUserId, 'call:start', {
-      subscriptionItemId: line.subscriptionItemId,
-      bitrixCallId: click.bitrixCallId,
-      phone,
-    })
+    this.publisher.publish(
+      agent.appId,
+      agent.bitrixUserId,
+      'call:start',
+      {
+        subscriptionItemId: line.subscriptionItemId,
+        bitrixCallId: click.bitrixCallId,
+        phone,
+      },
+      clickedAt,
+    )
 
     return { handled: true }
   }
