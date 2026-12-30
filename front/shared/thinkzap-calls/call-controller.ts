@@ -94,6 +94,9 @@ export function createCallController(deps: {
     if (bitrixCallId) deps.report?.({ bitrixCallId, kind })
   }
 
+  const reportEnd = (call: Current) =>
+    report(call.click?.bitrixCallId, call.active ? 'ended' : 'notAnswered')
+
   const uiState = (value: string) =>
     card('CallCardSetUiState', { uiState: value })
   const title = (value: string) =>
@@ -153,7 +156,7 @@ export function createCallController(deps: {
     // Ainda discando: o `outgoing` derruba quando o id chegar.
     current = null
     uiState('idle')
-    report(call.click?.bitrixCallId, 'ended')
+    reportEnd(call)
     await finish(call)
   }
 
@@ -268,7 +271,7 @@ export function createCallController(deps: {
       const call = current!
       current = null
       uiState('idle')
-      report(call.click?.bitrixCallId, 'ended')
+      reportEnd(call)
       await finish(call)
     },
 

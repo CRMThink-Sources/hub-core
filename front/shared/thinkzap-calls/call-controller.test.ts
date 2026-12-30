@@ -388,3 +388,26 @@ describe('clique que chegou tarde', () => {
     expect(api.end).not.toHaveBeenCalled()
   })
 })
+
+describe('fim da efetuada', () => {
+  const last = { bitrixCallId: 'BX', kind: 'notAnswered' }
+
+  it('terminou sem ninguém atender: não atendida', async () => {
+    const { controller, report } = makeSut()
+    await controller.start(click)
+    await controller.outgoing('i1', { callId: 'Z2' })
+
+    await controller.terminated('i1', 'Z2')
+
+    expect(report).toHaveBeenLastCalledWith(last)
+  })
+
+  it('desligada antes do id da operadora: não atendida', async () => {
+    const { controller, report } = makeSut()
+    await controller.start(click)
+
+    await controller.cardEvent('hangupButtonClick')
+
+    expect(report).toHaveBeenLastCalledWith(last)
+  })
+})
