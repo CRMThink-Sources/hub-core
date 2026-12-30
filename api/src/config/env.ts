@@ -509,6 +509,21 @@ export const env = {
       url: frontRoute('/widgets/genesys/whatsapp'),
     },
     /**
+     * POC: clique no telefone do CRM abre o card de chamada do Bitrix com a aba
+     * do Genesys. Exige o escopo `telephony` no app; desligado não registra nada.
+     */
+    callCard: {
+      enabled: process.env.GENESYS_CALL_CARD_ENABLED === 'true',
+      name: process.env.GENESYS_CALL_CARD_NAME ?? 'Genesys',
+      url: frontRoute('/widgets/genesys/chamada'),
+    },
+    /** POC: botão acima da timeline com o formulário de template na própria barra. */
+    whatsappButton: {
+      enabled: process.env.GENESYS_WHATSAPP_BUTTON_ENABLED === 'true',
+      name: process.env.GENESYS_WHATSAPP_BUTTON_NAME ?? 'Genesys WhatsApp',
+      url: frontRoute('/widgets/genesys/whatsapp-inline'),
+    },
+    /**
      * Região do Genesys Cloud usada quando a instalação ainda não gravou a dela.
      *
      * Brasil é `sae1.pure.cloud`, e não é o default da plataforma: com a região
