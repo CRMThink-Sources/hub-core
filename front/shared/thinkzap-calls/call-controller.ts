@@ -1,3 +1,9 @@
+import {
+  LINE_PREFIX,
+  type CallStatus,
+  type CallStatusKind,
+} from './call-status'
+
 export type CallDirection = 'in' | 'out'
 
 export type CallClient = {
@@ -39,10 +45,9 @@ export type CallTexts = {
   micDenied: string
   callFailed: string
   lineDenied: string
+  noConnection: string
 }
 
-/** Começo do `LINE_NUMBER` das linhas que a api registra no Bitrix. */
-const LINE_PREFIX = 'THINKZAP-'
 const RETRIES = 5
 const RETRY_MS = 1000
 /** 10 s para a conexão com a Z-API abrir antes de desistir de discar. */
@@ -73,6 +78,8 @@ export function createCallController(deps: {
   /** `false` = sem permissão de microfone. */
   mic: () => Promise<boolean>
   texts: CallTexts
+  /** Conta a situação da efetuada à aba do cartão. */
+  report?: (status: CallStatus) => void
   wait?: (ms: number) => Promise<unknown>
 }) {
   const { api, card, client, mic, texts } = deps
@@ -81,6 +88,10 @@ export function createCallController(deps: {
   let current: Current | null = null
   /** A dispensada segue tocando na operadora, que pode anunciá-la de novo. */
   const ignored = new Set<string>()
+
+  const report = (bitrixCallId: string | undefined, kind: CallStatusKind) => {
+    if (bitrixCallId) deps.report?.({ bitrixCallId, kind })
+  }
 
   const uiState = (value: string) =>
     card('CallCardSetUiState', { uiState: value })
@@ -105,10 +116,14 @@ export function createCallController(deps: {
   }
 
   /** Mantém o cartão aberto com o motivo, em vez de voltar a `idle`. */
-  async function fail(call: Current, reason: string) {
+  async function fail(
+    call: Current,
+    reason: 'noConnection' | 'micDenied' | 'callFailed',
+  ) {
     current = null
     uiState('error')
-    title(reason)
+    title(texts[reason])
+    report(call.click?.bitrixCallId, reason)
     await finish(call)
   }
 
@@ -137,6 +152,7 @@ export function createCallController(deps: {
     // Ainda discando: o `outgoing` derruba quando o id chegar.
     current = null
     uiState('idle')
+    report(call.click?.bitrixCallId, 'ended')
     await finish(call)
   }
 
@@ -178,10 +194,11 @@ export function createCallController(deps: {
       // Não depende do `initialized`, que pode vir sem a linha ou antes de a
       // página carregar, deixando o cartão só com "Fechar".
       uiState('connectingOutgoing')
+      report(click.bitrixCallId, 'dialing')
 
       const line = client(call.lineId)
-      if (!line) return fail(call, texts.callFailed)
-      if (!(await mic())) return fail(call, texts.micDenied)
+      if (!line) return fail(call, 'callFailed')
+      if (!(await mic())) return fail(call, 'micDenied')
       // O SDK descarta sem erro o que sai antes de a conexão abrir: o clique
       // logo após a página carregar não discava.
       for (let i = 1; i < CONNECT_CHECKS && !line.isConnected(); i++) {
@@ -189,7 +206,7 @@ export function createCallController(deps: {
       }
       // Desligaram enquanto esperava.
       if (current !== call) return
-      if (!line.isConnected()) return fail(call, texts.callFailed)
+      if (!line.isConnected()) return fail(call, 'noConnection')
       line.makeCall(click.phone.replace(/\D/g, ''))
     },
 
@@ -205,9 +222,10 @@ export function createCallController(deps: {
       await api.outgoing({ ...call.click, zapiCallId: info.callId })
     },
 
-    denied() {
+    denied(bitrixCallId: string) {
       uiState('error')
       title(texts.lineDenied)
+      report(bitrixCallId, 'lineDenied')
     },
 
     async state(lineId: string, zapId: string, state: string) {
@@ -216,6 +234,7 @@ export function createCallController(deps: {
       if (call.active) return
       call.active = true
       uiState('connected')
+      report(call.click?.bitrixCallId, 'ongoing')
       const callId = await call.callId
       if (callId) await api.active(callId)
     },
@@ -225,6 +244,7 @@ export function createCallController(deps: {
       const call = current!
       current = null
       uiState('idle')
+      report(call.click?.bitrixCallId, 'ended')
       await finish(call)
     },
 
@@ -252,7 +272,7 @@ export function createCallController(deps: {
 
     async makeError(lineId: string) {
       if (current?.lineId !== lineId) return
-      await fail(current, texts.callFailed)
+      await fail(current, 'callFailed')
     },
 
     async cardEvent(name: string, data?: unknown) {

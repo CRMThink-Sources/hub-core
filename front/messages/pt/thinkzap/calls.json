@@ -1,5 +1,10 @@
 {
   "micDenied": "Libere o microfone no navegador para atender",
   "callFailed": "Não foi possível ligar para este número",
-  "lineDenied": "Você não atende esta linha do ThinkZap"
+  "lineDenied": "Você não atende esta linha do ThinkZap",
+  "noConnection": "Sem conexão com o WhatsApp. Recarregue a página e tente de novo",
+  "tabDialing": "Ligando…",
+  "tabOngoing": "Ligação em andamento",
+  "tabEnded": "Ligação encerrada",
+  "tabEmpty": "Nenhum aviso para esta ligação"
 }

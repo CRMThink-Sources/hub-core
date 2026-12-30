@@ -137,6 +137,35 @@ describe('bootCalls', () => {
   })
 })
 
+describe('situação da ligação', () => {
+  it('a aba do cartão que abre depois recebe a última, só da líder', async () => {
+    const context = shared()
+    const leader = makeTab(context)
+    const follower = makeTab(context)
+    await leader.boot()
+    await follower.boot()
+    const report = leader.lead.mock.calls[0][2] as (status: unknown) => void
+    report({ bitrixCallId: 'BX', kind: 'noConnection' })
+
+    const tab = context.channel()
+    const received = vi.fn()
+    tab.onmessage = received
+    tab.postMessage({ kind: 'status?' })
+
+    expect(received.mock.calls).toEqual([
+      [
+        {
+          data: {
+            kind: 'status',
+            status: { bitrixCallId: 'BX', kind: 'noConnection' },
+          },
+        },
+      ],
+    ])
+    expect(follower.controller.cardEvent).not.toHaveBeenCalled()
+  })
+})
+
 describe('tokenProvider', () => {
   it('pede um token novo a cada conexão', async () => {
     const fetchToken = vi

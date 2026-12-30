@@ -18,6 +18,10 @@ import {
   type CardCommand,
   type OutboundClick,
 } from '@/shared/thinkzap-calls/call-controller'
+import {
+  callsChannelName,
+  type CallStatus,
+} from '@/shared/thinkzap-calls/call-status'
 
 const TEXTS = { pt, en, es }
 const CARD_EVENTS = [
@@ -79,6 +83,7 @@ async function hasMicrophone() {
 async function lead(
   lines: AgentLine[],
   card: CardCommand,
+  report: (status: CallStatus) => void,
 ): Promise<CallController> {
   const [{ init }, { io }] = await Promise.all([
     import('@z-api/call'),
@@ -93,6 +98,7 @@ async function lead(
     client: lineId => clients.get(lineId),
     mic: hasMicrophone,
     texts: TEXTS[locale],
+    report,
   })
 
   for (const { subscriptionItemId: lineId, instanceId } of lines) {
@@ -128,7 +134,9 @@ async function lead(
   socket.on('call:start', (click: OutboundClick) => {
     void controller.start(click)
   })
-  socket.on('call:denied', () => controller.denied())
+  socket.on('call:denied', ({ bitrixCallId }: { bitrixCallId: string }) =>
+    controller.denied(bitrixCallId),
+  )
   // Recusa do servidor (token vencido) não entra na reconexão automática.
   socket.on('connect_error', () => {
     if (!socket.active) setTimeout(() => socket.connect(), SOCKET_RETRY_MS)
@@ -139,7 +147,7 @@ async function lead(
 
 export async function startCallsWorker(): Promise<void> {
   const { domain } = await credentials()
-  const scope = `thinkzap-calls:${domain}`
+  const scope = callsChannelName(domain)
   const broadcast = new BroadcastChannel(scope)
 
   await bootCalls({
