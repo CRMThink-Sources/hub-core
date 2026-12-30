@@ -17,6 +17,32 @@ export type GenesysPlacementBindParams = {
 
 export type GenesysTab = { name: string; url: string }
 
+/** Botão acima da timeline, nos mesmos tipos de card das abas. */
+export const GENESYS_CRM_ACTIVITY_PLACEMENTS = [
+  'CRM_CONTACT_DETAIL_ACTIVITY',
+  'CRM_COMPANY_DETAIL_ACTIVITY',
+  'CRM_DEAL_DETAIL_ACTIVITY',
+  'CRM_LEAD_DETAIL_ACTIVITY',
+] as const
+
+/**
+ * Interface nativa: o Bitrix desenha o formulário na barra da timeline. Sem ela,
+ * a página abre num slider por cima do card inteiro (visto na POC).
+ */
+export function buildGenesysActivityButtonBindParams(tab: GenesysTab) {
+  return GENESYS_CRM_ACTIVITY_PLACEMENTS.map(placement => ({
+    PLACEMENT: placement,
+    HANDLER: tab.url,
+    TITLE: tab.name,
+    OPTIONS: { useBuiltInInterface: 'Y' },
+    LANG_ALL: {
+      pt: { TITLE: tab.name },
+      en: { TITLE: tab.name },
+      es: { TITLE: tab.name },
+    },
+  }))
+}
+
 /** Ligação sempre; WhatsApp só quando o ambiente tem a URL da aba. */
 export function genesysTabs(): [GenesysTab, ...GenesysTab[]] {
   const tabs: [GenesysTab, ...GenesysTab[]] = [env.genesys.placement]
