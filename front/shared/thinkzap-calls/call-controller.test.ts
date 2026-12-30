@@ -10,6 +10,7 @@ const texts = {
   callFailed: 'não foi possível ligar',
   lineDenied: 'sem permissão na linha',
   noConnection: 'sem conexão',
+  notReady: 'clique de novo',
 }
 
 function makeSut({ mic = true }: { mic?: boolean } = {}) {
@@ -358,5 +359,32 @@ describe('situação para a aba do cartão', () => {
 
     controller.denied('BX')
     expect(report).toHaveBeenLastCalledWith(status('lineDenied'))
+  })
+})
+
+describe('clique que chegou tarde', () => {
+  it('não disca, avisa para clicar de novo e finaliza', async () => {
+    const { controller, client, api, card, report } = makeSut()
+
+    await controller.expired(click)
+
+    expect(client.makeCall).not.toHaveBeenCalled()
+    expect(card).toHaveBeenCalledWith('CallCardSetCardTitle', {
+      title: texts.notReady,
+    })
+    expect(report).toHaveBeenCalledWith({
+      bitrixCallId: 'BX',
+      kind: 'notReady',
+    })
+    expect(api.end).toHaveBeenCalledWith('c2', { refused: false })
+  })
+
+  it('não interrompe a chamada em curso', async () => {
+    const { controller, api } = makeSut()
+    await controller.start(click)
+
+    await controller.expired({ ...click, bitrixCallId: 'OUTRA' })
+
+    expect(api.end).not.toHaveBeenCalled()
   })
 })

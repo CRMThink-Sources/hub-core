@@ -131,8 +131,16 @@ async function lead(
     path: '/api/socket.io',
     auth: done => void credentials().then(done),
   })
+  // Sem a confirmação o servidor reentrega o clique a quem conectar.
+  const received = ({ bitrixCallId }: OutboundClick) =>
+    socket.emit('call:received', { bitrixCallId })
   socket.on('call:start', (click: OutboundClick) => {
+    received(click)
     void controller.start(click)
+  })
+  socket.on('call:expired', (click: OutboundClick) => {
+    received(click)
+    void controller.expired(click)
   })
   socket.on('call:denied', ({ bitrixCallId }: { bitrixCallId: string }) =>
     controller.denied(bitrixCallId),

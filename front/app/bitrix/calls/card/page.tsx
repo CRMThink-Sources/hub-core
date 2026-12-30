@@ -23,6 +23,7 @@ const STATUS_TEXT = {
   micDenied: 'micDenied',
   lineDenied: 'lineDenied',
   callFailed: 'callFailed',
+  notReady: 'notReady',
 } as const satisfies Record<CallStatusKind, keyof typeof pt>
 
 /**

@@ -6,5 +6,6 @@
   "tabDialing": "Ligando…",
   "tabOngoing": "Ligação em andamento",
   "tabEnded": "Ligação encerrada",
-  "tabEmpty": "Nenhum aviso para esta ligação"
+  "tabEmpty": "Nenhum aviso para esta ligação",
+  "notReady": "A página ainda não estava pronta. Clique no número de novo"
 }

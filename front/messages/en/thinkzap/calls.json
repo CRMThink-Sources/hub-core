@@ -6,5 +6,6 @@
   "tabDialing": "Calling…",
   "tabOngoing": "Call in progress",
   "tabEnded": "Call ended",
-  "tabEmpty": "No notices for this call"
+  "tabEmpty": "No notices for this call",
+  "notReady": "The page was not ready yet. Click the number again"
 }
