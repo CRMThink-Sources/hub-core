@@ -1031,9 +1031,9 @@ export const THINKZAP_ERRORS = {
   'thinkzap.line.calls_registration_failed': {
     category: 'integration',
     userCause:
-      'O Bitrix não aceitou registrar a linha como número de saída. Nada foi gravado.',
+      'O Bitrix não aceitou registrar a telefonia da linha. Nada foi gravado.',
     remediation:
-      'Reautorizar o app no portal para conceder a permissão de telefonia e salvar de novo.',
+      'Reautorizar o app no portal para conceder as permissões de telefonia e salvar de novo.',
     retriable: true,
     httpStatus: 502,
   },
