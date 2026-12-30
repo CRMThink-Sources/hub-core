@@ -27,6 +27,7 @@ function makeSut({ mic = true }: { mic?: boolean } = {}) {
     reject: vi.fn<CallClient['reject']>(),
     mute: vi.fn<CallClient['mute']>(),
     makeCall: vi.fn<CallClient['makeCall']>(),
+    isConnected: vi.fn<CallClient['isConnected']>().mockReturnValue(true),
   }
   const card = vi.fn()
   const controller = createCallController({
@@ -260,5 +261,58 @@ describe('efetuada', () => {
     expect(card).toHaveBeenCalledWith('CallCardSetCardTitle', {
       title: texts.lineDenied,
     })
+  })
+})
+
+describe('discagem', () => {
+  it('só disca depois que a conexão com a Z-API abre', async () => {
+    const { controller, client } = makeSut()
+    client.isConnected.mockReturnValueOnce(false).mockReturnValueOnce(false)
+
+    await controller.start(click)
+
+    expect(client.isConnected).toHaveBeenCalledTimes(4)
+    expect(client.makeCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('sem conexão: avisa no cartão e finaliza, sem discar', async () => {
+    const { controller, client, api, card } = makeSut()
+    client.isConnected.mockReturnValue(false)
+
+    await controller.start(click)
+
+    expect(client.makeCall).not.toHaveBeenCalled()
+    expect(card).toHaveBeenCalledWith(...state('error'))
+    expect(api.end).toHaveBeenCalledWith('c2', { refused: false })
+  })
+
+  it('mostra o cartão discando mesmo sem o Bitrix informar a linha', async () => {
+    const { controller, card } = makeSut()
+
+    await controller.start(click)
+
+    expect(card).toHaveBeenCalledWith(...state('connectingOutgoing'))
+  })
+})
+
+describe('botão Fechar', () => {
+  it('fecha o cartão, encerra e libera o próximo clique', async () => {
+    const { controller, client, api, card } = makeSut()
+    await controller.start(click)
+
+    await controller.cardEvent('closeButtonClick')
+    await controller.start(click)
+
+    expect(card).toHaveBeenCalledWith('CallCardClose', {})
+    expect(api.end).toHaveBeenCalledWith('c2', { refused: false })
+    expect(client.makeCall).toHaveBeenCalledTimes(2)
+  })
+
+  it('fecha o cartão de erro, já sem chamada', async () => {
+    const { controller, card } = makeSut()
+
+    await controller.cardEvent('closeButtonClick')
+
+    expect(card).toHaveBeenCalledWith('CallCardClose', {})
   })
 })

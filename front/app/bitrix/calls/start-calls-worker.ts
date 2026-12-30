@@ -26,6 +26,7 @@ const CARD_EVENTS = [
   'skipButtonClick',
   'hangupButtonClick',
   'muteButtonClick',
+  'closeButtonClick',
 ]
 const SOCKET_RETRY_MS = 10_000
 
