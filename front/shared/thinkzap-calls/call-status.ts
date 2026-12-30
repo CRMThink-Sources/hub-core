@@ -5,6 +5,7 @@ export type CallStatusKind =
   | 'dialing'
   | 'ongoing'
   | 'ended'
+  | 'notAnswered'
   | 'noConnection'
   | 'micDenied'
   | 'lineDenied'

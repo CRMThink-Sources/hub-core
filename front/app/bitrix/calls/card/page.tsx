@@ -12,19 +12,9 @@ import {
   type CallStatusKind,
   type StatusMessage,
 } from '@/shared/thinkzap-calls/call-status'
+import { CallStatusView } from './call-status-view'
 
 const TEXTS = { pt, en, es }
-
-const STATUS_TEXT = {
-  dialing: 'tabDialing',
-  ongoing: 'tabOngoing',
-  ended: 'tabEnded',
-  noConnection: 'noConnection',
-  micDenied: 'micDenied',
-  lineDenied: 'lineDenied',
-  callFailed: 'callFailed',
-  notReady: 'notReady',
-} as const satisfies Record<CallStatusKind, keyof typeof pt>
 
 /**
  * Aba do ThinkZap no cartão de ligação: diz em que pé está a efetuada e, se ela
@@ -33,6 +23,7 @@ const STATUS_TEXT = {
 export default function BitrixCallCardPage() {
   const [locale, setLocale] = useState<keyof typeof TEXTS>('pt')
   const [status, setStatus] = useState<CallStatusKind | null>(null)
+  const [call, setCall] = useState<{ phone?: string; lineName?: string }>({})
   const [started] = useState(() => ({ done: false }))
 
   const start = () => {
@@ -44,7 +35,9 @@ export default function BitrixCallCardPage() {
       (localeFromBitrixLang(BX24.getLang?.()) ?? 'pt') as keyof typeof TEXTS,
     )
 
-    const { CALL_ID, LINE_NUMBER } = BX24.placement!.info().options
+    const { CALL_ID, LINE_NUMBER, LINE_NAME, PHONE_NUMBER } =
+      BX24.placement!.info().options
+    setCall({ phone: PHONE_NUMBER, lineName: LINE_NAME })
     const auth = BX24.getAuth?.()
     // A aba aparece também nas ligações de outra telefonia.
     if (!auth || !LINE_NUMBER?.startsWith(LINE_PREFIX)) return
@@ -60,15 +53,12 @@ export default function BitrixCallCardPage() {
     channel.postMessage({ kind: 'status?' } satisfies StatusMessage)
   }
 
-  const texts = TEXTS[locale]
+  const kind = status ?? 'empty'
 
   return (
-    <main className="p-4 text-sm">
+    <>
       <BX24Script onLoad={() => window.BX24?.init(start)} />
-      <p className="mb-2 font-bold">ThinkZap</p>
-      <p role="status">
-        {status ? texts[STATUS_TEXT[status]] : texts.tabEmpty}
-      </p>
-    </main>
+      <CallStatusView kind={kind} {...TEXTS[locale].tab[kind]} {...call} />
+    </>
   )
 }
