@@ -41,14 +41,18 @@ function makeSut(current = DEFAULT_CONNECTOR_SETTINGS) {
     unregister: vi.fn().mockResolvedValue(undefined),
   }
 
+  const callBindings = { install: vi.fn().mockResolvedValue(undefined) }
+
   const useCase = new UpdateLineSettings(
     rename as never,
     { updateSubscriptionItem } as never,
     notifySentByMe,
     callLines,
+    callBindings,
   )
 
   return {
+    callBindings,
     callLines,
     rename,
     updateSubscriptionItem,
@@ -510,12 +514,42 @@ describe('UpdateLineSettings: ligações', () => {
     expect(sut.rename.execute).not.toHaveBeenCalled()
   })
 
+  it('instala no portal a página de fundo, a aba e o evento', async () => {
+    const sut = makeSut()
+
+    await sut.execute({ settings: ativar, callsAvailable: true })
+
+    expect(sut.callBindings.install).toHaveBeenCalledTimes(1)
+  })
+
+  it('Bitrix recusando a instalação, nada é gravado', async () => {
+    const sut = makeSut()
+    sut.callBindings.install.mockRejectedValue(new Error('insufficient_scope'))
+
+    await expect(
+      sut.execute({ name: 'Novo', settings: ativar, callsAvailable: true }),
+    ).rejects.toMatchObject({
+      errorCode: 'thinkzap.line.calls_registration_failed',
+    })
+    expect(sut.updateSubscriptionItem).not.toHaveBeenCalled()
+    expect(sut.rename.execute).not.toHaveBeenCalled()
+  })
+
+  it('desativar não mexe no que foi instalado no portal', async () => {
+    const sut = makeSut({ ...DEFAULT_CONNECTOR_SETTINGS, ...ativar })
+
+    await sut.execute({ settings: { callsEnabled: false } })
+
+    expect(sut.callBindings.install).not.toHaveBeenCalled()
+  })
+
   it('ajuste sem relação com ligações não toca na telefonia', async () => {
     const sut = makeSut({ ...DEFAULT_CONNECTOR_SETTINGS, ...ativar })
 
     await sut.execute({ settings: { widgetOpenChannelEnabled: true } })
 
     expect(sut.callLines.register).not.toHaveBeenCalled()
+    expect(sut.callBindings.install).not.toHaveBeenCalled()
   })
 
   it('desativar tira a linha dos números de saída', async () => {

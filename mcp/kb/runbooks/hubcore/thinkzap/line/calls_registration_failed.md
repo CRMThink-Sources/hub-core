@@ -1,12 +1,12 @@
 ---
 category: integration
 audience: suporte
-summary: O Bitrix não aceitou registrar a linha como número de saída.
+summary: O Bitrix não aceitou registrar a telefonia da linha.
 ---
 # thinkzap.line.calls_registration_failed
 
 ## O que significa
-Ao ativar as ligações de uma linha, o Bitrix recusou o registro dela na telefonia. A opção continua desligada e nada foi gravado.
+Ao ativar as ligações de uma linha, o Bitrix recusou o registro na telefonia: o número de saída, a página que recebe as chamadas, a aba do cartão ou o evento do clique no telefone. A opção continua desligada e nada foi gravado.
 
 ## Causa provável
 - **Permissão de telefonia**: o app foi instalado antes de pedir a permissão e não foi reautorizado.
